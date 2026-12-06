@@ -51,3 +51,38 @@ test('create a bucket, upload, download through a presigned link, delete', async
     .click()
   await expect(page).toHaveURL(/\/buckets$/)
 })
+
+test("give an access key access in the bucket's Access tab, and an S3 client's object shows in Objects", async ({ page }) => {
+  const { PutObjectCommand, S3Client } = await import('@aws-sdk/client-s3')
+  const origin = new URL(process.env.CLOUDHATCH_URL!).origin
+  const key = await (await page.request.post('/v1/iam/access-keys', { data: { name: `live-${Date.now()}` }, headers: { origin } })).json()
+  const name = `live-${Date.now()}`
+  await page.goto('/buckets')
+  await page.getByRole('link', { name: 'Create bucket' }).first().click()
+  await page.getByLabel('Bucket name').fill(name)
+  await next(page)
+  await next(page)
+  await page.getByRole('button', { name: 'Create bucket' }).click()
+  await page.getByRole('link', { name }).click()
+  await expect(async () => {
+    await page.reload()
+    await page.getByRole('tab', { name: 'Access' }).click()
+    await expect(page.getByText('No access key can reach this bucket yet.')).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 30_000 })
+
+  await page.getByLabel('Access key ID').fill(key.id)
+  await page.getByRole('button', { name: 'Give access' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: key.id })).toContainText('read and write')
+
+  const s3 = new S3Client({
+    region: 'us-east-1',
+    endpoint: process.env.CLOUDHATCH_S3_URL ?? 'http://127.0.0.1:8333',
+    forcePathStyle: true,
+    credentials: { accessKeyId: key.id, secretAccessKey: key.secret },
+  })
+  await expect(async () => {
+    await s3.send(new PutObjectCommand({ Bucket: name, Key: 'from-sdk.txt', Body: 'hi' }))
+  }).toPass({ timeout: 15_000 })
+  await page.getByRole('tab', { name: 'Objects' }).click()
+  await expect(page.getByRole('row', { name: /from-sdk\.txt/ })).toBeVisible()
+})

@@ -47,6 +47,11 @@ if (['plan', 'apply', 'stacks'].includes(process.argv[2] ?? '')) {
   )
 }
 
+if (['--version', '-v', 'version'].includes(process.argv[2] ?? '')) {
+  console.log((await import('../package.json')).version)
+  process.exit(0)
+}
+
 if (process.argv[2] === 'upgrade') {
   const { runUpgrade } = await import('./services/upgrade.service')
   process.exit(
@@ -68,18 +73,26 @@ if (process.platform === 'darwin') {
   )
 }
 
-const { positionals, values } = parseArgs({
-  allowPositionals: true,
-  options: {
-    name: { type: 'string' },
-    help: { type: 'boolean', short: 'h' },
-    'non-interactive': { type: 'boolean' },
-    'admin-username': { type: 'string' },
-    'cluster-name': { type: 'string' },
-    roles: { type: 'string' },
-    purge: { type: 'boolean' },
-  },
-})
+// A bad option is a message, not a stack trace.
+const { positionals, values } = (() => {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        name: { type: 'string' },
+        help: { type: 'boolean', short: 'h' },
+        'non-interactive': { type: 'boolean' },
+        'admin-username': { type: 'string' },
+        'cluster-name': { type: 'string' },
+        roles: { type: 'string' },
+        purge: { type: 'boolean' },
+      },
+    })
+  } catch (error) {
+    console.error(`${(error as Error).message} See cloudhatch --help.`)
+    process.exit(1)
+  }
+})()
 const [command, token] = positionals
 /** Where a control plane on this machine answers: plain HTTP before it has a certificate, HTTPS after. */
 const localUrls = (env: { CLOUDHATCH_PORT: number; CLOUDHATCH_HTTPS_PORT: number }) => [

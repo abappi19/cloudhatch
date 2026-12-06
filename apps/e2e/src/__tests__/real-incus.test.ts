@@ -6,9 +6,13 @@ import { call, type Stack, until } from './stack'
 // It uses the API for everything and `incus` to look inside. Skipped otherwise. Each wait is at most 3 minutes.
 const enabled = process.env.CLOUDHATCH_REAL_INCUS === '1' && Boolean(process.env.CLOUDHATCH_URL)
 const WAIT = 180_000
+// A small machine fits more with CLOUDHATCH_TEST_TYPE=t-nano; CLOUDHATCH_TEST_VM=0 leaves the VM out where it has no room.
+const TYPE = process.env.CLOUDHATCH_TEST_TYPE ?? 't-small'
 
-const incus = (...args: string[]) => {
-  const run = Bun.spawnSync(['incus', ...args])
+// The project's instances live in the Incus project named after it.
+let incusProject = 'default'
+const incus = (command: string, ...args: string[]) => {
+  const run = Bun.spawnSync(['incus', command, '--project', incusProject, ...args])
   return { code: run.exitCode, out: run.stdout.toString() + run.stderr.toString() }
 }
 const inside = (id: string, ...cmd: string[]) => incus('exec', id, '--', ...cmd)
@@ -35,6 +39,7 @@ test.skipIf(!enabled)('containers and a VM on real Incus: network, ping, securit
   const org = (await api('POST', '/v1/orgs', { name: `real-${Date.now() % 100000}` })).body as { id: string }
   const project = (await api('POST', `/v1/orgs/${org.id}/projects`, { name: 'smoke' })).body as { id: string }
   const inProject = (method: string, path: string, body?: unknown) => api(method, `/v1/projects/${project.id}${path}`, body)
+  incusProject = project.id
   const waitFor = (path: string, done: (body: any) => boolean, what: string) =>
     until(
       async () => {
@@ -46,7 +51,7 @@ test.skipIf(!enabled)('containers and a VM on real Incus: network, ping, securit
     )
 
   const nodes = (await api('GET', '/v1/nodes')).body as { status: string; kvm?: boolean }[]
-  const kvm = nodes.some((n) => n.status === 'ready' && n.kvm)
+  const kvm = process.env.CLOUDHATCH_TEST_VM !== '0' && nodes.some((n) => n.status === 'ready' && n.kvm)
   const ids: string[] = []
   try {
     const { vpc, subnet, group } = await step('create the VPC, subnet and security group', async () => {
@@ -68,7 +73,7 @@ test.skipIf(!enabled)('containers and a VM on real Incus: network, ping, securit
         kinds.map(async (kind, i) => {
           const res = await inProject('POST', '/instances', {
             name: `smoke-${i}`,
-            instanceType: 't-small',
+            instanceType: TYPE,
             imageId: 'debian-12',
             kind,
             subnetId: subnet.id,

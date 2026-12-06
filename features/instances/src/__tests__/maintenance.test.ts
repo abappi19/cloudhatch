@@ -9,7 +9,7 @@ import { call, fake, node, runJobs } from './fixtures'
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-maintenance-${process.pid}.sock`)
 vi.mock('@cloudhatch/feature-nodes', async () => {
   const { incus } = await import('@cloudhatch/incus')
-  return { incusFor: (project?: string, target?: string) => incus({ socket, project, target }) }
+  return { incusFor: (project?: string, target?: string) => incus({ socket, project, target }), removalChecks: [] }
 })
 vi.mock('@cloudhatch/feature-vpcs', () => ({ networkUsers: [], publicAddressOf: async () => undefined }))
 const incus = fake(socket)

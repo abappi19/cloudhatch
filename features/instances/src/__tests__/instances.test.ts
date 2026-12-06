@@ -8,6 +8,7 @@ import { images } from '@cloudhatch/feature-images'
 import { LEASE_MS, claim, runOne } from '@cloudhatch/jobs'
 import { projects } from '@cloudhatch/feature-projects'
 import { createToken, createUser, projectMembers } from '@cloudhatch/feature-iam'
+import { removalChecks } from '@cloudhatch/feature-nodes'
 import { networkUsers } from '@cloudhatch/feature-vpcs'
 import { instanceJobs, instancesApi, instancesFeature, instancesQuotaUsage, nodeUsage, nodeUsageSources, resolveAddress, terminateProjectInstances } from '..'
 import { call, fake, insertKey, node, project, runJobs } from './fixtures'
@@ -15,7 +16,7 @@ import { call, fake, insertKey, node, project, runJobs } from './fixtures'
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-instances-${process.pid}.sock`)
 vi.mock('@cloudhatch/feature-nodes', async () => {
   const { incus } = await import('@cloudhatch/incus')
-  return { incusFor: (project: string) => incus({ socket, project }) }
+  return { incusFor: (project: string) => incus({ socket, project }), removalChecks: [] }
 })
 // Subnet subnet-a in VPC vpc-a is the only one there is; `publicIps` are the elastic IPs.
 const publicIps = vi.hoisted(() => new Map<string, string>())
@@ -268,4 +269,12 @@ test('shows user data, which often holds secrets, only to editors and only at /u
     instancesFeature.handle(new Request(`http://localhost/v1/projects/${project!.id}/instances${path}`, { headers: { authorization: `Bearer ${token}` } }))
   expect(await (await asViewer(`/${instance.id}`)).text()).not.toContain('hunter2')
   expect((await asViewer(`/${instance.id}/user-data`)).status).toBe(403)
+})
+
+test('a node with instances on it reports them, so it is not removed', async () => {
+  await launch({ kind: 'container' })
+  await runJobs()
+  const [check] = removalChecks
+  expect(await check!(node!.id)).toMatch(/^\d+ instances? runs? on this node$/)
+  expect(await check!('node-none')).toBeUndefined()
 })

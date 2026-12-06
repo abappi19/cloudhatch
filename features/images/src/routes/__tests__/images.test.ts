@@ -13,7 +13,7 @@ import { createImage, imageJobs, imageSource, imagesFeature } from '../..'
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-images-${process.pid}.sock`)
 vi.mock('@cloudhatch/feature-nodes', async () => {
   const { incus } = await import('@cloudhatch/incus')
-  return { incusFor: (project: string) => incus({ socket, project }) }
+  return { incusFor: (project: string) => incus({ socket, project }), removalChecks: [] }
 })
 const fake = startFakeIncus(socket)
 afterAll(() => fake.stop())

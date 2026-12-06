@@ -20,6 +20,7 @@
     "@cloudhatch/feature-keypairs": "workspace:*",
     "@cloudhatch/feature-nodes": "workspace:*",
     "@cloudhatch/feature-projects": "workspace:*",
+    "@cloudhatch/feature-vpcs": "workspace:*",
     "@cloudhatch/incus": "workspace:*",
     "@cloudhatch/jobs": "workspace:*",
     "@cloudhatch/scheduler": "workspace:*",

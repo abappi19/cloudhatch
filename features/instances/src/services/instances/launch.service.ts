@@ -3,6 +3,7 @@ import { db } from '@cloudhatch/db'
 import { imageSource } from '@cloudhatch/feature-images'
 import { findInstanceType } from '@cloudhatch/feature-instance-types'
 import { findKeyPair } from '@cloudhatch/feature-keypairs'
+import { nicDevice } from '@cloudhatch/feature-vpcs'
 import { enqueue } from '@cloudhatch/jobs'
 import { instances } from '../../db/instances.schema'
 import { instanceUsage, reserveQuota } from './quota.service'
@@ -39,6 +40,14 @@ export async function launchInstance(projectId: string, launch: Launch, actor: s
   if (image.vm !== undefined && image.vm !== (launch.kind === 'vm')) return { error: `Image ${launch.imageId} is for ${image.vm ? 'VMs' : 'containers'}` }
   const keyPair = launch.keyPairId ? await findKeyPair(projectId, launch.keyPairId) : undefined
   if (launch.keyPairId && !keyPair) return { error: `There is no key pair ${launch.keyPairId}` }
+  let nic: Record<string, string> | undefined
+  if (launch.subnetId) {
+    try {
+      nic = await nicDevice(projectId, { subnetId: launch.subnetId })
+    } catch (error) {
+      return { error: String((error as { response?: unknown }).response ?? error) } // features/vpcs throws Elysia's status()
+    }
+  }
 
   const over = await reserveQuota(projectId, instanceUsage(type))
   if (over) return { error: `The project’s ${over} quota is used up` }
@@ -46,7 +55,14 @@ export async function launchInstance(projectId: string, launch: Launch, actor: s
     .insert(instances)
     .values({ projectId, ...launch })
     .returning()
-  // The key goes in the job's state, so deleting the key pair before the instance is made changes nothing.
-  await enqueue({ kind: 'instance.create', resourceType: 'instance', resourceId: instance!.id, projectId, actor, state: { publicKey: keyPair?.publicKey } })
+  // The key and the NIC go in the job's state, so deleting the key pair before the instance is made changes nothing.
+  await enqueue({
+    kind: 'instance.create',
+    resourceType: 'instance',
+    resourceId: instance!.id,
+    projectId,
+    actor,
+    state: { publicKey: keyPair?.publicKey, nic },
+  })
   return { instance: instance! }
 }

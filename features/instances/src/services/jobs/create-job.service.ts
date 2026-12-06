@@ -45,7 +45,10 @@ export const createInstance: Handler = async (job) => {
           ...(instance.userData ? { 'cloud-init.user-data': instance.userData } : {}),
           ...(publicKey ? { 'cloud-init.vendor-data': `#cloud-config\nssh_authorized_keys:\n  - ${publicKey}\n` } : {}),
         },
-        devices: { root: { type: 'disk', path: '/', pool: 'default', size: `${type.diskGb}GiB` } },
+        devices: {
+          root: { type: 'disk', path: '/', pool: 'default', size: `${type.diskGb}GiB` },
+          ...(job.state.nic ? { eth0: job.state.nic as Record<string, string> } : {}), // in its subnet, else the profile's network
+        },
         start: true,
       })
       return { next: 'wait', state: { ...job.state, operation: operation.id } }

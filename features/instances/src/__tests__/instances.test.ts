@@ -7,7 +7,8 @@ import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { images } from '@cloudhatch/feature-images'
 import { LEASE_MS, claim, runOne } from '@cloudhatch/jobs'
 import { projects } from '@cloudhatch/feature-projects'
-import { instanceJobs, instancesApi } from '..'
+import { networkUsers } from '@cloudhatch/feature-vpcs'
+import { instanceJobs, instancesApi, resolveAddress } from '..'
 import { call, fake, insertKey, node, project, runJobs } from './fixtures'
 
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-instances-${process.pid}.sock`)
@@ -15,6 +16,15 @@ vi.mock('@cloudhatch/feature-nodes', async () => {
   const { incus } = await import('@cloudhatch/incus')
   return { incusFor: (project: string) => incus({ socket, project }) }
 })
+// Subnet subnet-a in VPC vpc-a is the only one there is.
+vi.mock('@cloudhatch/feature-vpcs', () => ({
+  networkUsers: [],
+  nicDevice: async (_: string, { subnetId }: { subnetId: string }) => {
+    if (subnetId !== 'subnet-a') throw { response: 'Subnet not found' }
+    return { type: 'nic', network: 'net-subnet-a' }
+  },
+  getSubnet: async (_: string, id: string) => ({ id, vpcId: 'vpc-a' }),
+}))
 const incus = fake(socket)
 afterEach(() => vi.useRealTimers())
 
@@ -174,4 +184,20 @@ test('takes quota at launch and on a bigger resize, and gives it back at termina
   await call('DELETE', `/${instance.id}`)
   await runJobs()
   expect(await quota(null)).toBe(before)
+})
+
+test('puts an instance in its subnet, keeps the subnet and VPC from being deleted, and resolves its address', async () => {
+  expect(await launch({ subnetId: 'subnet-b' })).toMatchObject({ status: 400, body: 'Subnet not found' })
+  const { body: instance } = await launch({ kind: 'container', subnetId: 'subnet-a' })
+  await runJobs()
+  expect(incus.instances.get(instance.id)?.devices.eth0).toEqual({ type: 'nic', network: 'net-subnet-a' })
+  expect(await resolveAddress(project!.id, instance.id)).toMatch(/^10\.0\.0\.\d+$/)
+  const [inNetwork] = networkUsers
+  expect(await inNetwork!('subnet', 'subnet-a')).toBe(`instance ${instance.id}`)
+  expect(await inNetwork!('vpc', 'vpc-a')).toBe(`instance ${instance.id}`)
+  expect(await inNetwork!('vpc', 'vpc-b')).toBeUndefined()
+
+  await call('DELETE', `/${instance.id}`)
+  await runJobs()
+  expect(await inNetwork!('subnet', 'subnet-a')).toBeUndefined()
 })

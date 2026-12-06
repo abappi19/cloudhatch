@@ -11,8 +11,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
-    "test": "vitest run",
-    "e2e": "playwright test"
+    "test": "vitest run"
   },
   "dependencies": {
     "@elysiajs/eden": "1.4.9",
@@ -32,7 +31,6 @@
   },
   "devDependencies": {
     "@cloudhatch/api": "workspace:*",
-    "@playwright/test": "1.48.2",
     "@tailwindcss/vite": "4.3.3",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",

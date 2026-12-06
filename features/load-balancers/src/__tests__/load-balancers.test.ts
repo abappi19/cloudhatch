@@ -50,11 +50,18 @@ test('an application load balancer is a frontend in the shared HAProxy, and foll
   await runJobs()
   expect(edge.config).toContain('server t0 10.70.0.6:9000 check')
   expect(await call('DELETE', `${base}/target-groups/${web.id}`)).toMatchObject({ status: 409 })
+  expect(await call('DELETE', `${base}/vpcs/${vpc.id}/subnets/${subnet.id}`)).toMatchObject({
+    status: 409,
+    body: `The subnet is still used by load balancer ${created.body.id}.`,
+  })
 
   expect(await call('DELETE', `${base}/load-balancers/${created.body.id}`)).toMatchObject({ status: 202 })
   await runJobs()
   expect(edge.config).not.toContain(created.body.id)
   expect((await call('GET', `${base}/load-balancers`)).body).toEqual([])
+  await call('DELETE', `${base}/vpcs/${vpc.id}/subnets/${subnet.id}`)
+  await runJobs()
+  expect(await call('DELETE', `${base}/vpcs/${vpc.id}`)).toMatchObject({ status: 409, body: expect.stringContaining('target group') })
   expect(await call('DELETE', `${base}/target-groups/${web.id}`)).toMatchObject({ status: 204 })
 })
 

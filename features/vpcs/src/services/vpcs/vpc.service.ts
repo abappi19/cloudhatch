@@ -6,6 +6,7 @@ import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { securityGroups } from '../../db/security-groups.schema'
 import { subnets, vpcs } from '../../db/vpcs.schema'
 import { checkCidr, formatCidr } from '../../utils/cidr.util'
+import { firstUser } from './users.service'
 
 export const listVpcs = (projectId: string) => db.select().from(vpcs).where(eq(vpcs.projectId, projectId))
 
@@ -48,6 +49,8 @@ export async function deleteVpc(projectId: string, id: string, actor: string) {
     ...(await db.select({ id: securityGroups.id }).from(securityGroups).where(eq(securityGroups.vpcId, id)).limit(1)),
   ]
   if (inUse) throw status(409, `Delete the VPC's subnets and security groups first (${inUse.id} is left).`)
+  const user = await firstUser('vpc', id)
+  if (user) throw status(409, `The VPC is still used by ${user}.`)
   await db.delete(vpcs).where(eq(vpcs.id, id))
   await recordActivity({ projectId, resourceType: 'vpc', resourceId: vpc.id, action: 'vpc.delete.done', actor })
 }

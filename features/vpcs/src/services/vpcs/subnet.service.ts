@@ -5,6 +5,7 @@ import { enqueue } from '@cloudhatch/jobs'
 import { elasticIps } from '../../db/elastic-ips.schema'
 import { subnets } from '../../db/vpcs.schema'
 import { checkCidr, contains, formatCidr, overlaps, parseCidr } from '../../utils/cidr.util'
+import { firstUser } from './users.service'
 import { getVpc } from './vpc.service'
 
 export const listSubnets = (projectId: string, vpcId: string) =>
@@ -49,6 +50,8 @@ export async function deleteSubnet(projectId: string, id: string, actor: string)
   const subnet = await getSubnet(projectId, id)
   const [eip] = await db.select().from(elasticIps).where(eq(elasticIps.subnetId, id)).limit(1)
   if (eip) throw status(409, `Disassociate elastic IP ${eip.address} from the subnet first.`)
+  const user = await firstUser('subnet', id)
+  if (user) throw status(409, `The subnet is still used by ${user}.`)
   await db.update(subnets).set({ status: 'deleting' }).where(eq(subnets.id, id))
   await enqueue({ kind: 'subnet.delete', resourceType: 'subnet', resourceId: subnet.id, projectId, actor })
   return { ...subnet, status: 'deleting' as const }

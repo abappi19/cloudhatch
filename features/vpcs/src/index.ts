@@ -15,6 +15,7 @@ export const vpcJobs = (incus: Incus): Handlers => ({ ...subnetJobs(incus), ...s
 export { nicDevice } from './services/nic.service'
 export { getSubnet } from './services/vpcs/subnet.service'
 export { getVpc } from './services/vpcs/vpc.service'
+export { networkUsers, type NetworkUser } from './services/vpcs/users.service'
 export { networkName } from './consts/network.const'
 export { remove, upsert } from './services/incus.service'
 export { Name } from './consts/schemas.const'

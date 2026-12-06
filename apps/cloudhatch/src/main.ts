@@ -21,7 +21,8 @@ Commands:
   status                Say whether cloudhatch runs here, the cluster's name, and whether Incus is set up
   preflight             Check whether this machine can be a node
   join <token> [--name <name>]
-                        Install and set up Incus if needed, join the cluster, and run the agent (needs root)
+                        Install and set up Incus if needed and join the cluster (needs root); the service's
+                        serve then runs the agent
   agent                 Run the agent of a node that has joined (needs root)
   restore <file>        Put a backup in place of the control plane's database (stop the service first); the
                         database it replaces is kept beside it
@@ -109,9 +110,8 @@ try {
     const { incus, ...config } = await joinCluster(token, name)
     await prepareNode({ nodeId: config.nodeId, incus })
     saveNodeConfig(NODE_CONFIG, config)
-    console.log(`Joined as ${name} (${config.nodeId}). Running the agent.`)
-    // ponytail: runs in the foreground until the packages' systemd unit runs `cloudhatch agent` (plan M9).
-    runAgent(config)
+    // The service's `serve` runs the agent from the saved config, so the install finishes here.
+    console.log(`Joined as ${name} (${config.nodeId}). The cloudhatch service runs its agent; restart it if it is already running.`)
   } else if (command === 'agent') {
     needsRoot()
     runAgent(readNodeConfig(NODE_CONFIG))

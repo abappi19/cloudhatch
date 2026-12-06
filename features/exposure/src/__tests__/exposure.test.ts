@@ -13,6 +13,7 @@ const certJobs = () => db.select().from(jobs).where(eq(jobs.kind, 'exposure.cert
 test('only a cluster admin changes the exposure, and a new domain queues one certificate job', async () => {
   const plain = await user(false)
   expect((await call('GET', '/v1/exposure', { token: plain.token })).status).toBe(403)
+  expect((await call('POST', '/v1/exposure/certificate', { token: plain.token })).status).toBe(403)
   expect((await call('PUT', '/v1/exposure', { body: { domain: 'Not A Domain' } })).status).toBe(422)
   const put = await call('PUT', '/v1/exposure', { body: { domain: 'cloud.example.com', email: 'ops@example.com' } })
   expect(put.body).toMatchObject({ domain: 'cloud.example.com', public: false, certificateExpiresAt: null })

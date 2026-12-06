@@ -60,101 +60,103 @@ describe.skipIf(!liveEdge)(
   },
 )
 
-describe.skipIf(!withPebble)('a site over HTTPS with an ACME certificate (set CLOUDHATCH_PEBBLE_DIR and the live edge variables)', () => {
-  const { dir, apply, get, publicBucket } = edge ?? ({} as NonNullable<typeof edge>)
-  const spawn = (cmd: string[], extra: Record<string, string> = {}) => Bun.spawn(cmd, { env: { ...process.env, ...extra }, stdout: 'ignore', stderr: 'ignore' })
-  const dns = spawn([
-    join(pebbleDir!, 'pebble-challtestsrv'),
-    '-defaultIPv4',
-    '127.0.0.1',
-    '-defaultIPv6',
-    '',
-    '-dnsserver',
-    '127.0.0.1:18053',
-    '-management',
-    '127.0.0.1:18055',
-    '-http01',
-    '',
-    '-https01',
-    '',
-    '-tlsalpn01',
-    '',
-    '-doh',
-    '',
-  ])
-  // The control plane's port, where the edge sends ACME challenges.
-  const control = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: (req) => httpApp.handle(req) })
-  Object.assign(env, { CLOUDHATCH_PORT: control.port })
-  let pebble: ReturnType<typeof Bun.spawn> | undefined
-  afterAll(() => {
-    pebble?.kill()
-    dns.kill()
-    control.stop(true)
-  })
-
-  test('verify, get a certificate through the HTTP-01 challenge on the edge, serve HTTPS, redirect HTTP', { timeout: 120_000 }, async () => {
-    const config = join(dir, 'pebble.json')
-    await Bun.write(
-      config,
-      JSON.stringify({
-        pebble: {
-          listenAddress: '127.0.0.1:14000',
-          managementListenAddress: '127.0.0.1:15000',
-          certificate: join(pebbleDir!, 'cert.pem'),
-          privateKey: join(pebbleDir!, 'key.pem'),
-          httpPort: 18_190,
-          tlsPort: 18_292,
-          ocspResponderURL: '',
-          externalAccountBindingRequired: false,
-        },
-      }),
-    )
-    pebble = spawn([join(pebbleDir!, 'pebble'), '-config', config, '-dnsserver', '127.0.0.1:18053'], { PEBBLE_VA_NOSLEEP: '1', PEBBLE_WFE_NONCEREJECT: '0' })
-    // Pebble's own HTTPS uses its test certificate, which nothing trusts: this process only.
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
-    await until(() => fetch('https://127.0.0.1:14000/dir').then((r) => r.ok), 'Pebble')
-
-    const txt = new Map<string, string[][]>()
-    configureSites({
-      issueCertificate: (hostname) => issueCertificate(hostname, 'https://127.0.0.1:14000/dir'),
-      ownsZone: async () => false,
-      resolveTxt: async (name) => txt.get(name) ?? [],
+if (withPebble)
+  describe('a site over HTTPS with an ACME certificate (set CLOUDHATCH_PEBBLE_DIR and the live edge variables)', () => {
+    const { dir, apply, get, publicBucket } = edge ?? ({} as NonNullable<typeof edge>)
+    const spawn = (cmd: string[], extra: Record<string, string> = {}) =>
+      Bun.spawn(cmd, { env: { ...process.env, ...extra }, stdout: 'ignore', stderr: 'ignore' })
+    const dns = spawn([
+      join(pebbleDir!, 'pebble-challtestsrv'),
+      '-defaultIPv4',
+      '127.0.0.1',
+      '-defaultIPv6',
+      '',
+      '-dnsserver',
+      '127.0.0.1:18053',
+      '-management',
+      '127.0.0.1:18055',
+      '-http01',
+      '',
+      '-https01',
+      '',
+      '-tlsalpn01',
+      '',
+      '-doh',
+      '',
+    ])
+    // The control plane's port, where the edge sends ACME challenges.
+    const control = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: (req) => httpApp.handle(req) })
+    Object.assign(env, { CLOUDHATCH_PORT: control.port })
+    let pebble: ReturnType<typeof Bun.spawn> | undefined
+    afterAll(() => {
+      pebble?.kill()
+      dns.kill()
+      control.stop(true)
     })
-    const jobs = siteJobs({ applyHaproxy: apply })
-    const [org] = await db.insert(orgs).values({ name: 'acme-tls' }).returning()
-    const [project] = await db.insert(projects).values({ orgId: org!.id, name: 'web' }).returning()
-    const { bucket } = await publicBucket(project!.id, { 'index.html': 'HOME OVER TLS' })
-    const call = async (method: string, path: string, body?: unknown) => {
-      const res = await sitesFeature.handle(
-        new Request(`http://localhost/v1/projects/${project!.id}/sites${path}`, {
-          method,
-          headers: { authorization: 'Bearer test-admin-token', 'content-type': 'application/json' },
-          body: body === undefined ? undefined : JSON.stringify(body),
+
+    test('verify, get a certificate through the HTTP-01 challenge on the edge, serve HTTPS, redirect HTTP', { timeout: 120_000 }, async () => {
+      const config = join(dir, 'pebble.json')
+      await Bun.write(
+        config,
+        JSON.stringify({
+          pebble: {
+            listenAddress: '127.0.0.1:14000',
+            managementListenAddress: '127.0.0.1:15000',
+            certificate: join(pebbleDir!, 'cert.pem'),
+            privateKey: join(pebbleDir!, 'key.pem'),
+            httpPort: 18_190,
+            tlsPort: 18_292,
+            ocspResponderURL: '',
+            externalAccountBindingRequired: false,
+          },
         }),
       )
-      return { status: res.status, body: await res.json() }
-    }
+      pebble = spawn([join(pebbleDir!, 'pebble'), '-config', config, '-dnsserver', '127.0.0.1:18053'], { PEBBLE_VA_NOSLEEP: '1', PEBBLE_WFE_NONCEREJECT: '0' })
+      // Pebble's own HTTPS uses its test certificate, which nothing trusts: this process only.
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+      await until(() => fetch('https://127.0.0.1:14000/dir').then((r) => r.ok), 'Pebble')
 
-    const site = (await call('POST', '', { hostname: 'secure.example.com', bucketId: bucket.id })).body
-    txt.set(site.verification.name, [[site.verification.value]])
-    expect((await call('POST', `/${site.id}/verify`)).body).toEqual({ verified: true })
-    while (await runOne(jobs, 'test'));
-    expect((await call('GET', `/${site.id}`)).body).toMatchObject({ status: 'available', certificateExpiresAt: expect.any(String) })
+      const txt = new Map<string, string[][]>()
+      configureSites({
+        issueCertificate: (hostname) => issueCertificate(hostname, 'https://127.0.0.1:14000/dir'),
+        ownsZone: async () => false,
+        resolveTxt: async (name) => txt.get(name) ?? [],
+      })
+      const jobs = siteJobs({ applyHaproxy: apply })
+      const [org] = await db.insert(orgs).values({ name: 'acme-tls' }).returning()
+      const [project] = await db.insert(projects).values({ orgId: org!.id, name: 'web' }).returning()
+      const { bucket } = await publicBucket(project!.id, { 'index.html': 'HOME OVER TLS' })
+      const call = async (method: string, path: string, body?: unknown) => {
+        const res = await sitesFeature.handle(
+          new Request(`http://localhost/v1/projects/${project!.id}/sites${path}`, {
+            method,
+            headers: { authorization: 'Bearer test-admin-token', 'content-type': 'application/json' },
+            body: body === undefined ? undefined : JSON.stringify(body),
+          }),
+        )
+        return { status: res.status, body: await res.json() }
+      }
 
-    // The certificate chains to Pebble's root, which curl is given; HTTP now redirects to HTTPS.
-    await Bun.write(join(dir, 'root.pem'), await (await fetch('https://127.0.0.1:15000/roots/0')).text())
-    const curl = Bun.spawnSync([
-      'curl',
-      '-sS',
-      '--cacert',
-      join(dir, 'root.pem'),
-      '--resolve',
-      `secure.example.com:18191:127.0.0.1`,
-      `https://secure.example.com:18191/`,
-    ])
-    expect(curl.stderr.toString()).toBe('')
-    expect(curl.stdout.toString()).toBe('HOME OVER TLS')
-    const plain = await get('secure.example.com', '/')
-    expect([plain.status, plain.headers.get('location')]).toEqual([301, 'https://secure.example.com/'])
+      const site = (await call('POST', '', { hostname: 'secure.example.com', bucketId: bucket.id })).body
+      txt.set(site.verification.name, [[site.verification.value]])
+      expect((await call('POST', `/${site.id}/verify`)).body).toEqual({ verified: true })
+      while (await runOne(jobs, 'test'));
+      expect((await call('GET', `/${site.id}`)).body).toMatchObject({ status: 'available', certificateExpiresAt: expect.any(String) })
+
+      // The certificate chains to Pebble's root, which curl is given; HTTP now redirects to HTTPS.
+      await Bun.write(join(dir, 'root.pem'), await (await fetch('https://127.0.0.1:15000/roots/0')).text())
+      const curl = Bun.spawnSync([
+        'curl',
+        '-sS',
+        '--cacert',
+        join(dir, 'root.pem'),
+        '--resolve',
+        `secure.example.com:18191:127.0.0.1`,
+        `https://secure.example.com:18191/`,
+      ])
+      expect(curl.stderr.toString()).toBe('')
+      expect(curl.stdout.toString()).toBe('HOME OVER TLS')
+      const plain = await get('secure.example.com', '/')
+      expect([plain.status, plain.headers.get('location')]).toEqual([301, 'https://secure.example.com/'])
+    })
   })
-})

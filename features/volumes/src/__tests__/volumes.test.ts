@@ -108,6 +108,19 @@ test("a deleted project's volumes are detached and deleted", async () => {
   expect(await client.storage('default').volumes.list()).toEqual([])
 })
 
+test('places a volume where there is disk left, counting the volumes already there', async () => {
+  // Each node has a VM with a 20 GiB root disk: 15 GiB left on a, 5 on b.
+  await db.update(nodes).set({ diskGb: 35 }).where(eq(nodes.id, 'node-a'))
+  await db.update(nodes).set({ diskGb: 25 }).where(eq(nodes.id, 'node-b'))
+  const big = (await call('POST', '', { name: 'big', sizeGib: 12 })).body
+  expect(big.nodeId).toBe('node-a')
+  await runJobs()
+  expect((await call('POST', '', { name: 'more', sizeGib: 8 })).status).toBe(409) // 3 GiB left on a, 5 on b
+  await call('DELETE', `/${big.id}`)
+  await runJobs()
+  await db.update(nodes).set({ diskGb: null })
+})
+
 test('answers 404 for a project that does not exist, and 401 without a token', async () => {
   const res = await volumesFeature.handle(
     new Request('http://localhost/v1/projects/prj-none/volumes', { headers: { authorization: 'Bearer test-admin-token' } }),

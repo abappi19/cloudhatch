@@ -10,6 +10,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "check": "oxfmt --check && turbo run typecheck lint test --output-logs=errors-only --continue --concurrency=4",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "prepare": "husky"

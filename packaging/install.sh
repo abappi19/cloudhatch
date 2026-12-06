@@ -75,6 +75,13 @@ distro() {
   (. "${CLOUDHATCH_TEST_OS_RELEASE:-/etc/os-release}" && echo "${ID:-} ${ID_LIKE:-}")
 }
 
+# Runs `cloudhatch join` with the token in CLOUDHATCH_JOIN_TOKEN, so it never shows in a process list.
+join() {
+  CLOUDHATCH_JOIN_TOKEN=$1
+  export CLOUDHATCH_JOIN_TOKEN
+  if [ "$os" = Darwin ] || [ "$(id -u)" = 0 ]; then run cloudhatch join; else run sudo --preserve-env=CLOUDHATCH_JOIN_TOKEN cloudhatch join; fi
+}
+
 main() {
   version=latest
   token=
@@ -132,7 +139,7 @@ main() {
   esac
 
   if [ -n "$token" ]; then
-    if [ "$os" = Darwin ]; then run cloudhatch join "$token"; else as_root cloudhatch join "$token"; fi
+    join "$token"
     [ "$service" = systemd ] && as_root systemctl restart cloudhatch
     [ -z "$dry" ] || say "Dry run: nothing was installed."
     say "cloudhatch is installed and has joined the cluster. Check it with: cloudhatch status"

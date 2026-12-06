@@ -14,8 +14,7 @@ Commands:
                         by default half this Mac's CPUs and memory and a 100 GiB disk, and the console on port 8080
   init --non-interactive …
                         Start the VM and run the first-run setup in it (cloudhatch init --help inside the VM)
-  join <token> [--name <name>]
-                        Start the VM and join it to a cluster
+  join [--name <name>]  Start the VM and join it to the cluster whose token is in CLOUDHATCH_JOIN_TOKEN
   status                Say whether the VM runs, what node this Mac can be, and cloudhatch's status in the VM
   preflight             Say what node this Mac can be: VMs and containers, or containers only
   stop                  Stop the VM
@@ -54,11 +53,13 @@ export async function runMac(argv: string[]) {
     await stopVm()
     return 0
   }
-  if (command === 'init' || (command === 'join' && positionals[1])) {
+  const joinToken = process.env.CLOUDHATCH_JOIN_TOKEN ?? positionals[1]
+  if (command === 'init' || (command === 'join' && joinToken)) {
     const lima = await start()
-    // The admin's password goes in through stdin, so it never shows in the VM's process list.
-    const password = process.env.CLOUDHATCH_ADMIN_PASSWORD
-    const code = await shell(lima, ['sudo', 'sh', '-c', 'CLOUDHATCH_ADMIN_PASSWORD="$(cat)" exec cloudhatch "$@"', 'sh', ...argv], password ?? '')
+    // The admin's password or the join token goes in through stdin, so it never shows in a process list.
+    const [name, secret] = command === 'join' ? ['CLOUDHATCH_JOIN_TOKEN', joinToken] : ['CLOUDHATCH_ADMIN_PASSWORD', process.env.CLOUDHATCH_ADMIN_PASSWORD]
+    const args = argv.filter((arg) => arg !== joinToken)
+    const code = await shell(lima, ['sudo', 'sh', '-c', `${name}="$(cat)" exec cloudhatch "$@"`, 'sh', ...args], secret ?? '')
     return code || (await shell(lima, ['sudo', 'systemctl', 'restart', 'cloudhatch']))
   }
   if (command === 'status') {

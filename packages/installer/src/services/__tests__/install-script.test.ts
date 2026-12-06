@@ -46,11 +46,14 @@ test('a Mac installs with brew and starts it with brew services, or takes the bi
   expect(install({ os: 'Darwin', arch: 'arm64' }).out).toContain('Downloading cloudhatch-darwin-arm64')
 })
 
-test('--join joins after installing; unknown systems and options are refused', () => {
-  const join = install({ os: 'Linux', osRelease: 'ID=ubuntu\n' }, '--join', 'tok')
-  expect(join.out).toContain(`+ ${root}cloudhatch join tok`)
+test('--join joins after installing, with the token out of argv; unknown systems and options are refused', () => {
+  const join = install({ os: 'Linux', osRelease: 'ID=ubuntu\n' }, '--join', 'tok-secret')
+  expect(join.out).toContain(root ? '+ sudo --preserve-env=CLOUDHATCH_JOIN_TOKEN cloudhatch join\n' : '+ cloudhatch join\n')
   expect(join.out).toContain(`+ ${root}systemctl restart cloudhatch`)
-  expect(install({ os: 'Darwin', arch: 'arm64', brew: true }, '--join', 'tok').out).toContain('+ cloudhatch join tok')
+  const mac = install({ os: 'Darwin', arch: 'arm64', brew: true }, '--join', 'tok-secret').out
+  expect(mac).toContain('+ cloudhatch join\n')
+  // The token goes in CLOUDHATCH_JOIN_TOKEN, never on a command line.
+  expect(join.out + mac).not.toContain('tok-secret')
   expect(install({ os: 'FreeBSD' })).toMatchObject({ code: 1, out: expect.stringContaining('not FreeBSD') })
   expect(install({ os: 'Linux', arch: 'riscv64' }).code).toBe(1)
   expect(install({ os: 'Linux' }, '--yes').code).toBe(1)

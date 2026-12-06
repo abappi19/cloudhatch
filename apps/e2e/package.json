@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "test": "bunx --bun vitest run",
+    "test:real": "CLOUDHATCH_REAL_INCUS=1 bunx --bun vitest run src/__tests__/real-incus.test.ts",
     "e2e:console": "playwright test"
   },
   "devDependencies": {

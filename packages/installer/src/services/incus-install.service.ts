@@ -1,0 +1,66 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { INCUS } from '../consts/incus.const'
+import type { PackageManifest } from '../types/manifest.type'
+import { distroKey, type OsRelease } from '../utils/os-release.util'
+import { preseed, type StorageDriver } from '../utils/preseed.util'
+
+/** One thing the install does: run a command, write a file, or download a file after checking its SHA-256. */
+export type InstallStep = { run: string[]; stdin?: string } | { write: string; content: string } | { download: string; sha256: string; to: string }
+
+const KEYRING = '/etc/apt/keyrings/zabbly.asc'
+
+/** The steps that install Incus from its manifest on this distro. Throws for a distro the manifest doesn't cover. */
+export function incusInstallSteps(os: OsRelease, manifest: PackageManifest = INCUS): InstallStep[] {
+  const suite = manifest.apt.suites[distroKey(os)]
+  if (suite) {
+    const { repo, component, key, packages, pin } = manifest.apt
+    return [
+      { download: key.url, sha256: key.sha256, to: KEYRING },
+      {
+        write: '/etc/apt/sources.list.d/zabbly-incus-stable.sources',
+        content: `Types: deb\nURIs: ${repo}\nSuites: ${suite}\nComponents: ${component}\nSigned-By: ${KEYRING}\n`,
+      },
+      // Keeps apt on the manifest's version, so an `apt upgrade` doesn't move Incus ahead of cloudhatch.
+      { write: '/etc/apt/preferences.d/cloudhatch-incus', content: `Package: ${packages.join(' ')}\nPin: version ${pin}\nPin-Priority: 1001\n` },
+      { run: ['apt-get', 'update'] },
+      { run: ['apt-get', 'install', '-y', ...packages] },
+    ]
+  }
+  if (manifest.dnf.distros.includes(os.id)) return [{ run: ['dnf', 'install', '-y', ...manifest.dnf.packages] }]
+  throw new Error(`Installing ${manifest.name} on ${distroKey(os)} is not supported yet.`)
+}
+
+/** The step that sets up a fresh Incus: its storage pool, bridge and default profile. */
+export const incusInitStep = (driver: StorageDriver): InstallStep => ({ run: ['incus', 'admin', 'init', '--preseed'], stdin: JSON.stringify(preseed(driver)) })
+
+/** Downloads `url` and returns it, or throws if its SHA-256 isn't `sha256`. */
+export async function fetchChecked(url: string, sha256: string) {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`Downloading ${url} failed: ${res.status}`)
+  const bytes = new Uint8Array(await res.arrayBuffer())
+  const actual = new Bun.CryptoHasher('sha256').update(bytes).digest('hex')
+  if (actual !== sha256) throw new Error(`${url} has SHA-256 ${actual}, the manifest says ${sha256}. Not installing it.`)
+  return bytes
+}
+
+/** Runs the steps in order, stopping at the first that fails. Needs root. */
+export async function runSteps(steps: InstallStep[]) {
+  for (const step of steps) {
+    if ('download' in step || 'write' in step) {
+      const to = 'download' in step ? step.to : step.write
+      mkdirSync(dirname(to), { recursive: true })
+      writeFileSync(to, 'download' in step ? await fetchChecked(step.download, step.sha256) : step.content)
+      continue
+    }
+    const proc = Bun.spawn(step.run, { stdin: step.stdin === undefined ? 'inherit' : new Blob([step.stdin]), stdout: 'inherit', stderr: 'inherit' })
+    if ((await proc.exited) !== 0) throw new Error(`\`${step.run.join(' ')}\` failed with exit code ${proc.exitCode}.`)
+  }
+}
+
+/** Whether Incus is installed, and whether it has been set up (its default storage pool exists). */
+export async function incusState() {
+  if (!Bun.which('incus')) return 'missing' as const
+  const proc = Bun.spawn(['incus', 'storage', 'show', 'default'], { stdout: 'ignore', stderr: 'ignore' })
+  return (await proc.exited) === 0 ? ('ready' as const) : ('installed' as const)
+}

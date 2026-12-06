@@ -104,6 +104,27 @@
         "elysia": "1.4.32",
       },
     },
+    "features/keypairs": {
+      "name": "@cloudhatch/feature-keypairs",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
     "packages/core": {
       "name": "@cloudhatch/core",
       "version": "0.1.0",
@@ -245,6 +266,8 @@
     "@cloudhatch/feature-iam": ["@cloudhatch/feature-iam@workspace:features/iam"],
 
     "@cloudhatch/feature-instance-types": ["@cloudhatch/feature-instance-types@workspace:features/instance-types"],
+
+    "@cloudhatch/feature-keypairs": ["@cloudhatch/feature-keypairs@workspace:features/keypairs"],
 
     "@cloudhatch/incus": ["@cloudhatch/incus@workspace:packages/incus"],
 

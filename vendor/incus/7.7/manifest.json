@@ -1,0 +1,33 @@
+{
+  "name": "incus",
+  "version": "7.7",
+  "licence": "Apache-2.0",
+  "source": {
+    "project": "https://github.com/lxc/incus",
+    "release": "v7.7",
+    "packages": "https://github.com/zabbly/incus (the Debian and Ubuntu packages the Incus maintainers publish; they bundle QEMU)"
+  },
+  "minimum": "6.0",
+  "arches": ["amd64", "arm64"],
+  "apt": {
+    "repo": "https://pkgs.zabbly.com/incus/stable",
+    "component": "main",
+    "key": {
+      "url": "https://pkgs.zabbly.com/key.asc",
+      "sha256": "f1adb44fdf82083f983a392b5b406d34e473dce3d66a51de3118cdc1f51d3f87",
+      "fingerprint": "4EFC590696CB15B87C73A3AD82CC8797C838DCFD"
+    },
+    "suites": {
+      "debian-12": "bookworm",
+      "debian-13": "trixie",
+      "ubuntu-22.04": "jammy",
+      "ubuntu-24.04": "noble"
+    },
+    "packages": ["incus"],
+    "pin": "1:7.7-*"
+  },
+  "dnf": {
+    "distros": ["fedora"],
+    "packages": ["incus"]
+  }
+}

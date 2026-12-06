@@ -140,7 +140,7 @@ export function startFakeIncus(
           devices: body.devices ?? {},
           profiles: body.profiles ?? ['default'],
           project,
-          location: 'none',
+          location: url.searchParams.get('target') ?? 'none', // the cluster member it was made on
           created_at: new Date().toISOString(),
         })
         addresses.set(body.name, `10.0.0.${addresses.size + 2}`)
@@ -165,6 +165,13 @@ export function startFakeIncus(
       if (instance.status === 'Running') return operation(path, 'Instance is running')
       instances.delete(instance.name)
       addresses.delete(instance.name)
+      return operation(path)
+    }
+    // A move to another cluster member: a stopped instance, or a running VM live.
+    if (!sub && req.method === 'POST' && body.migration) {
+      if (instance.status === 'Running' && !body.live) return operation(path, 'Instance must be stopped to be moved')
+      if (body.live && instance.type !== 'virtual-machine') return operation(path, 'Live migration needs a VM')
+      instance.location = url.searchParams.get('target') ?? instance.location
       return operation(path)
     }
     if (!sub && req.method === 'PATCH') {

@@ -90,3 +90,14 @@ test('a cluster join token carries what the new member needs, as Incus encodes i
   const token = JSON.parse(Buffer.from(await client.cluster.joinToken('node-2'), 'base64').toString())
   expect(token).toMatchObject({ server_name: 'node-2', secret: 'fake-secret', fingerprint: 'fake-fingerprint', addresses: [expect.stringContaining(':8443')] })
 })
+
+test('moves a stopped instance, or a running VM live, to another cluster member', async () => {
+  const on = (member: string) => incus({ socket, target: member })
+  await client.operations.wait(
+    (await on('node-a').instances.create({ name: 'mv-1', type: 'virtual-machine', source: { type: 'image', alias: 'debian/12' }, start: true })).id,
+  )
+  expect((await client.instances.get('mv-1')).location).toBe('node-a')
+  await expect(client.operations.wait((await on('node-b').instances.move('mv-1')).id)).rejects.toThrow('must be stopped')
+  await client.operations.wait((await on('node-b').instances.move('mv-1', { live: true })).id)
+  expect((await client.instances.get('mv-1')).location).toBe('node-b')
+})

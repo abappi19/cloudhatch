@@ -118,6 +118,11 @@ export function incus({
       restore: (instance: string, snapshot: string) => async_('PUT', name(instance), { restore: snapshot }),
       setState: (instance: string, state: InstanceStatePut) => async_('PUT', `${name(instance)}/state`, state),
       delete: (instance: string) => async_('DELETE', name(instance)),
+      /**
+       * Moves the instance to this client's `target` cluster member: a stopped one, or with `live` a running VM
+       * (Incus refuses what its storage or config can't move live).
+       */
+      move: (instance: string, { live = false } = {}) => async_('POST', name(instance), { name: instance, migration: true, live }),
       /** Changes only the keys given, such as `limits.cpu` in `config` or the root disk's `size` in `devices`. */
       update: (instance: string, patch: Pick<InstancesPost, 'config' | 'devices'>) => async_('PATCH', name(instance), patch),
       /** Its live state, such as the addresses of its network interfaces. */

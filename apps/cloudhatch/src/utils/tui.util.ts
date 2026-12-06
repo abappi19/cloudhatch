@@ -1,4 +1,4 @@
-import { styleText } from 'node:util'
+import { stripVTControlCharacters, styleText } from 'node:util'
 
 // The look of the installer's output: coloured, with a spinner on a terminal; one plain line per step when
 // the output isn't a terminal, under NO_COLOR or CI, or with --plain. No dependencies.
@@ -58,12 +58,11 @@ export async function step<T>(title: string, fn: () => Promise<T> | T, hint?: st
 
 /** The block at the end: rows of [label, value] in a box, such as the console URL, the sign-in and the next command. */
 export function summary(rows: [string, string][]) {
-  const width = Math.max(...rows.map(([label]) => label.length))
-  const lines = rows.map(([label, value]) => `${paint('dim', label.padEnd(width))}  ${value}`)
-  const inner = Math.max(...rows.map(([label, value]) => width + 2 + value.length))
   if (plain()) return console.log(rows.map(([label, value]) => `${label}: ${value}`).join('\n'))
-  const bar = '─'.repeat(inner + 2)
-  console.log(`╭${bar}╮`)
-  for (const [i, line] of lines.entries()) console.log(`│ ${line}${' '.repeat(inner - (width + 2 + rows[i]![1].length))} │`)
-  console.log(`╰${bar}╯`)
+  const seen = (text: string) => stripVTControlCharacters(text).length // what shows, without colour codes
+  const width = Math.max(...rows.map(([label]) => seen(label)))
+  const inner = Math.max(...rows.map(([, value]) => width + 2 + seen(value)))
+  console.log(`╭${'─'.repeat(inner + 2)}╮`)
+  for (const [label, value] of rows) console.log(`│ ${paint('dim', label.padEnd(width))}  ${value}${' '.repeat(inner - width - 2 - seen(value))} │`)
+  console.log(`╰${'─'.repeat(inner + 2)}╯`)
 }

@@ -40,7 +40,10 @@ export const Call = t.Object({
   body: t.Optional(t.Unknown()),
 })
 
-export const AgentFrame = t.Union([Hello, Heartbeat, Result])
+/** Agent → control plane: one Incus lifecycle event from the node (an instance started, a volume was made), as Incus sent it. */
+export const IncusEvent = t.Object({ type: t.Literal('event'), event: t.Unknown() })
+
+export const AgentFrame = t.Union([Hello, Heartbeat, Result, IncusEvent])
 export const ControlFrame = t.Union([Welcome, Call])
 export type AgentFrame = typeof AgentFrame.static
 export type ControlFrame = typeof ControlFrame.static

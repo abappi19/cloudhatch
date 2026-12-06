@@ -200,7 +200,13 @@ export function startFakeIncus(
   }
 
   rmSync(socket, { force: true })
-  const server = Bun.serve({ unix: socket, fetch: handle })
+  // /1.0/events: a websocket that gets whatever `emit` sends.
+  const listeners = new Set<Bun.ServerWebSocket<unknown>>()
+  const server = Bun.serve({
+    unix: socket,
+    fetch: (req, srv) => (new URL(req.url).pathname === '/1.0/events' && srv.upgrade(req) ? undefined : handle(req)),
+    websocket: { open: (ws) => void listeners.add(ws), close: (ws) => void listeners.delete(ws), message() {} },
+  })
   return {
     instances,
     /** Images made from instances, by fingerprint. */
@@ -213,6 +219,12 @@ export function startFakeIncus(
     networkChildren: network.children,
     /** Files pushed into instances, by `<instance>:<path>`. */
     files,
+    /** Sends an event to everyone listening on /1.0/events, as Incus would. */
+    emit: (event: unknown) => {
+      for (const ws of listeners) ws.send(JSON.stringify(event))
+    },
+    /** How many are listening on /1.0/events. */
+    eventListeners: () => listeners.size,
     stop: async () => {
       await server.stop(true)
       rmSync(socket, { force: true })

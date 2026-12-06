@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app } from '@cloudhatch/api'
 import { startFakeIncus } from '@cloudhatch/fake-incus'
-import { incusOn } from '@cloudhatch/feature-nodes'
+import { incusEventListeners, incusOn } from '@cloudhatch/feature-nodes'
 import { runAgent } from '../services/agent.service'
 import { joinCluster } from '../services/join.service'
 
@@ -46,6 +46,15 @@ test('a node joins, its agent connects, and the control plane runs Incus calls t
   expect(await remote.instances.consoleLog('web-1')).toBe('web-1 login: ')
   await remote.instances.push('web-1', '/etc/motd', 'hello\n')
   expect(fake.files.get('web-1:/etc/motd')).toBe('hello\n')
+
+  // Incus's lifecycle events on the node reach the control plane's listeners.
+  const heard: [string, unknown][] = []
+  incusEventListeners.push(async (nodeId, event) => void heard.push([nodeId, event]))
+  await until(async () => fake.eventListeners() > 0)
+  const started = { type: 'lifecycle', metadata: { action: 'instance-started', source: '/1.0/instances/web-1' } }
+  fake.emit(started)
+  await until(async () => heard.length > 0)
+  expect(heard).toEqual([[config.nodeId, started]])
 
   agent.stop()
   await until(async () => (await status(config.nodeId)) === 'offline')

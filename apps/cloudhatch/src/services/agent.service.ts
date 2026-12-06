@@ -34,8 +34,7 @@ const hello = (): AgentFrame => ({
 /**
  * The node agent: keeps the websocket to the control plane open (reconnecting with backoff up to 30 s),
  * says hello, sends a heartbeat every HEARTBEAT_MS, and passes each call to the Incus on `socket`.
- * ponytail: Incus events aren't relayed yet; jobs poll Incus operations instead. Relay /1.0/events when a
- * feature needs them.
+ * Incus's lifecycle events on the node are relayed as `event` frames.
  */
 export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_SOCKET }: { socket?: string } = {}) {
   const local = unixTransport(socket)
@@ -63,11 +62,24 @@ export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_S
     }
   }
 
+  // Incus's lifecycle events on this node, passed on while the control plane's connection is open.
+  let events: WebSocket | undefined
+  function relayEvents() {
+    const mine = new WebSocket(`ws+unix://${socket}:/1.0/events?type=lifecycle&all-projects=true`)
+    events = mine
+    mine.onmessage = (event) => send({ type: 'event', event: JSON.parse(String(event.data)) })
+    // Incus restarted, say: listen again while the control plane is still connected.
+    mine.onclose = () => {
+      if (events === mine && ws?.readyState === WebSocket.OPEN) setTimeout(() => events === mine && ws?.readyState === WebSocket.OPEN && relayEvents(), delay)
+    }
+  }
+
   function connect() {
     ws = connectAgent(url, nodeId, secret)
     ws.onopen = () => {
       delay = 1000
       send(hello())
+      relayEvents()
       beat = setInterval(() => send({ type: 'heartbeat', diskFreeGb: disk().diskFreeGb }), HEARTBEAT_MS)
     }
     ws.onmessage = (event) => {
@@ -76,6 +88,7 @@ export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_S
     }
     ws.onclose = (event) => {
       clearInterval(beat)
+      events?.close()
       if (event.reason) console.error(`The control plane closed the connection: ${event.reason}`)
       if (stopped) return
       retry = setTimeout(connect, delay)
@@ -88,6 +101,7 @@ export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_S
     stop() {
       stopped = true
       clearTimeout(retry)
+      events?.close()
       ws?.close()
     },
   }

@@ -39,9 +39,12 @@
         "@cloudhatch/feature-vpcs": "workspace:*",
         "@cloudhatch/jobs": "workspace:*",
         "@elysiajs/openapi": "1.4.17",
+        "drizzle-orm": "0.45.4",
         "elysia": "1.4.32",
       },
       "devDependencies": {
+        "@cloudhatch/fake-incus": "workspace:*",
+        "@cloudhatch/incus": "workspace:*",
         "@cloudhatch/testing": "workspace:*",
         "@types/bun": "1.4.4",
         "linter": "workspace:*",
@@ -562,6 +565,28 @@
         "elysia": "1.4.32",
       },
     },
+    "features/overlay": {
+      "name": "@cloudhatch/feature-overlay",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-nodes": "workspace:*",
+        "@cloudhatch/protocol": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
     "features/projects": {
       "name": "@cloudhatch/feature-projects",
       "version": "0.1.0",
@@ -978,6 +1003,8 @@
     "@cloudhatch/feature-nodes": ["@cloudhatch/feature-nodes@workspace:features/nodes"],
 
     "@cloudhatch/feature-operations": ["@cloudhatch/feature-operations@workspace:features/operations"],
+
+    "@cloudhatch/feature-overlay": ["@cloudhatch/feature-overlay@workspace:features/overlay"],
 
     "@cloudhatch/feature-projects": ["@cloudhatch/feature-projects@workspace:features/projects"],
 

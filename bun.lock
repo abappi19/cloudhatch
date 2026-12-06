@@ -16,6 +16,7 @@
       "dependencies": {
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-instance-types": "workspace:*",
         "@elysiajs/openapi": "1.4.17",
         "elysia": "1.4.32",
       },
@@ -63,6 +64,75 @@
         "typescript": "7.0.2",
         "vite": "8.3.8",
         "vitest": "5.0.5",
+      },
+    },
+    "features/activity": {
+      "name": "@cloudhatch/feature-activity",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
+    "features/alarms": {
+      "name": "@cloudhatch/feature-alarms",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-activity": "workspace:*",
+        "@cloudhatch/feature-metrics": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
+    "features/autoscaling": {
+      "name": "@cloudhatch/feature-autoscaling",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-activity": "workspace:*",
+        "@cloudhatch/feature-metrics": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
       },
     },
     "features/iam": {
@@ -113,6 +183,68 @@
         "drizzle-orm": "0.45.4",
       },
       "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
+    "features/logs": {
+      "name": "@cloudhatch/feature-logs",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
+    "features/metrics": {
+      "name": "@cloudhatch/feature-metrics",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
+    "features/vpcs": {
+      "name": "@cloudhatch/feature-vpcs",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/incus": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/fake-incus": "workspace:*",
         "@cloudhatch/testing": "workspace:*",
         "@types/bun": "1.4.4",
         "elysia": "1.4.32",
@@ -213,6 +345,20 @@
         "oxlint": "1.90.0",
       },
     },
+    "packages/protocol": {
+      "name": "@cloudhatch/protocol",
+      "version": "0.1.0",
+      "dependencies": {
+        "elysia": "1.4.32",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+    },
     "packages/scheduler": {
       "name": "@cloudhatch/scheduler",
       "version": "0.1.0",
@@ -263,17 +409,31 @@
 
     "@cloudhatch/fake-incus": ["@cloudhatch/fake-incus@workspace:packages/fake-incus"],
 
+    "@cloudhatch/feature-activity": ["@cloudhatch/feature-activity@workspace:features/activity"],
+
+    "@cloudhatch/feature-alarms": ["@cloudhatch/feature-alarms@workspace:features/alarms"],
+
+    "@cloudhatch/feature-autoscaling": ["@cloudhatch/feature-autoscaling@workspace:features/autoscaling"],
+
     "@cloudhatch/feature-iam": ["@cloudhatch/feature-iam@workspace:features/iam"],
 
     "@cloudhatch/feature-instance-types": ["@cloudhatch/feature-instance-types@workspace:features/instance-types"],
 
     "@cloudhatch/feature-keypairs": ["@cloudhatch/feature-keypairs@workspace:features/keypairs"],
 
+    "@cloudhatch/feature-logs": ["@cloudhatch/feature-logs@workspace:features/logs"],
+
+    "@cloudhatch/feature-metrics": ["@cloudhatch/feature-metrics@workspace:features/metrics"],
+
+    "@cloudhatch/feature-vpcs": ["@cloudhatch/feature-vpcs@workspace:features/vpcs"],
+
     "@cloudhatch/incus": ["@cloudhatch/incus@workspace:packages/incus"],
 
     "@cloudhatch/installer": ["@cloudhatch/installer@workspace:packages/installer"],
 
     "@cloudhatch/jobs": ["@cloudhatch/jobs@workspace:packages/jobs"],
+
+    "@cloudhatch/protocol": ["@cloudhatch/protocol@workspace:packages/protocol"],
 
     "@cloudhatch/scheduler": ["@cloudhatch/scheduler@workspace:packages/scheduler"],
 

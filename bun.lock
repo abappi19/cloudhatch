@@ -694,6 +694,7 @@
       "dependencies": {
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-instances": "workspace:*",
         "@cloudhatch/feature-projects": "workspace:*",
         "@cloudhatch/feature-volumes": "workspace:*",
         "@cloudhatch/incus": "workspace:*",

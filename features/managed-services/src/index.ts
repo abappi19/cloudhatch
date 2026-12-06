@@ -1,6 +1,10 @@
 import { Elysia } from 'elysia'
+import { networkUsers } from '@cloudhatch/feature-vpcs'
 import { sitesRoute } from './routes/analytics/sites'
 import { managedServicesRoute } from './routes/managed-services'
+import { managedNetworkUser } from './services/network-user.service'
+
+networkUsers.push(managedNetworkUser)
 
 export { analyticsSites, managedBackups, managedServices } from './db/managed-services.schema'
 export { configureManaged } from './services/deps.service'

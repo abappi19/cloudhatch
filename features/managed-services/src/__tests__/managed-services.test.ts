@@ -5,6 +5,7 @@ import { activity } from '@cloudhatch/db/schema/activity.schema'
 import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { managedJobs } from '..'
 import { managedServices } from '../db/managed-services.schema'
+import { managedNetworkUser } from '../services/network-user.service'
 import { call, drain, execs, fake, health, restored, stored } from './fixtures'
 
 const create = (name: string, engine = 'postgresql', version = '17') =>
@@ -108,4 +109,9 @@ test("answers 404 for another project's or a missing service", async () => {
   expect((await call('GET', '/managed-services/ms-missing')).status).toBe(404)
   const res = await call('GET', '/managed-services/ms-missing/credentials')
   expect(res.status).toBe(404)
+})
+
+test('a subnet with a managed service in it reports it as its user', async () => {
+  expect(await managedNetworkUser('subnet', 'subnet-1')).toMatch(/^\w+ service \w/)
+  expect(await managedNetworkUser('subnet', 'subnet-none')).toBeUndefined()
 })

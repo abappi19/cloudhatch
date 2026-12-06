@@ -10,7 +10,6 @@ export const InstanceSchema = t.Object({
   instanceType: t.String(),
   imageId: t.String(),
   keyPairId: t.Nullable(t.String()),
-  userData: t.Nullable(t.String()),
   subnetId: t.Nullable(t.String()),
   securityGroupIds: t.Array(t.String()),
   rootDiskGb: t.Nullable(t.Integer()),

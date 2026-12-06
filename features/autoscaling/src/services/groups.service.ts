@@ -9,6 +9,12 @@ type Settings = Omit<AutoscalingGroup, 'id' | 'projectId' | 'status' | 'lastScal
 export type NewGroup = Pick<Settings, 'name' | 'launchTemplate' | 'minSize' | 'maxSize' | 'targetValue'> & Partial<Settings>
 export type GroupChange = Partial<Omit<Settings, 'name' | 'targetGroupId'>>
 
+/** A group as the API shows it: without its launch template's user data, which often holds secrets. */
+export const shownGroup = <G extends Pick<AutoscalingGroup, 'launchTemplate'>>({ launchTemplate: { userData: _, ...launchTemplate }, ...group }: G) => ({
+  ...group,
+  launchTemplate,
+})
+
 export const listGroups = (projectId: string) =>
   db.select().from(autoscalingGroups).where(eq(autoscalingGroups.projectId, projectId)).orderBy(autoscalingGroups.name)
 

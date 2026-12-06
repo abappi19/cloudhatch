@@ -8,6 +8,7 @@ import { describeInstance } from '../../services/instances/network.service'
 import { actionRoute } from './[action].route'
 import { consoleLogRoute } from './console-log.route'
 import { createImageRoute } from './create-image.route'
+import { userDataRoute } from './user-data.route'
 
 const detail = (summary: string) => ({ tags: ['Compute'], summary })
 
@@ -28,14 +29,15 @@ export const instanceRoute = new Elysia()
       const result = await requestResize(projectId, params.id, body.instanceType, principal!.id)
       if (result === undefined) return status(404, 'Instance not found')
       if (result !== true) return status(result.startsWith('Stop') ? 409 : 400, result)
-      return status(202, await findInstance(projectId, params.id))
+      return status(202, await describeInstance((await findInstance(projectId, params.id))!))
     },
     { body: t.Object({ instanceType: t.String() }), detail: detail('Resize a stopped instance to another type') },
   )
   .delete(
     '/:id',
     async ({ projectId, params, principal, status }) => {
-      if (await requestAction(projectId, params.id, 'terminate', principal!.id)) return status(202, await findInstance(projectId, params.id))
+      if (await requestAction(projectId, params.id, 'terminate', principal!.id))
+        return status(202, await describeInstance((await findInstance(projectId, params.id))!))
       return (await findInstance(projectId, params.id)) ? status(409, 'The instance is already terminating') : status(404, 'Instance not found')
     },
     { detail: detail('Terminate an instance') },
@@ -43,3 +45,4 @@ export const instanceRoute = new Elysia()
   .use(actionRoute)
   .use(consoleLogRoute)
   .use(createImageRoute)
+  .use(userDataRoute)

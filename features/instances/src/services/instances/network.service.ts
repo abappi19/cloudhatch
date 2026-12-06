@@ -40,11 +40,12 @@ export async function resolveAddress(projectId: string, instanceId: string) {
 }
 
 /**
- * The instance as the API shows it: its row, with its private address read live from Incus (null when Incus
- * can't be reached) and its elastic IP. ponytail: a list reads each instance's state, one call each; batch
+ * The instance as the API shows it: its row without its user data (which often holds secrets; editors read
+ * it at `/user-data`), with its private address read live from Incus (null when Incus can't be reached) and
+ * its elastic IP. ponytail: a list reads each instance's state, one call each; batch
  * it if lists get long.
  */
-export const describeInstance = async (instance: Instance) => ({
+export const describeInstance = async ({ userData: _, ...instance }: Instance) => ({
   ...instance,
   privateIp: await privateIp(instance).catch(() => null),
   publicIp: (await publicAddressOf(instance.projectId, instance.id)) ?? null,

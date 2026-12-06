@@ -7,8 +7,9 @@ import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { images } from '@cloudhatch/feature-images'
 import { LEASE_MS, claim, runOne } from '@cloudhatch/jobs'
 import { projects } from '@cloudhatch/feature-projects'
+import { createToken, createUser, projectMembers } from '@cloudhatch/feature-iam'
 import { networkUsers } from '@cloudhatch/feature-vpcs'
-import { instanceJobs, instancesApi, instancesQuotaUsage, nodeUsage, nodeUsageSources, resolveAddress, terminateProjectInstances } from '..'
+import { instanceJobs, instancesApi, instancesFeature, instancesQuotaUsage, nodeUsage, nodeUsageSources, resolveAddress, terminateProjectInstances } from '..'
 import { call, fake, insertKey, node, project, runJobs } from './fixtures'
 
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-instances-${process.pid}.sock`)
@@ -251,4 +252,20 @@ test('terminates every instance of a deleted project, once each', async () => {
   expect(await instancesQuotaUsage(project!.id)).toEqual({ instances: 0, vcpus: 0, memoryMb: 0, diskGb: 0 })
   expect((await call('GET')).body.every((i: { state: string }) => i.state === 'terminated')).toBe(true)
   expect([...incus.instances.values()].filter((i) => i.project === project!.id)).toEqual([])
+})
+
+test('shows user data, which often holds secrets, only to editors and only at /user-data', async () => {
+  const userData = '#cloud-config\npassword: hunter2\n'
+  const { body: instance } = await launch({ kind: 'container', userData })
+  for (const shown of [instance, (await call('GET', `/${instance.id}`)).body, ...(await call('GET')).body])
+    expect(JSON.stringify(shown)).not.toContain('hunter2')
+  expect((await call('GET', `/${instance.id}/user-data`)).body).toEqual({ userData })
+
+  const viewer = (await createUser({ username: 'viewer', password: 'correct horse battery' }))!
+  await db.insert(projectMembers).values({ projectId: project!.id, userId: viewer.id, role: 'viewer' })
+  const { token } = await createToken(viewer.id, 'test')
+  const asViewer = (path: string) =>
+    instancesFeature.handle(new Request(`http://localhost/v1/projects/${project!.id}/instances${path}`, { headers: { authorization: `Bearer ${token}` } }))
+  expect(await (await asViewer(`/${instance.id}`)).text()).not.toContain('hunter2')
+  expect((await asViewer(`/${instance.id}/user-data`)).status).toBe(403)
 })

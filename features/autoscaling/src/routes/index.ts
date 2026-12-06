@@ -2,7 +2,7 @@ import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { projectScope } from '@cloudhatch/feature-projects'
 import { metricNames } from '@cloudhatch/feature-metrics'
-import { createGroup, deleteGroup, findGroup, listGroups, updateGroup } from '../services/groups.service'
+import { createGroup, deleteGroup, findGroup, listGroups, shownGroup, updateGroup } from '../services/groups.service'
 
 const detail = (summary: string) => ({ tags: ['Compute'], summary })
 const size = (description: string) => t.Integer({ minimum: 0, maximum: 100, description })
@@ -31,29 +31,36 @@ const sizes = 'minSize ≤ desiredCapacity ≤ maxSize must hold'
 export const groupsRoute = new Elysia({ prefix: '/v1/projects/:project/autoscaling-groups' })
   .use(guard)
   .use(projectScope('autoscaling-group'))
-  .get('/', ({ params }) => listGroups(params.project), { detail: detail('List the auto-scaling groups') })
+  .get('/', async ({ params }) => (await listGroups(params.project)).map(shownGroup), { detail: detail('List the auto-scaling groups') })
   .post(
     '/',
     async ({ params, body, principal, status }) => {
       const group = await createGroup(params.project, body, principal!.id)
       if (group === 'sizes') return status(400, sizes)
       if (group === 'taken') return status(409, `An auto-scaling group named ${body.name} already exists`)
-      return status(201, group)
+      return status(201, shownGroup(group))
     },
     {
       body: t.Object({ name: t.String({ minLength: 1, maxLength: 63, pattern: '^[a-z0-9-]+$' }), ...settings }),
       detail: detail('Create an auto-scaling group'),
     },
   )
-  .get('/:group', async ({ params, status }) => (await findGroup(params.project, params.group)) ?? status(404, 'Auto-scaling group not found'), {
-    detail: detail('Get an auto-scaling group and its instances'),
-  })
+  .get(
+    '/:group',
+    async ({ params, status }) => {
+      const group = await findGroup(params.project, params.group)
+      return group ? shownGroup(group) : status(404, 'Auto-scaling group not found')
+    },
+    {
+      detail: detail('Get an auto-scaling group and its instances'),
+    },
+  )
   .patch(
     '/:group',
     async ({ params, body, principal, status }) => {
       const group = await updateGroup(params.project, params.group, body, principal!.id)
       if (group === 'sizes') return status(400, sizes)
-      return group ?? status(404, 'Auto-scaling group not found')
+      return group ? shownGroup(group) : status(404, 'Auto-scaling group not found')
     },
     { body: t.Partial(t.Object(settings)), detail: detail('Change sizes or the scaling policy') },
   )

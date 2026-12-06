@@ -36,3 +36,11 @@ test('an unknown project or group is refused', async () => {
   expect((await call('GET', '', undefined, 'prj-nope')).status).toBe(404)
   expect((await call('GET', '/asg-nope')).status).toBe(404)
 })
+
+test('never shows the launch template’s user data, which often holds secrets', async () => {
+  const secret = { ...group, name: 'secret', launchTemplate: { ...group.launchTemplate, userData: '#cloud-config\npassword: hunter2\n' } }
+  const created = await (await call('POST', '', secret)).json()
+  const shown = [created, await (await call('GET', `/${created.id}`)).json(), ...(await (await call('GET')).json())]
+  for (const g of shown) expect(JSON.stringify(g)).not.toContain('hunter2')
+  expect(JSON.stringify(await (await call('PATCH', `/${created.id}`, { desiredCapacity: 2 })).json())).not.toContain('hunter2')
+})

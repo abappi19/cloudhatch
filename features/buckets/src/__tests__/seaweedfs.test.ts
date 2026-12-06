@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { db } from '@cloudhatch/db'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { runOne } from '@cloudhatch/jobs'
-import { backupStore, bucketJobs, bucketsFeature, configureBuckets } from '..'
+import { backupStore, bucketJobs, bucketsFeature, configureBuckets, uploadBackup } from '..'
 
 // Against a running object store (vendor/seaweedfs/<version>/run.sh), with CLOUDHATCH_S3_URL,
 // CLOUDHATCH_S3_FILER_URL, CLOUDHATCH_S3_ADMIN_KEY and CLOUDHATCH_S3_ADMIN_SECRET set to it and
@@ -70,6 +70,18 @@ describe.skipIf(process.env.CLOUDHATCH_TEST_SEAWEEDFS !== '1')('a running Seawee
     expect((await backupStore.list(project.id)).map((o) => o.size)).toEqual([12 * 1024 * 1024])
     expect((await new Response(backupStore.get(project.id, 'dump.bin')).arrayBuffer()).byteLength).toBe(12 * 1024 * 1024)
     await backupStore.delete(project.id, 'dump.bin')
+
+    const file = `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-it-${process.pid}.db`
+    await Bun.write(file, new Uint8Array(3 * 1024 * 1024).fill(1))
+    await uploadBackup({ name: `it-${Date.now()}.db`, path: file })
+    const admin = new Bun.S3Client({
+      endpoint: url,
+      bucket: 'cloudhatch-backups',
+      region: 'us-east-1',
+      accessKeyId: process.env.CLOUDHATCH_S3_ADMIN_KEY,
+      secretAccessKey: process.env.CLOUDHATCH_S3_ADMIN_SECRET,
+    })
+    expect((await admin.list()).contents?.some((o) => o.size === 3 * 1024 * 1024)).toBe(true)
 
     await as(writer).delete('hello.txt')
     await as(writer).delete('up.txt')

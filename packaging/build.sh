@@ -39,7 +39,17 @@ for arch in x64 arm64; do
 done
 rm dist/cloudhatch
 
-(cd dist && sha256sum cloudhatch-linux-* cloudhatch-darwin-* >SHA256SUMS)
+# The release notes, which `cloudhatch upgrade` shows, must name the version and say what defaults changed.
+notes=packaging/release-notes/$version.md
+if ! grep -q "^# cloudhatch $version\$" "$notes" || ! grep -q '^## Changed defaults$' "$notes"; then
+  echo "$notes must start with '# cloudhatch $version' and have a '## Changed defaults' section (write 'None.' if nothing changed)." >&2
+  exit 1
+fi
+cp "$notes" dist/RELEASE_NOTES.md
+# The migrations this release runs, so `cloudhatch upgrade` can list the ones a database doesn't have yet.
+bun -e 'console.log(JSON.stringify(require("./packages/db/drizzle/meta/_journal.json").entries.map((e) => ({ tag: e.tag, when: e.when }))))' >dist/migrations.json
+
+(cd dist && sha256sum cloudhatch-linux-* cloudhatch-darwin-* RELEASE_NOTES.md migrations.json >SHA256SUMS)
 # install.sh trusts SHA256SUMS only with the release key's signature. release.yml passes the key's file in
 # MINISIGN_SECRET_KEY; a local build without it is unsigned, and install.sh refuses it.
 if [ -n "${MINISIGN_SECRET_KEY:-}" ]; then

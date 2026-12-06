@@ -52,9 +52,9 @@ configureManaged({
   nic: async (_, subnetId) => ({ type: 'nic', network: `net-${subnetId}` }),
   storage: {
     put: async (projectId, key, body) => {
-      stored.set(`${projectId}/${key}`, await body.text())
+      stored.set(`${projectId}/${key}`, await new Response(body).text())
     },
-    get: async (projectId, key) => new Blob([stored.get(`${projectId}/${key}`)!]),
+    get: (projectId, key) => new Blob([stored.get(`${projectId}/${key}`)!]).stream(),
     delete: async (projectId, key) => {
       stored.delete(`${projectId}/${key}`)
     },

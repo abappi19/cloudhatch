@@ -8,8 +8,8 @@ const TMP = '/tmp/cloudhatch-exec'
  * Runs `command` in the instance and returns its exit code and stdout. Incus's exec has no stdin without a
  * websocket, so `input` is pushed in as a file first; both ways go as base64, so a binary dump survives.
  *
- * ponytail: waits for the command within one job step and holds the output in memory; poll the operation
- * from the job and stream to the backup storage once dumps outgrow a few hundred MB.
+ * ponytail: waits for the command within one job step and holds the output in memory, because the Incus
+ * transport (the node agent's relay) answers whole bodies; stream once it relays raw answers in chunks.
  */
 export async function run(incus: Incus, instance: string, { command, env }: Command, input?: Blob) {
   if (input) await incus.instances.push(instance, `${TMP}.in`, Buffer.from(await input.arrayBuffer()).toString('base64'))

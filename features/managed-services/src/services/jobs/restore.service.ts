@@ -16,7 +16,7 @@ export const restoreJob: Handler = async (job) => {
     .where(eq(managedBackups.id, job.state.backupId as string))
     .get()
   if (!backup) throw new Error(`Backup ${job.state.backupId as string} is gone`)
-  const dump = await deps().storage.get(service.projectId, backup.key)
+  const dump = await new Response(deps().storage.get(service.projectId, backup.key)).blob()
   const { exitCode } = await run(incus, service.id, engine.backup!.restore!(credentialsOf(service)), dump)
   if (exitCode !== 0) throw new Error(`The ${engine.title} restore exited with ${exitCode}`)
   await updateService(service.id, { status: 'available' })

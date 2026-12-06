@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { INCUS } from '../consts/incus.const'
 import type { PackageManifest } from '../types/manifest.type'
 import { distroKey, type OsRelease } from '../utils/os-release.util'
-import { preseed, type StorageDriver } from '../utils/preseed.util'
+import { preseed, type ClusterMember, type StorageDriver } from '../utils/preseed.util'
 
 /** One thing the install does: run a command, write a file, or download a file after checking its SHA-256. */
 export type InstallStep = { run: string[]; stdin?: string } | { write: string; content: string } | { download: string; sha256: string; to: string }
@@ -31,8 +31,11 @@ export function incusInstallSteps(os: OsRelease, manifest: PackageManifest = INC
   throw new Error(`Installing ${manifest.name} on ${distroKey(os)} is not supported yet.`)
 }
 
-/** The step that sets up a fresh Incus: its storage pool, bridge and default profile. */
-export const incusInitStep = (driver: StorageDriver): InstallStep => ({ run: ['incus', 'admin', 'init', '--preseed'], stdin: JSON.stringify(preseed(driver)) })
+/** The step that sets up a fresh Incus as a member of the cluster: starting it, or joining it with a token. */
+export const incusInitStep = (driver: StorageDriver, member: ClusterMember): InstallStep => ({
+  run: ['incus', 'admin', 'init', '--preseed'],
+  stdin: JSON.stringify(preseed(driver, member)),
+})
 
 /** Downloads `url` and returns it, or throws if its SHA-256 isn't `sha256`. */
 export async function fetchChecked(url: string, sha256: string) {

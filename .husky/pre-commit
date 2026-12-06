@@ -12,4 +12,11 @@ for protected in main dev; do
 	fi
 done
 
-bun run format && bun run lint
+# Format only the files this commit stages, and stage the result, so a commit never rewrites files other
+# people are still editing. oxfmt skips what .oxfmtrc.json ignores. Lint still runs over the whole repo.
+staged="$(git rev-parse --git-dir)/staged-to-format"
+git diff --cached --name-only --diff-filter=ACM -z -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.yaml' '*.yml' '*.html' >"$staged"
+if [ -s "$staged" ]; then
+	xargs -0 bunx oxfmt --no-error-on-unmatched-pattern <"$staged" && xargs -0 git add <"$staged" || exit 1
+fi
+bun run lint

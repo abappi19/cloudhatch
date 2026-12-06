@@ -1,0 +1,24 @@
+{
+  "name": "victoriametrics",
+  "version": "1.157.0",
+  "licence": "Apache-2.0",
+  "source": {
+    "project": "https://github.com/VictoriaMetrics/VictoriaMetrics",
+    "release": "v1.157.0",
+    "checksums": "the release's victoria-metrics-<os>-<arch>-v1.157.0_checksums.txt files"
+  },
+  "arches": ["amd64", "arm64"],
+  "files": {
+    "linux-amd64": {
+      "url": "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/v1.157.0/victoria-metrics-linux-amd64-v1.157.0.tar.gz",
+      "sha256": "7b31192da6cf805b8b9244a904b022948e8022a067a822c30cb9f94600d0c387"
+    },
+    "linux-arm64": {
+      "url": "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/v1.157.0/victoria-metrics-linux-arm64-v1.157.0.tar.gz",
+      "sha256": "e5368dec72d212dcb2b994345ab872245299000d37197f723123e63a50e573b5"
+    }
+  },
+  "binary": "victoria-metrics-prod",
+  "args": ["-storageDataPath=/var/lib/cloudhatch/victoriametrics", "-retentionPeriod=31d", "-httpListenAddr=127.0.0.1:8428"],
+  "env": { "CLOUDHATCH_VICTORIAMETRICS_URL": "http://127.0.0.1:8428" }
+}

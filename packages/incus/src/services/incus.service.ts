@@ -11,22 +11,29 @@ export class IncusError extends Error {
   }
 }
 
+/** Sends one request to Incus and returns its status and parsed JSON body. */
+export type IncusTransport = (method: string, path: string, body?: unknown) => Promise<{ status: number; body: unknown }>
+
+/** Talks to the Incus on this machine over its unix socket (`/var/lib/incus/unix.socket` on a node). */
+export const unixTransport =
+  (socket: string): IncusTransport =>
+  async (method, path, body) => {
+    const json = body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+    const res = await fetch(new URL(path, 'http://incus'), { method, unix: socket, ...json })
+    return { status: res.status, body: await res.json() }
+  }
+
 /**
- * A client for the Incus on `socket` (its unix socket, `/var/lib/incus/unix.socket` on a node), in Incus
- * project `project`. Calls that change something return their operation: wait on it with `wait`, or, from a
- * job step, return `delayMs` and check it on the next run.
+ * A client for one Incus, in Incus project `project`, reached through `transport` (the local unix socket, or
+ * a node's agent from the control plane) or `socket` as a shortcut for the unix one. Calls that change
+ * something return their operation: wait on it with `operations.wait`, or, from a job step, return `delayMs`
+ * and check it on the next run.
  */
-export function incus({ socket, project = 'default' }: { socket: string; project?: string }) {
+export function incus({ socket, transport = unixTransport(socket!), project = 'default' }: { socket?: string; transport?: IncusTransport; project?: string }) {
   async function call<T>(method: string, path: string, body?: unknown): Promise<IncusResponse<T>> {
     const url = new URL(path, 'http://incus')
     if (!url.searchParams.has('project')) url.searchParams.set('project', project)
-    const res = await fetch(url, {
-      method,
-      unix: socket,
-      headers: body === undefined ? {} : { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
-    const answer = (await res.json()) as IncusResponse<T>
+    const answer = (await transport(method, url.pathname + url.search, body)).body as IncusResponse<T>
     if (answer.type === 'error') throw new IncusError(answer.error, answer.error_code)
     return answer
   }

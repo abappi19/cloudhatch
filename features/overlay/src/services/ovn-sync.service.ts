@@ -1,7 +1,10 @@
+import { env } from '@cloudhatch/core/consts/env'
 import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { callAgent } from '@cloudhatch/feature-nodes'
+import { OVN_UPLINK } from '@cloudhatch/feature-vpcs'
 import { OVN_PATH } from '@cloudhatch/protocol/ovn'
+import { uplinkConfig } from '../utils/uplink.util'
 
 const failed = (what: string) => (error: Error) => console.error(`${what} failed: ${error.message}`)
 

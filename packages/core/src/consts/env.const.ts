@@ -72,6 +72,10 @@ const dns = {
 // machines without WireGuard.
 const overlay = process.env.CLOUDHATCH_OVERLAY !== 'off'
 
+// The UPLINK bridge OVN networks route out through (features/overlay): its gateway address and block, split
+// between DHCP and OVN's routers. Change it when 10.254.254.0/24 is in use on the nodes' networks.
+const ovnUplink = process.env.CLOUDHATCH_OVN_UPLINK || '10.254.254.1/24'
+
 if (problems.length) throw new Error(`The environment is not right:\n${problems.join('\n')}`)
 
 export const env = {
@@ -101,4 +105,6 @@ export const env = {
   ...dns,
   /** Whether the control plane keeps the WireGuard overlay between the nodes in sync (CLOUDHATCH_OVERLAY=off turns it off). */
   CLOUDHATCH_OVERLAY: overlay,
+  /** The OVN UPLINK bridge's gateway address and block, 10.254.254.1/24 unless set. */
+  CLOUDHATCH_OVN_UPLINK: ovnUplink,
 }

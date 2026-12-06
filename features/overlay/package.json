@@ -17,6 +17,7 @@
     "@cloudhatch/core": "workspace:*",
     "@cloudhatch/db": "workspace:*",
     "@cloudhatch/feature-nodes": "workspace:*",
+    "@cloudhatch/feature-vpcs": "workspace:*",
     "@cloudhatch/protocol": "workspace:*",
     "drizzle-orm": "0.45.4"
   },

@@ -112,7 +112,6 @@
       },
       "devDependencies": {
         "@cloudhatch/api": "workspace:*",
-        "@playwright/test": "1.48.2",
         "@tailwindcss/vite": "4.3.3",
         "@testing-library/dom": "10.4.2",
         "@testing-library/react": "16.3.3",
@@ -166,6 +165,7 @@
         "@aws-sdk/client-ec2": "3.1173.0",
         "@aws-sdk/client-s3": "3.1173.0",
         "@cloudhatch/fake-incus": "workspace:*",
+        "@playwright/test": "1.48.2",
         "@types/bun": "1.4.4",
         "linter": "workspace:*",
         "oxlint": "1.90.0",
@@ -678,6 +678,7 @@
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-nodes": "workspace:*",
+        "@cloudhatch/feature-vpcs": "workspace:*",
         "@cloudhatch/protocol": "workspace:*",
         "drizzle-orm": "0.45.4",
       },

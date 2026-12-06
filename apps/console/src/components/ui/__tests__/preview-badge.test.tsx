@@ -7,7 +7,7 @@ afterEach(cleanup)
 test('only the services on the Preview list get the badge', () => {
   render(
     <>
-      <PreviewBadge kind="dns-zones" />
+      <PreviewBadge kind="sites" />
       <PreviewBadge kind="instances" />
     </>,
   )

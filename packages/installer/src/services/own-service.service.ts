@@ -1,6 +1,6 @@
 import '../types/text-file.type'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
 import unit from '../../../../packaging/systemd/cloudhatch.service' with { type: 'text' }
 import { type InitSystem, initSystem } from '../utils/init-system.util'
 
@@ -27,15 +27,21 @@ start_pre() {
 }
 `
 
-const UNITS = ['/etc/systemd/system/cloudhatch.service', '/usr/lib/systemd/system/cloudhatch.service', '/lib/systemd/system/cloudhatch.service']
+const UNIT = '/etc/systemd/system/cloudhatch.service'
+// Where the deb and rpm put theirs.
+const PACKAGED_UNITS = ['/usr/lib/systemd/system/cloudhatch.service', '/lib/systemd/system/cloudhatch.service']
+
+/** Where the service runs cloudhatch from: where it is when that's a system folder, else /usr/local/bin, where `init` copies it. */
+export const stableBinary = (binary: string) => (/^\/(usr\/(local\/)?s?bin|opt)\//.test(binary) ? binary : '/usr/local/bin/cloudhatch')
 
 /**
  * The service file `cloudhatch serve` needs here, where the deb or rpm didn't put one (a plain binary install):
- * the packaged systemd unit, or an OpenRC script. Undefined when there is one already or no init system.
+ * the packaged systemd unit, or an OpenRC script. Rewritten each time, so a unit an earlier run wrote with
+ * another path is corrected. Undefined when a package has one, or there is no init system.
  */
 export function ownServiceFile(init: InitSystem, binary: string, exists: (path: string) => boolean = existsSync) {
-  if (init === 'systemd' && !UNITS.some(exists)) return { path: UNITS[0]!, content: unit.replace('/usr/bin/cloudhatch', binary), mode: 0o644 }
-  if (init === 'openrc' && !exists('/etc/init.d/cloudhatch')) return { path: '/etc/init.d/cloudhatch', content: openrcScript(binary), mode: 0o755 }
+  if (init === 'systemd' && !PACKAGED_UNITS.some(exists)) return { path: UNIT, content: unit.replace('/usr/bin/cloudhatch', binary), mode: 0o644 }
+  if (init === 'openrc') return { path: '/etc/init.d/cloudhatch', content: openrcScript(binary), mode: 0o755 }
   return undefined
 }
 
@@ -47,12 +53,23 @@ export const startCommand = (init: InitSystem) =>
       ? 'rc-update add cloudhatch default && rc-service cloudhatch start'
       : 'cloudhatch serve, kept running by whatever starts your services (this machine has neither systemd nor OpenRC)'
 
-/** Writes the service file if one is missing (as root), and returns how to start the service. */
+/**
+ * Writes the service file (as root), first copying this binary to a system folder when it runs from
+ * elsewhere, such as /tmp, which the unit's PrivateTmp hides. Returns how to start the service.
+ */
 export function installOwnService(init: InitSystem = initSystem(), binary = process.execPath) {
-  const file = ownServiceFile(init, binary)
-  if (file) {
-    mkdirSync(dirname(file.path), { recursive: true })
-    writeFileSync(file.path, file.content, { mode: file.mode })
+  // Run from source (`bun src/main.ts`), the binary is Bun itself: nothing to copy.
+  const target = basename(binary).startsWith('bun') ? binary : stableBinary(binary)
+  const file = ownServiceFile(init, target)
+  if (!file) return startCommand(init)
+  if (target !== binary) {
+    mkdirSync(dirname(target), { recursive: true })
+    copyFileSync(binary, `${target}.new`) // then a rename, so a running copy is never half written
+    chmodSync(`${target}.new`, 0o755)
+    renameSync(`${target}.new`, target)
   }
+  mkdirSync(dirname(file.path), { recursive: true })
+  writeFileSync(file.path, file.content, { mode: file.mode })
+  if (init === 'systemd') Bun.spawnSync(['systemctl', 'daemon-reload'])
   return startCommand(init)
 }

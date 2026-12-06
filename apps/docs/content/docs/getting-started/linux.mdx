@@ -43,7 +43,7 @@ With the distribution's own packages, Incus has to be 6.0 or newer. PowerDNS, wh
 
 The VM path is the last resort: it runs only when some package the node needs (Incus, wireguard-tools, qemu-img, HAProxy) has no package here. Run cloudhatch without `sudo` then, since Lima runs the VM as your user, and it installs QEMU (`qemu-system-x86_64` or `qemu-system-aarch64`, and `qemu-img`) from the distribution's packages with `sudo` where it has them; elsewhere, install QEMU first. The VM uses KVM with the host's CPU passed through when you can open `/dev/kvm` (be in the `kvm` group); without it the VM is emulated, slow, and runs containers only. It gets every CPU, the memory less 2 GiB or a tenth (whichever is more), and 80% of the free disk (at least 100 GiB); `--cpus`, `--memory` and `--disk` on the first `serve` change that.
 
-On a plain binary install, `init` and `join` add the service file: the systemd unit, or an OpenRC script on Alpine and Gentoo. Without either, run `cloudhatch serve` yourself.
+On a plain binary install, `init` and `join` add the service file: the systemd unit, or an OpenRC script on Alpine and Gentoo. When cloudhatch runs from somewhere other than `/usr/bin`, `/usr/local/bin` or `/opt`, such as a download folder or `/tmp`, they copy it to `/usr/local/bin/cloudhatch` first, and the service runs it from there. Without either, run `cloudhatch serve` yourself.
 
 ## Install
 

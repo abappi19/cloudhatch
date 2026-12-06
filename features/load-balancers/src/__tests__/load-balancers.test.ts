@@ -1,0 +1,108 @@
+import { expect, test } from 'vitest'
+import { db } from '@cloudhatch/db'
+import { nodes } from '@cloudhatch/db/schema/nodes.schema'
+import { networkName } from '@cloudhatch/feature-vpcs'
+import { targetGroupsApi } from '../index'
+import { call, edge, fake, network, runJobs } from './fixtures'
+
+test('an application load balancer is a frontend in the shared HAProxy, and follows its targets', async () => {
+  const { base, vpc, subnet } = await network('alb', '10.70.0.0/16')
+  const web = (
+    await call('POST', `${base}/target-groups`, {
+      vpcId: vpc.id,
+      name: 'web',
+      protocol: 'http',
+      port: 8080,
+      healthCheck: { path: '/health' },
+      targets: [{ address: '10.70.0.5' }],
+    })
+  ).body
+  const api = (await call('POST', `${base}/target-groups`, { vpcId: vpc.id, name: 'api', protocol: 'http', port: 3000 })).body
+  expect(
+    await call('POST', `${base}/target-groups`, { vpcId: vpc.id, name: 'out', protocol: 'http', port: 80, targets: [{ address: '10.99.0.1' }] }),
+  ).toMatchObject({ status: 400 })
+
+  const lb = { name: 'front', type: 'application', subnetId: subnet.id, address: '192.0.2.20' }
+  const https = { protocol: 'https', port: 443, targetGroupId: web.id, rules: [{ host: 'api.example.com', targetGroupId: api.id }] }
+  expect(await call('POST', `${base}/load-balancers`, { ...lb, listeners: [https] })).toMatchObject({ status: 400 }) // no certificate
+  expect(await call('POST', `${base}/load-balancers`, { ...lb, listeners: [{ protocol: 'tcp', port: 22, targetGroupId: web.id }] })).toMatchObject({
+    status: 400,
+  })
+  expect(await call('POST', `${base}/load-balancers`, { ...lb, listeners: [{ ...https, rules: [{ host: 'a b', targetGroupId: api.id }] }] })).toMatchObject({
+    status: 422,
+  })
+
+  const created = await call('POST', `${base}/load-balancers`, { ...lb, listeners: [{ ...https, certificate: 'PEM' }] })
+  expect(created).toMatchObject({ status: 202, body: { engine: 'haproxy', status: 'pending' } })
+  expect(created.body.certificates).toBeUndefined()
+  expect(await call('POST', `${base}/load-balancers`, { ...lb, name: 'clash', listeners: [{ ...https, certificate: 'PEM' }] })).toMatchObject({ status: 409 })
+  await runJobs()
+  expect((await call('GET', `${base}/load-balancers/${created.body.id}`)).body.status).toBe('available')
+  expect(edge.certificates).toEqual({ [`${created.body.id}-443.pem`]: 'PEM' })
+  expect(edge.config).toContain(`use_backend ${api.id} if { hdr(host),field(1,:) -i api.example.com }`)
+  expect(edge.config).toContain('server t0 10.70.0.5:8080 check')
+
+  await call('PUT', `${base}/target-groups/${web.id}/targets`, { targets: [{ address: '10.70.0.6', port: 9000 }] })
+  await runJobs()
+  expect(edge.config).toContain('server t0 10.70.0.6:9000 check')
+  expect(await call('DELETE', `${base}/target-groups/${web.id}`)).toMatchObject({ status: 409 })
+
+  expect(await call('DELETE', `${base}/load-balancers/${created.body.id}`)).toMatchObject({ status: 202 })
+  await runJobs()
+  expect(edge.config).not.toContain(created.body.id)
+  expect((await call('GET', `${base}/load-balancers`)).body).toEqual([])
+  expect(await call('DELETE', `${base}/target-groups/${web.id}`)).toMatchObject({ status: 204 })
+})
+
+test('a network load balancer in OVN mode is an Incus load balancer on the subnet', async () => {
+  await db.insert(nodes).values([
+    { name: 'n1', roles: ['compute'] },
+    { name: 'n2', roles: ['compute'] },
+  ])
+  const { base, vpc, subnet } = await network('nlb', '10.80.0.0/16')
+  const db5432 = (
+    await call('POST', `${base}/target-groups`, {
+      vpcId: vpc.id,
+      name: 'db',
+      protocol: 'tcp',
+      port: 5432,
+      targets: [{ address: '10.80.0.5' }, { address: '10.80.0.6' }],
+    })
+  ).body
+  const lb = (
+    await call('POST', `${base}/load-balancers`, {
+      name: 'db',
+      type: 'network',
+      subnetId: subnet.id,
+      address: '198.51.100.4',
+      listeners: [{ protocol: 'tcp', port: 5432, targetGroupId: db5432.id }],
+    })
+  ).body
+  expect(lb.engine).toBe('ovn')
+  await runJobs()
+  const lbs = fake.networkChildren.get(`${networkName(subnet.id)}/load-balancers`)!
+  expect(lbs.get('198.51.100.4')).toMatchObject({
+    backends: [
+      { name: `${db5432.id}-0`, target_address: '10.80.0.5', target_port: '5432' },
+      { name: `${db5432.id}-1`, target_address: '10.80.0.6', target_port: '5432' },
+    ],
+    ports: [{ protocol: 'tcp', listen_port: '5432', target_backend: [`${db5432.id}-0`, `${db5432.id}-1`] }],
+  })
+
+  // The autoscaler's register and deregister, each safe to repeat.
+  const targets = targetGroupsApi(async () => '10.80.0.7')
+  const input = { projectId: lb.projectId, targetGroupId: db5432.id, instanceId: 'i-7' }
+  await targets.register(input)
+  await targets.register(input)
+  await runJobs()
+  expect((lbs.get('198.51.100.4')!.backends as unknown[]).length).toBe(3)
+  await targets.deregister(input)
+  await targets.deregister(input)
+  await runJobs()
+  expect((lbs.get('198.51.100.4')!.backends as unknown[]).length).toBe(2)
+
+  await call('DELETE', `${base}/load-balancers/${lb.id}`)
+  await runJobs()
+  expect(lbs.size).toBe(0)
+  await db.delete(nodes)
+})

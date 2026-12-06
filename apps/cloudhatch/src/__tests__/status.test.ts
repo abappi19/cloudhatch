@@ -20,14 +20,19 @@ afterAll(() => {
 const noConfig = join(tmpdir(), `cloudhatch-status-none-${process.pid}.json`)
 
 test('a running control plane before setup', async () => {
-  const result = await status([url], noConfig)
+  const result = await status([url], noConfig, () => undefined)
   expect(result.up).toBe(true)
   expect(result.lines.slice(0, 2)).toEqual([`Control plane at ${url}: running`, 'Setup: waiting for the first-run setup in the console'])
   expect(result.lines[2]).toMatch(/^Incus: /)
 })
 
+test('says when the DNS service is off because PowerDNS is not running', async () => {
+  expect((await status([url], noConfig, () => 'stopped')).lines).toContain('DNS: not running, so the DNS service is off (journalctl -u pdns says why)')
+  expect((await status([url], noConfig, () => 'running')).lines).toContain('DNS: running')
+})
+
 test('a control plane that is not running', async () => {
-  const result = await status(['http://localhost:9'], noConfig)
+  const result = await status(['http://localhost:9'], noConfig, () => undefined)
   expect(result).toMatchObject({ up: false, lines: ['Control plane: not running (asked http://localhost:9)', expect.stringMatching(/^Incus: /)] })
 })
 

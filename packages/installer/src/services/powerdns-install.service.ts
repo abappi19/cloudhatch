@@ -12,6 +12,7 @@ import { machineFacts } from './preflight.service'
 /** The PowerDNS API key, root only: the control plane reads it. */
 export const POWERDNS_ENV = process.env.CLOUDHATCH_POWERDNS_ENV ?? '/etc/cloudhatch/powerdns.env'
 const DATABASE = '/var/lib/cloudhatch/powerdns/powerdns.sqlite3'
+const BIND_CONF = '/etc/powerdns/pdns.d/bind.conf'
 
 /**
  * The API key: made into `POWERDNS_ENV` (root only) on the first install and read back after, and put in this
@@ -49,6 +50,9 @@ export function powerdnsSteps(os: OsRelease, key: string, address = listenAddres
   return [
     { run: ['apt-get', 'update'] },
     { run: ['apt-get', 'install', '-y', ...manifest.apt.packages] },
+    // The package's bind backend config sets bind-* settings, which our launch=gsqlite3 makes unknown, and
+    // pdns then won't start. A local diversion moves it aside and keeps it aside through package upgrades.
+    { run: ['dpkg-divert', '--local', '--rename', '--add', '--divert', `${BIND_CONF}.disabled-by-cloudhatch`, BIND_CONF] },
     { run: ['mkdir', '-p', dirname(DATABASE)] },
     { run: ['sh', '-c', `test -f ${DATABASE} || sqlite3 ${DATABASE} < ${manifest.apt.schema}`] },
     { run: ['chown', '-R', 'pdns:pdns', dirname(DATABASE)] },
@@ -60,10 +64,13 @@ export function powerdnsSteps(os: OsRelease, key: string, address = listenAddres
   ]
 }
 
-/** Gives the control plane its DNS server: the key (into this process's environment too), then, as root and once, PowerDNS. */
-export async function preparePowerDns() {
+/**
+ * Gives the control plane its DNS server: the key (into this process's environment too), then, as root,
+ * PowerDNS, installed the first time and set up again whenever it isn't running (the steps are safe to rerun).
+ */
+export async function preparePowerDns(running = () => Bun.spawnSync(['systemctl', 'is-active', '--quiet', 'pdns']).success) {
   const key = powerdnsKey()
-  if (!key || process.getuid?.() !== 0 || existsSync(DATABASE)) return
+  if (!key || process.getuid?.() !== 0 || (existsSync(DATABASE) && running())) return
   const { os } = machineFacts()
   // The DNS service is the only one that needs PowerDNS, so a distro without its package runs without it.
   if (!manifest.apt.distros.includes(distroKey(os))) return console.warn(`PowerDNS has no package cloudhatch knows on ${os.id}, so the DNS service is off.`)

@@ -168,9 +168,11 @@ try {
     if (existsSync(NODE_CONFIG)) runAgent(readNodeConfig(NODE_CONFIG), { onRenewed: (renewed) => saveNodeConfig(NODE_CONFIG, renewed) })
     else {
       // Before core's env loads (serve.service): it makes the object store's admin key the env reads.
-      await (await import('@cloudhatch/installer/object-store')).prepareObjectStore()
-      await (await import('@cloudhatch/installer/powerdns-install')).preparePowerDns()
-      await (await import('@cloudhatch/installer/haproxy-install')).prepareEdge()
+      // Each is optional: one that fails is a warning, and the control plane still starts.
+      const { startOptional } = await import('./utils/optional.util')
+      await startOptional('The object store (S3)', async () => (await import('@cloudhatch/installer/object-store')).prepareObjectStore())
+      await startOptional('DNS (PowerDNS)', async () => (await import('@cloudhatch/installer/powerdns-install')).preparePowerDns())
+      await startOptional('The edge (HAProxy)', async () => (await import('@cloudhatch/installer/haproxy-install')).prepareEdge())
       await (await import('./services/serve.service')).serveControlPlane()
     }
   } else if (command === 'config' && token === 'show') {

@@ -29,6 +29,12 @@ test('installs PowerDNS with its SQLite schema, the key and the API on loopback'
       'test -f /var/lib/cloudhatch/powerdns/powerdns.sqlite3 || sqlite3 /var/lib/cloudhatch/powerdns/powerdns.sqlite3 < /usr/share/pdns-backend-sqlite3/schema/schema.sqlite3.sql',
     ],
   })
+  // The package's bind.conf is diverted before pdns restarts, since its bind-* settings stop pdns under launch=gsqlite3.
+  const divert = steps.findIndex((s) => 'run' in s && s.run[0] === 'dpkg-divert')
+  expect(steps[divert]).toEqual({
+    run: ['dpkg-divert', '--local', '--rename', '--add', '--divert', '/etc/powerdns/pdns.d/bind.conf.disabled-by-cloudhatch', '/etc/powerdns/pdns.d/bind.conf'],
+  })
+  expect(divert).toBeLessThan(steps.findIndex((s) => 'run' in s && s.run.join(' ') === 'systemctl restart pdns'))
   const conf = steps.find((s) => 'write' in s) as { write: string; content: string }
   expect(conf.write).toBe('/etc/powerdns/pdns.d/cloudhatch.conf')
   expect(conf.content).toContain('api-key=k3y\n')

@@ -16,8 +16,9 @@ export const managedServicesRoute = new Elysia({ prefix: '/managed-services' })
   })
   .post(
     '/',
-    async ({ params, body, principal, status }) => {
-      const result = await createService(params.project, body, principal!.id)
+    async ({ params, body, principal, request, status }) => {
+      // A registry sends its clients to this API's token service, at the address the request came to.
+      const result = await createService(params.project, body, principal!.id, new URL(request.url).origin)
       if (result === 'version') return status(400, `${body.engine} has no version ${body.version}`)
       if (result === 'taken') return status(409, `A managed service named ${body.name} already exists`)
       if (result === 'quota') return status(403, "The project's quotas have no room for it")

@@ -2,6 +2,7 @@ import type { Handler } from '@cloudhatch/jobs'
 import type { Size } from '@cloudhatch/managed'
 import { giveQuota, usageOf } from '../quota.service'
 import { removeSecret } from '@cloudhatch/feature-secrets'
+import { removeTokenKey } from '../registry/token.service'
 import { loadService, passwordSecret, queueJob, updateService } from '../services.service'
 import { takeBackup } from './backup.service'
 import { context, unlessMissing } from './context.service'
@@ -24,6 +25,7 @@ export const deleteJob: Handler = async (job) => {
       if (instance) await incus.operations.wait((await incus.instances.delete(service.id)).id)
       await updateService(service.id, { status: 'deleted' })
       await removeSecret(service.projectId, passwordSecret(service))
+      if (engine.tokenAuth) await removeTokenKey(service)
       await giveQuota(service.projectId, usageOf(service.size as Size, service.storageGb))
       if (service.linkedId) {
         const linked = await loadService(service.linkedId)

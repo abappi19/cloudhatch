@@ -32,7 +32,7 @@ const checks = /pg_isready|valkey-cli' 'ping|wget/
 export const fake = startFakeIncus(socket, {
   images,
   exec: (instance, command, env) => {
-    const script = command[2]!
+    const script = command[0] === 'sh' ? command[2]! : command.join(' ')
     execs.push({ instance, script, env })
     if (checks.test(script)) return { return: health.exitCode, stdout: '' }
     if (script.includes("'-At'")) return { return: psql.exitCode, stdout: Buffer.from(psql.rows).toString('base64') }

@@ -6,6 +6,7 @@ import { credentialsOf, loadService, updateService } from '../services.service'
 import { scheduleBackup } from './backup.service'
 import { context, unlessMissing } from './context.service'
 import { run } from './exec.service'
+import { tokenAuthOf } from '../registry/token.service'
 
 /** How long a new service may take to answer its health check: long enough to pull its image. */
 const HEALTH_MS = 15 * 60_000
@@ -30,7 +31,8 @@ export const createJob: Handler = async (job) => {
       return { next: 'launch' }
     }
     case 'launch': {
-      if (!(await unlessMissing(() => incus.instances.get(service.id)))) {
+      const instance = await unlessMissing(() => incus.instances.get(service.id))
+      if (!instance) {
         const linked = service.linkedId ? await loadService(service.linkedId) : undefined
         const spec = instanceSpec(engine, {
           name: service.id,
@@ -41,7 +43,13 @@ export const createJob: Handler = async (job) => {
           credentials: await credentialsOf(service),
           linked: linked && { host: linked.endpoint!, port: engines[linked.engine as EngineName].port, credentials: await credentialsOf(linked) },
         })
-        await incus.operations.wait((await incus.instances.create(spec)).id)
+        // An engine with files starts once they are in.
+        await incus.operations.wait((await incus.instances.create({ ...spec, start: !engine.files })).id)
+      }
+      if (engine.files && instance?.status !== 'Running') {
+        const auth = engine.tokenAuth ? await tokenAuthOf(service, job.state.realm as string) : undefined
+        for (const [path, content] of Object.entries(engine.files(await credentialsOf(service), auth))) await incus.instances.push(service.id, path, content)
+        await incus.operations.wait((await incus.instances.setState(service.id, { action: 'start' })).id)
       }
       return { next: 'health', state: { since: Date.now() } }
     }

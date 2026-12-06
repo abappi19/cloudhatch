@@ -8,6 +8,7 @@ import { enqueue } from '@cloudhatch/jobs'
 import { engines, newCredentials, type EngineName, type Size } from '@cloudhatch/managed'
 import { managedServices, type serviceStatuses } from '../db/managed-services.schema'
 import { giveQuota, takeQuota, usageOf } from './quota.service'
+import { makeTokenKey } from './registry/token.service'
 
 export type Service = typeof managedServices.$inferSelect
 type Status = (typeof serviceStatuses)[number]
@@ -106,7 +107,7 @@ const taken = async (projectId: string, name: string) =>
  * PostgreSQL) gets that one too, as `<name>-db`, created first. Returns 'version' for a version the engine
  * doesn't offer, 'taken' when the project has the name and 'quota' when the project's quotas can't fit it.
  */
-export async function createService(projectId: string, input: Input, actor: string) {
+export async function createService(projectId: string, input: Input, actor: string, apiUrl: string) {
   const engine = engines[input.engine]
   if (!engine.versions[input.version]) return 'version'
   const dbName = `${input.name}-db`
@@ -122,7 +123,8 @@ export async function createService(projectId: string, input: Input, actor: stri
     await queueJob(linked, 'create', actor)
   }
   const service = await insert(projectId, input, linked?.id)
-  await queueJob(service, 'create', actor)
+  if (engine.tokenAuth) await makeTokenKey(service)
+  await queueJob(service, 'create', actor, engine.tokenAuth ? { realm: `${apiUrl}/v1/registry/token` } : {})
   return present(service)
 }
 

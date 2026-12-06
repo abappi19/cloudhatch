@@ -1,4 +1,4 @@
-import { incusInstallSteps, incusState, runSteps } from '@cloudhatch/installer/incus-install'
+import { checkIncusVersion, incusInstallSteps, incusState, incusVersion, runSteps } from '@cloudhatch/installer/incus-install'
 import { machineFacts, preflight } from '@cloudhatch/installer/preflight'
 import { qemuImgInstallSteps } from '@cloudhatch/installer/qemu-img-install'
 import { wireguardInstallSteps } from '@cloudhatch/installer/wireguard-install'
@@ -49,7 +49,9 @@ export function printPreflight() {
 export async function prepareNode() {
   if (!printPreflight()) throw new Error('This machine can’t be a node yet: fix the checks marked ✗ above.')
   const { os } = machineFacts()
+  // An Incus already here is used whatever installed it, when it's new enough; the distro's own package is checked the same way.
   if ((await incusState()) === 'missing') await runSteps(incusInstallSteps(os))
+  checkIncusVersion(await incusVersion())
   await runSteps(wireguardInstallSteps(os))
   await runSteps(qemuImgInstallSteps(os)) // converts imported VM disks
 }

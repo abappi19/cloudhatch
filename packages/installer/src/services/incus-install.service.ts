@@ -61,6 +61,29 @@ export async function runSteps(steps: InstallStep[]) {
   }
 }
 
+/** Whether dotted version `version` is `minimum` or newer: `6.0.3` is at least `6.0`, `5.21` is not. */
+export function atLeast(version: string, minimum: string) {
+  const a = version.split('.').map(Number)
+  const b = minimum.split('.').map(Number)
+  for (let i = 0; i < b.length; i++) if ((a[i] ?? 0) !== b[i]) return (a[i] ?? 0) > b[i]!
+  return true
+}
+
+/** The installed `incus` client's version (`incus version` prints `Client version: 6.0.3` and the server's), or undefined. */
+export async function incusVersion() {
+  const proc = Bun.spawn(['incus', 'version'], { stdout: 'pipe', stderr: 'ignore' })
+  const out = await new Response(proc.stdout).text()
+  return out.match(/Client version:\s*(\d+(?:\.\d+)*)/)?.[1] ?? out.match(/^(\d+(?:\.\d+)*)/)?.[1]
+}
+
+/** Throws unless `version` of Incus is the manifest's minimum or newer. */
+export function checkIncusVersion(version: string | undefined, manifest: PackageManifest = INCUS) {
+  if (!version || !atLeast(version, manifest.minimum))
+    throw new Error(
+      `cloudhatch needs Incus ${manifest.minimum} or newer, and this machine has ${version ?? 'an Incus whose version it could not read'}. Upgrade Incus, or remove it so cloudhatch installs ${manifest.version}.`,
+    )
+}
+
 /** Whether Incus is installed, and whether it has been set up (its default storage pool exists). */
 export async function incusState() {
   if (!Bun.which('incus')) return 'missing' as const

@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'vitest'
 import { INCUS } from '../../consts/incus.const'
 import { parseOsRelease } from '../../utils/os-release.util'
-import { fetchChecked, incusInitStep, incusInstallSteps } from '../incus-install.service'
+import { atLeast, checkIncusVersion, fetchChecked, incusInitStep, incusInstallSteps } from '../incus-install.service'
 
 test('on Debian and Ubuntu it adds the pinned repo after checking its key, then installs', () => {
   const steps = incusInstallSteps(parseOsRelease('ID=ubuntu\nVERSION_ID="24.04"\n'))
@@ -60,4 +60,17 @@ test('on a Debian or Ubuntu derivative such as Linux Mint 21 or LMDE 7 it uses t
   expect(() => incusInstallSteps(parseOsRelease('ID=linuxmint\nID_LIKE=ubuntu\nVERSION_ID=20\nUBUNTU_CODENAME=focal\n'))).toThrow(
     'Installing incus on linuxmint-20 is not supported yet.',
   )
+})
+
+test('an Incus already installed is used when it is the minimum version or newer', () => {
+  expect([atLeast('6.0.3', '6.0'), atLeast('6.0', '6.0'), atLeast('7.7', '6.0'), atLeast('5.21.2', '6.0'), atLeast('6', '6.1')]).toEqual([
+    true,
+    true,
+    true,
+    false,
+    false,
+  ])
+  expect(() => checkIncusVersion('6.0.3')).not.toThrow()
+  expect(() => checkIncusVersion('5.21')).toThrow(`cloudhatch needs Incus ${INCUS.minimum} or newer, and this machine has 5.21.`)
+  expect(() => checkIncusVersion(undefined)).toThrow('could not read')
 })

@@ -1,0 +1,23 @@
+{
+  "name": "rcodesign",
+  "version": "0.29.0",
+  "licence": "MPL-2.0",
+  "licenceNote": "A build tool run unmodified by packaging/build.sh to ad-hoc sign the macOS binaries; none of its code is copied.",
+  "source": {
+    "project": "https://github.com/indygreg/apple-platform-rs",
+    "release": "apple-codesign/0.29.0",
+    "checksums": "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/SHA256SUMS"
+  },
+  "minimum": "0.29.0",
+  "brew": "rcodesign",
+  "downloads": {
+    "linux-x64": {
+      "url": "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz",
+      "sha256": "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002"
+    },
+    "linux-arm64": {
+      "url": "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-aarch64-unknown-linux-musl.tar.gz",
+      "sha256": "4af92c87ddf52f5f2d1258a3b4e56c7dcb8f1b2468df744976c5f139e031961f"
+    }
+  }
+}

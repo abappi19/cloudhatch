@@ -12,6 +12,21 @@ for target in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
   bun build --compile --target="bun-$target" apps/cloudhatch/src/main.ts --outfile "dist/cloudhatch-$target"
 done
 
+# The compiled macOS binaries carry a broken signature (Bun's, or one that doesn't match the added code), and
+# Apple Silicon kills a binary whose signature doesn't check out. rcodesign signs them ad hoc, here on Linux.
+rcodesign=$(command -v rcodesign || true)
+if [ -z "$rcodesign" ]; then
+  manifest=vendor/rcodesign/0.29.0/manifest.json
+  download=$(bun -e "const d = require('./$manifest').downloads[process.platform + '-' + process.arch]; console.log(d.url, d.sha256)")
+  curl -fsSL -o dist/rcodesign.tar.gz "${download% *}"
+  echo "${download#* }  dist/rcodesign.tar.gz" | sha256sum -c --quiet
+  tar -xzf dist/rcodesign.tar.gz -C dist --strip-components=1 --wildcards '*/rcodesign'
+  rm dist/rcodesign.tar.gz
+  rcodesign=dist/rcodesign
+fi
+for target in darwin-x64 darwin-arm64; do "$rcodesign" sign "dist/cloudhatch-$target"; done
+rm -f dist/rcodesign
+
 for arch in x64 arm64; do
   # nfpm.yaml packages dist/cloudhatch, and takes Go's arch names.
   cp "dist/cloudhatch-linux-$arch" dist/cloudhatch

@@ -19,6 +19,7 @@
     "@cloudhatch/feature-activity": "workspace:*",
     "@cloudhatch/feature-exposure": "workspace:*",
     "@cloudhatch/feature-iam": "workspace:*",
+    "@cloudhatch/feature-managed-services": "workspace:*",
     "@cloudhatch/feature-nodes": "workspace:*",
     "@cloudhatch/feature-projects": "workspace:*",
     "@cloudhatch/feature-sites": "workspace:*",

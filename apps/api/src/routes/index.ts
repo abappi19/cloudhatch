@@ -10,9 +10,9 @@ import { instanceTypesFeature } from '@cloudhatch/feature-instance-types'
 import { keyPairsFeature } from '@cloudhatch/feature-keypairs'
 import { ec2Feature } from '@cloudhatch/feature-ec2-api'
 import { instancesFeature } from '@cloudhatch/feature-instances'
-import { loadBalancersFeature } from '@cloudhatch/feature-load-balancers'
+import { applyEdgeConfig, loadBalancersFeature } from '@cloudhatch/feature-load-balancers'
 import { secretsFeature } from '@cloudhatch/feature-secrets'
-import { managedServicesFeature } from '@cloudhatch/feature-managed-services'
+import { configureManaged, managedServicesFeature } from '@cloudhatch/feature-managed-services'
 import { logsFeature } from '@cloudhatch/feature-logs'
 import { metricsFeature } from '@cloudhatch/feature-metrics'
 import { operationsFeature } from '@cloudhatch/feature-operations'
@@ -36,6 +36,8 @@ import { healthRoute } from './health.route'
 configureBuckets({ accessKeySecret })
 // Sites get their certificates from the ACME issuer, and count a hostname in the project's own DNS zone as verified.
 configureSites({ issueCertificate: (hostname) => issueCertificate(hostname), ownsZone })
+// Registries are published on the edge, in the one HAProxy config features/load-balancers writes.
+configureManaged({ applyEdge: applyEdgeConfig })
 
 export const routes = new Elysia()
   .use(exposureFeature)

@@ -2,12 +2,15 @@ import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { createdAt, id, time } from '@cloudhatch/db/schema/columns.schema'
 import { projects } from '@cloudhatch/db/schema/orgs.schema'
 
-/** A local user. `admin` is a cluster admin, who may do anything; everyone else gets project roles. */
+/** A local user, or a project's service account. `admin` is a cluster admin, who may do anything; everyone else gets project roles. */
 export const users = sqliteTable('users', {
   id: id('usr'),
   username: text('username').notNull().unique(),
   passwordHash: text('password_hash').notNull(), // argon2id, from Bun.password
   admin: integer('admin', { mode: 'boolean' }).notNull().default(false),
+  // Set for a service account: a principal for Terraform or CI that belongs to this one project, signs in
+  // only with API tokens and access keys, and never with a password.
+  projectId: text('project_id').references(() => projects.id),
   // The TOTP secret, sealed (seal.service.ts). Set when enrolment starts; `totpEnabled` once a code confirms it.
   totpSecret: text('totp_secret'),
   totpEnabled: integer('totp_enabled', { mode: 'boolean' }).notNull().default(false),

@@ -1,0 +1,9 @@
+# PostgreSQL 17.12 with pgBackRest, for point-in-time recovery. Built from pinned inputs only: the official
+# image by its index digest (vendor/postgresql/17.12/manifest.json) and pgBackRest at an exact version from
+# the PostgreSQL apt repository the image already trusts, whose signed index checks the package.
+#   podman build --platform linux/amd64,linux/arm64 -t postgresql-pitr:17.12 vendor/postgresql/17.12/pitr
+FROM docker.io/library/postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends pgbackrest=2.60.1-1.pgdg13+1 \
+ && rm -rf /var/lib/apt/lists/* \
+ && install -d -o postgres -g postgres -m 750 /var/lib/pgbackrest /var/log/pgbackrest /var/spool/pgbackrest

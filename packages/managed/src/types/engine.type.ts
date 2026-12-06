@@ -5,6 +5,8 @@ export type VendorManifest = {
   licence: string
   source: Record<string, string>
   install: string
+  /** Our own image, built from this file in the folder; until it is published, `oci.digest` is empty and the version can't be used. */
+  build?: string
   oci: { server: string; repository: string; tag: string; digest: string; platforms: Record<string, string> }
 }
 
@@ -16,6 +18,15 @@ export type Command = { command: string[]; env?: Record<string, string>; shell?:
 
 /** For an engine whose clients sign in with tokens the API issues (`tokenAuth`): where to get them, and the key that verifies them. */
 export type TokenAuth = { serviceId: string; realm: string; publicKey: string }
+
+/** A bucket of the service's own on the object store, with a key that reaches only it (`objectStorage`). */
+export type S3Target = { endpoint: string; region: string; bucket: string; accessKeyId: string; secretAccessKey: string }
+
+/** A service made from another's backups at a point in time, for an engine with `pointInTime`. */
+export type RestoreFrom = { serviceId: string; time: string }
+
+/** What the framework gives an engine besides its credentials, as the engine asks for it. */
+export type EngineContext = { serviceId: string; tokenAuth?: TokenAuth; s3?: S3Target; restoreFrom?: RestoreFrom }
 
 /** The service an engine `requires`, once it is available: where it listens and how to sign in. */
 export type Linked = { host: string; port: number; credentials: Credentials }
@@ -32,7 +43,7 @@ export type Engine = {
   /** The port clients connect to. */
   port: number
   /** The Incus config the image runs with (`environment.*`, `oci.entrypoint`), from the generated credentials. */
-  config: (credentials: Credentials, linked?: Linked) => Record<string, string>
+  config: (credentials: Credentials, linked?: Linked, context?: EngineContext) => Record<string, string>
   /** Exits 0 once the service answers. */
   health: (credentials: Credentials) => Command
   /** Writes a backup to stdout, and, when the engine can, restores one from stdin. */
@@ -43,8 +54,20 @@ export type Engine = {
   requires?: { engine: string; version: string }
   /** Clients sign in with ES256 tokens the API signs (`/v1/registry/token`), granting what their project role allows. */
   tokenAuth?: boolean
+  /** It can be published on the edge over HTTPS at a hostname of the project's, with an ACME certificate. */
+  https?: boolean
+  /**
+   * It keeps data in a bucket (`context.s3`), so the data outlives the node: one of its own, or with
+   * `'project'` one the project's services of this engine share (kept until the project goes), so one can
+   * read another's.
+   */
+  objectStorage?: boolean | 'project'
+  /** Commands run once after the first health check passes, such as setting up its backup repository. */
+  afterStart?: (credentials: Credentials) => Command[]
+  /** A new service can be made from this one's backups at any point in time since (`context.restoreFrom`). */
+  pointInTime?: boolean
   /** Files written into the instance before it first starts, by path, such as its config. */
-  files?: (credentials: Credentials, tokenAuth?: TokenAuth) => Record<string, string>
+  files?: (credentials: Credentials, context: EngineContext) => Record<string, string>
   /** Runs once the service is healthy, through its HTTP API at `base`: sets the generated credentials. */
   setup?: (base: string, credentials: Credentials, fetcher: typeof fetch) => Promise<void>
 }

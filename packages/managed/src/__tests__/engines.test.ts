@@ -9,10 +9,15 @@ const permissive = ['PostgreSQL', 'BSD-3-Clause', 'Apache-2.0', 'MIT']
 test.each(Object.entries(engines))('%s pins each version to a vendor manifest by digest, under a permissive licence', (name, engine) => {
   expect(Object.keys(engine.versions).length).toBeGreaterThan(0)
   for (const manifest of Object.values(engine.versions)) {
-    // The manifest the engine imports is the one in vendor/<engine>/<version>/.
-    expect(readdirSync(new URL(`${name}/`, vendor))).toContain(manifest.version)
-    expect(manifest.name).toBe(name)
+    // The manifest the engine imports is the one in vendor/<name>/<version>/ (a variant such as -pitr shares its folder).
+    expect(readdirSync(new URL(`${manifest.name}/`, vendor))).toContain(manifest.version)
+    expect(name.startsWith(manifest.name)).toBe(true)
     expect(permissive).toContain(manifest.licence)
+    // Our own image is built from its Containerfile; it has a digest once published.
+    if (manifest.build) {
+      expect(readFileSync(new URL(`${manifest.name}/${manifest.version}/pitr/${manifest.build}`, vendor), 'utf8')).toContain('@sha256:')
+      continue
+    }
     expect(manifest.oci.digest).toMatch(/^sha256:[0-9a-f]{64}$/)
     expect(Object.keys(manifest.oci.platforms).sort()).toEqual(['linux/amd64', 'linux/arm64'])
     for (const digest of Object.values(manifest.oci.platforms)) expect(digest).toMatch(/^sha256:[0-9a-f]{64}$/)
@@ -23,6 +28,7 @@ test.each(Object.entries(engines))('%s pins each version to a vendor manifest by
 
 test('every vendor folder of an engine is offered', () => {
   for (const [name, engine] of Object.entries(engines)) {
+    if (Object.values(engine.versions).some((m) => m.build)) continue
     const offered = Object.values(engine.versions).map((m) => m.version)
     expect(readdirSync(new URL(`${name}/`, vendor)).sort()).toEqual(offered.sort())
     for (const version of offered) JSON.parse(readFileSync(new URL(`${name}/${version}/manifest.json`, vendor), 'utf8'))

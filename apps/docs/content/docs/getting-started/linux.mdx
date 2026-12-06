@@ -12,16 +12,38 @@ description: Build cloudhatch from source and run the control plane on a Linux m
 
 `cloudhatch preflight` checks these and prints one line per check, `✓` when it passes, `✗` when a required check fails and `!` when an optional one does. It exits 1 if a required check failed.
 
-| Check                | Needs                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `root`               | Run as root (with `sudo`)                                                                                          |
-| `distro`             | Debian 12 or 13, Ubuntu 22.04 or 24.04 (or a release based on one, such as Linux Mint 21), or Fedora             |
-| `arch`               | amd64 or arm64                                                                                                     |
-| `cgroup2`            | The unified cgroup hierarchy                                                                                       |
-| `disk`               | 20 GB free under `/var/lib`                                                                                        |
-| `memory`             | 2 GB                                                                                                               |
-| `kvm` (optional)     | `/dev/kvm`. Without it the node runs containers only                                                               |
-| `storage` (optional) | Picks the storage driver: ZFS when its module is loaded, else LVM when `lvcreate` is there, else a plain directory |
+| Check                | Needs                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `root`               | Run as root (with `sudo`)                                                                                                                                    |
+| `distro`             | A distribution cloudhatch can install on, natively or in a VM ([Distributions](#distributions)). Only NixOS fails, with the line to add to its configuration |
+| `arch`               | amd64 or arm64                                                                                                                                               |
+| `cgroup2`            | The unified cgroup hierarchy                                                                                                                                 |
+| `disk`               | 20 GB free under `/var/lib`                                                                                                                                  |
+| `memory`             | 2 GB                                                                                                                                                         |
+| `kvm` (optional)     | `/dev/kvm`. Without it the node runs containers only                                                                                                         |
+| `storage` (optional) | Picks the storage driver: ZFS when its module is loaded, else LVM when `lvcreate` is there, else a plain directory                                           |
+
+## Distributions
+
+cloudhatch looks at `ID` and `ID_LIKE` in `/etc/os-release`, then at which package manager is on the `PATH`, and picks one way to run the node for the whole machine. `preflight` prints the choice, for example `Detected arch (pacman), installing Incus and the node's packages natively`. An Incus that is already installed is used, whatever installed it, if it is version 6.0 or newer.
+
+| Family                                                         | How                                                                              | Tested                                       |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
+| Debian 12, 13; Ubuntu 22.04, 24.04                             | Incus from the Zabbly apt repo, pinned to 7.7; the rest with apt                 | Unit tests; `preflight` run on Linux Mint 21 |
+| Mint, Pop!\_OS, LMDE and other derivatives                     | The same, using the base release named in `UBUNTU_CODENAME` or `DEBIAN_CODENAME` | Unit tests only                              |
+| Fedora                                                         | `dnf`, then `systemctl enable --now incus`                                       | Unit tests only                              |
+| Arch, Manjaro                                                  | `pacman -S incus`                                                                | Unit tests only                              |
+| openSUSE                                                       | `zypper in incus`                                                                | Unit tests only                              |
+| Alpine                                                         | `apk add incus incus-client`, started by OpenRC                                  | Unit tests only                              |
+| Gentoo                                                         | `emerge app-containers/incus`                                                    | Unit tests only                              |
+| NixOS                                                          | Add `virtualisation.incus.enable = true;` to `configuration.nix`                 | Unit tests only                              |
+| RHEL clones, Void, image-based systems (ostree), anything else | A Lima VM running Debian 13, as [on a Mac](/docs/getting-started/macos)          | Unit tests only                              |
+
+With the distribution's own packages, Incus has to be 6.0 or newer. PowerDNS, which only the DNS service uses, installs on Debian and Ubuntu; elsewhere the DNS service is off. OVN is only needed by clusters of two or more machines.
+
+The VM path is the last resort: it runs only when some package the node needs (Incus, wireguard-tools, qemu-img, HAProxy) has no package here. Run cloudhatch without `sudo` then, since Lima runs the VM as your user, and install QEMU (`qemu-system-x86_64` or `qemu-system-aarch64`) first. The VM uses KVM with the host's CPU passed through when you can open `/dev/kvm` (be in the `kvm` group); without it the VM is emulated, slow, and runs containers only. It gets every CPU, the memory less 2 GiB or a tenth (whichever is more), and 80% of the free disk (at least 100 GiB); `--cpus`, `--memory` and `--disk` on the first `serve` change that.
+
+On a plain binary install, `init` and `join` add the service file: the systemd unit, or an OpenRC script on Alpine and Gentoo. Without either, run `cloudhatch serve` yourself.
 
 ## Install
 

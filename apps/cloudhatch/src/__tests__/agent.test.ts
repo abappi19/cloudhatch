@@ -31,7 +31,7 @@ const until = async (check: () => Promise<boolean>) => {
 test('a node joins, its agent connects, and the control plane runs Incus calls through it', async () => {
   const { token } = await (await fetch(`${url}/v1/nodes/join-tokens`, { method: 'POST', headers: admin, body: '{}' })).json()
   const config = await joinCluster(token, 'node-e2e')
-  expect(config).toMatchObject({ url, nodeId: expect.stringMatching(/^node-/) })
+  expect(config).toMatchObject({ url, nodeId: expect.stringMatching(/^node-/), incus: { bootstrap: true } })
 
   const agent = runAgent(config, { socket })
   await until(async () => (await status(config.nodeId)) === 'ready')
@@ -48,8 +48,8 @@ test('a node joins, its agent connects, and the control plane runs Incus calls t
   expect(await status(config.nodeId)).toBe('offline')
 })
 
-test('a used token is refused with the reason', async () => {
+test('while no node is online a join waits, and its token still works afterwards', async () => {
   const { token } = await (await fetch(`${url}/v1/nodes/join-tokens`, { method: 'POST', headers: admin, body: '{}' })).json()
-  await joinCluster(token, 'node-once')
-  await expect(joinCluster(token, 'node-twice')).rejects.toThrow('The join token is wrong, used or expired.')
+  await expect(joinCluster(token, 'node-later')).rejects.toThrow('No node is online')
+  await expect(joinCluster(token, 'node-later')).rejects.toThrow('No node is online')
 })

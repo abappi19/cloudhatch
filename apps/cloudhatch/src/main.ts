@@ -127,6 +127,12 @@ const localUrls = (env: { CLOUDHATCH_PORT: number; CLOUDHATCH_HTTPS_PORT: number
   `http://localhost:${env.CLOUDHATCH_PORT}`,
   `https://localhost:${env.CLOUDHATCH_HTTPS_PORT}`,
 ]
+/** Adds the service file a plain binary install lacks (as root), and says how to start the service. */
+const serviceStart = async () => {
+  const { installOwnService, startCommand } = await import('@cloudhatch/installer/own-service')
+  const { initSystem } = await import('@cloudhatch/installer/utils/init-system')
+  return process.getuid?.() === 0 ? installOwnService() : startCommand(initSystem())
+}
 const needsRoot = () => {
   if (process.getuid?.() !== 0) throw new Error(`\`cloudhatch ${command}\` needs root: run it with sudo.`)
 }
@@ -155,7 +161,7 @@ try {
         await prepareNode()
       }
       const { admin } = await initCluster(input)
-      console.log(`Set up ${input.clusterName} with the admin ${admin.username}. Start the service: systemctl enable --now cloudhatch`)
+      console.log(`Set up ${input.clusterName} with the admin ${admin.username}. Start the service: ${await serviceStart()}`)
     }
   } else if (command === 'status') {
     const { env } = await import('@cloudhatch/core/consts/env')
@@ -207,7 +213,7 @@ try {
     const config = await joinCluster(joinWith, name)
     saveNodeConfig(NODE_CONFIG, config)
     // The service's `serve` runs the agent from the saved config, so the install finishes here.
-    console.log(`Joined as ${name} (${config.nodeId}). The cloudhatch service runs its agent; restart it if it is already running.`)
+    console.log(`Joined as ${name} (${config.nodeId}). The cloudhatch service runs its agent; start it, or restart it if it runs: ${await serviceStart()}`)
   } else if (command === 'agent') {
     needsRoot()
     runAgent(readNodeConfig(NODE_CONFIG), { onRenewed: (renewed) => saveNodeConfig(NODE_CONFIG, renewed) })

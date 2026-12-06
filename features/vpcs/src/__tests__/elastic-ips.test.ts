@@ -1,4 +1,7 @@
 import { expect, test } from 'vitest'
+import { eq } from 'drizzle-orm'
+import { db } from '@cloudhatch/db'
+import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { env } from '@cloudhatch/core/consts/env'
 import { networkName, publicAddressOf } from '../index'
 import { call, fakeIncus, project, runJobs } from './fixtures'
@@ -57,4 +60,19 @@ test("without a named address, an elastic IP takes the next free one in the clus
   } finally {
     env.CLOUDHATCH_OVN_PUBLIC_RANGE = undefined
   }
+})
+
+test('an association that keeps failing leaves the elastic IP allocated, so it can be released', async () => {
+  const p = await project('eip-fail')
+  const vpc = (await call('POST', `/v1/projects/${p.id}/vpcs`, { name: 'eipf', cidr: '10.62.0.0/16' })).body
+  const subnet = (await call('POST', `/v1/projects/${p.id}/vpcs/${vpc.id}/subnets`, { name: 'pub', cidr: '10.62.1.0/24' })).body
+  await runJobs(client)
+  fake.networks.delete(networkName(subnet.id)) // Incus lost the network: making the forward fails
+  const base = `/v1/projects/${p.id}/elastic-ips`
+  const eip = (await call('POST', base, { address: '203.0.113.9' })).body
+  expect(await call('PUT', `${base}/${eip.id}/association`, { subnetId: subnet.id, privateAddress: '10.62.1.5' })).toMatchObject({ status: 202 })
+  await db.update(jobs).set({ maxAttempts: 1 }).where(eq(jobs.resourceId, eip.id))
+  await runJobs(client)
+  expect((await call('GET', `${base}/${eip.id}`)).body).toMatchObject({ status: 'allocated', subnetId: null })
+  expect(await call('DELETE', `${base}/${eip.id}`)).toMatchObject({ status: 204 })
 })

@@ -1,7 +1,5 @@
 import { env } from '@cloudhatch/core/consts/env'
 
-/** The control plane's database file, read by name as @cloudhatch/db reads it; core checks it. */
-export const DB_PATH = process.env.CLOUDHATCH_DB ?? 'data/cloudhatch.db'
 export const BACKUP_DIR = env.CLOUDHATCH_BACKUP_DIR
 export const BACKUP_EVERY_MS = 24 * 3_600_000
 export const BACKUPS_KEPT = 7

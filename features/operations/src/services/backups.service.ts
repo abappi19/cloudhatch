@@ -5,7 +5,8 @@ import { db } from '@cloudhatch/db'
 import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { recordActivity } from '@cloudhatch/feature-activity'
 import { enqueue, type Handlers } from '@cloudhatch/jobs'
-import { BACKUP_DIR, BACKUP_EVERY_MS, BACKUP_RESOURCE, BACKUPS_KEPT, DB_PATH } from '../consts/operations.const'
+import { DB_PATH } from '@cloudhatch/db/path'
+import { BACKUP_DIR, BACKUP_EVERY_MS, BACKUP_RESOURCE, BACKUPS_KEPT } from '../consts/operations.const'
 import type { UploadBackup } from '../types/upload.type'
 
 const log = (action: string, message: string) =>

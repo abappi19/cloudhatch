@@ -164,3 +164,20 @@ test('an attached volume keeps its instance on the node, and any volume keeps th
   expect(await Promise.all(removalChecks.map((c) => c('node-a')))).toContain('1 volume live on this node')
   expect(await Promise.all(removalChecks.map((c) => c('node-b')))).not.toContain('1 volume live on this node')
 })
+
+test('a container gets the volume at a path, which Incus requires there', async () => {
+  await db.insert(instances).values({ id: 'ct-1', name: 'ct-1', nodeId: 'node-a', ...vm, kind: 'container' })
+  await client.operations.wait((await client.instances.create({ name: 'ct-1', source: { type: 'image', alias: 'debian/12' } })).id)
+  const created = await call('POST', '', { name: 'for-ct-1', sizeGib: 1, instanceId: 'ct-1' })
+  await runJobs()
+  await call('POST', `/${created.body.id}/attach`, { instanceId: 'ct-1' })
+  await runJobs()
+  expect((await client.instances.get('ct-1')).devices[created.body.id]).toMatchObject({ type: 'disk', path: `/mnt/${created.body.id}` })
+  // The fake refuses a container's disk without a path, as Incus does.
+  const bare = await client.instances.replace('ct-1', { devices: { d: { type: 'disk', pool: 'default', source: 'x' } } })
+  await expect(client.operations.wait(bare.id)).rejects.toThrow('path')
+  await call('POST', `/${created.body.id}/detach`)
+  await runJobs()
+  await call('DELETE', `/${created.body.id}`)
+  await runJobs()
+})

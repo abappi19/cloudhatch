@@ -18,9 +18,13 @@ const disk = (volume: Volume) => ({
 
 /** Gives `instance` the volume's disk device, or takes it away when `device` is undefined. Safe to run twice. */
 async function setDisk(incus: Incus, instance: string, volume: Volume, device?: Record<string, string>) {
-  const { config, devices, profiles } = await incus.instances.get(instance)
+  const { config, devices, profiles, type } = await incus.instances.get(instance)
   const { [volume.id]: _, ...others } = devices
-  const operation = await incus.instances.replace(instance, { config, profiles, devices: device ? { ...others, [volume.id]: device } : others })
+  const operation = await incus.instances.replace(instance, {
+    config,
+    profiles,
+    devices: device ? { ...others, [volume.id]: type === 'container' ? { ...device, path: `/mnt/${volume.id}` } : device } : others,
+  })
   await incus.operations.wait(operation.id)
 }
 

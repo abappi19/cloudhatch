@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
-import { createdAt, id } from '@cloudhatch/db/schema/columns.schema'
+import { createdAt, id, time } from '@cloudhatch/db/schema/columns.schema'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { projects } from '@cloudhatch/db/schema/orgs.schema'
 
@@ -32,6 +32,11 @@ export const managedServices = sqliteTable(
     nodeId: text('node_id').references(() => nodes.id), // set when the create job places it
     keepBackups: integer('keep_backups').notNull().default(7), // the newest scheduled backups kept
     keepDays: integer('keep_days'), // and those younger than this many days, when set
+    // A registry published on the edge over HTTPS: its hostname, and the certificate ACME issued for it.
+    hostname: text('hostname'),
+    certificate: text('certificate'),
+    privateKey: text('private_key'), // sealed
+    certificateExpiresAt: time('certificate_expires_at'),
     createdAt: createdAt(),
   },
   (t) => [

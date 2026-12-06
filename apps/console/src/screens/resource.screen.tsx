@@ -6,6 +6,7 @@ import { BucketObjects } from '../components/bucket-objects.component'
 import { DeleteDialog } from '../components/resource/delete-dialog.component'
 import { DetailPage } from '../components/resource/detail-page.component'
 import { RestoreButton } from '../components/restore-button.component'
+import { SecurityGroupRules } from '../components/security-group-rules.component'
 import { DnsRecords } from '../components/dns-records.component'
 import { RegistryUsage } from '../components/registry-usage.component'
 import { ScheduleRuns } from '../components/schedule-runs.component'
@@ -68,6 +69,7 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
           ),
           ...(kind === 'buckets' && { Objects: () => <BucketObjects bucket={data} />, Access: () => <BucketAccess bucket={data} /> }),
           ...(kind === 'dns-zones' && { Records: () => <DnsRecords zone={data.id} domain={data.name} /> }),
+          ...(kind === 'security-groups' && { Rules: () => <SecurityGroupRules group={data} /> }),
           ...(kind === 'stacks' && {
             Resources: () => <StackResources name={data.name} />,
             Outputs: () => <StackOutputs name={data.name} />,

@@ -33,3 +33,9 @@ export const createLoadBalancer = (project: string, { protocol, port, targetGrou
       listeners: [{ protocol, port, targetGroupId, ...(protocol === 'https' && certificate && { certificate }) }],
     }),
   )
+
+export type Rule = { protocol: 'tcp' | 'udp' | 'icmp' | 'all'; ports?: string; cidr: string; description?: string }
+
+/** Replaces a security group's rules; its job rewrites the ACL on every instance it guards. */
+export const setSecurityGroupRules = (project: string, group: string, rules: { ingress: Rule[]; egress: Rule[] }) =>
+  ok(inProject(project)['security-groups']({ group }).put(rules))

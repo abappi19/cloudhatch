@@ -3,7 +3,7 @@ import { db } from '@cloudhatch/db'
 import { incusFor } from '@cloudhatch/feature-nodes'
 import { type NetworkUser, getSubnet } from '@cloudhatch/feature-vpcs'
 import { instances } from '../../db/instances.schema'
-import { findInstance } from './instances.service'
+import { type Instance, findInstance } from './instances.service'
 
 /** The instance still in subnet or VPC `id`, for features/vpcs to refuse deleting it (`instance i-…`), or undefined. */
 export const instanceInNetwork: NetworkUser = async (kind, id) => {
@@ -19,15 +19,33 @@ export const instanceInNetwork: NetworkUser = async (kind, id) => {
   return undefined
 }
 
-/** The instance's private IPv4, as Incus reports it on its first interface that has one. Throws while it has none. */
+/** The instance's private IPv4, as Incus reports it on its first interface that has one, or null while it has none. */
+export async function privateIp(instance: Pick<Instance, 'id' | 'projectId' | 'nodeId' | 'state'>) {
+  if (!instance.nodeId || !['running', 'rebooting'].includes(instance.state)) return null
+  const { network } = await incusFor(instance.projectId, instance.nodeId).instances.state(instance.id)
+  return (
+    Object.entries(network ?? {})
+      .filter(([name]) => name !== 'lo')
+      .flatMap(([, nic]) => nic.addresses)
+      .find((a) => a.family === 'inet' && a.scope === 'global')?.address ?? null
+  )
+}
+
+/** `privateIp` for the autoscaler's target groups: throws while the instance has no address. */
 export async function resolveAddress(projectId: string, instanceId: string) {
   const instance = await findInstance(projectId, instanceId)
-  if (!instance?.nodeId) throw new Error(`Instance ${instanceId} isn't running on a node`)
-  const { network } = await incusFor(projectId, instance.nodeId).instances.state(instance.id)
-  const address = Object.entries(network ?? {})
-    .filter(([name]) => name !== 'lo')
-    .flatMap(([, nic]) => nic.addresses)
-    .find((a) => a.family === 'inet' && a.scope === 'global')?.address
+  const address = instance && (await privateIp(instance))
   if (!address) throw new Error(`Instance ${instanceId} has no IPv4 address yet`)
   return address
 }
+
+/**
+ * The instance as the API shows it: its row, with its addresses read live from Incus (null when Incus can't
+ * be reached). ponytail: a list reads each instance's state, one call each; batch it if lists get long.
+ * The public address waits on features/vpcs exporting an instance's elastic IP.
+ */
+export const describeInstance = async (instance: Instance) => ({
+  ...instance,
+  privateIp: await privateIp(instance).catch(() => null),
+  publicIp: null as string | null,
+})

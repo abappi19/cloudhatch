@@ -2,6 +2,7 @@ import { and, isNotNull, ne } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { findInstanceType } from '@cloudhatch/feature-instance-types'
 import { instances } from '../db/instances.schema'
+import { rootDisk } from './instances/quota.service'
 
 /** What something placed on a node takes from it. */
 export type NodeLoad = { nodeId: string; cpus: number; memoryMb: number; diskGb: number }
@@ -11,12 +12,12 @@ export const nodeUsageSources: (() => Promise<NodeLoad[]>)[] = [
   async () =>
     (
       await db
-        .select({ nodeId: instances.nodeId, instanceType: instances.instanceType })
+        .select({ nodeId: instances.nodeId, instanceType: instances.instanceType, rootDiskGb: instances.rootDiskGb })
         .from(instances)
         .where(and(isNotNull(instances.nodeId), ne(instances.state, 'terminated')))
-    ).map(({ nodeId, instanceType }) => {
-      const type = findInstanceType(instanceType)!
-      return { nodeId: nodeId!, cpus: type.cpus, memoryMb: type.memoryMb, diskGb: type.diskGb }
+    ).map((instance) => {
+      const type = findInstanceType(instance.instanceType)!
+      return { nodeId: instance.nodeId!, cpus: type.cpus, memoryMb: type.memoryMb, diskGb: rootDisk(instance) }
     }),
 ]
 

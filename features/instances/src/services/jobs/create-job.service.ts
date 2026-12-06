@@ -2,7 +2,7 @@ import { imageSource } from '@cloudhatch/feature-images'
 import { findInstanceType } from '@cloudhatch/feature-instance-types'
 import type { Handler } from '@cloudhatch/jobs'
 import { getInstance, setInstance } from '../instances/instances.service'
-import { markTerminated } from '../instances/quota.service'
+import { markTerminated, rootDisk } from '../instances/quota.service'
 import { chooseNode } from '../placement.service'
 import { POLL_MS, incusInstance, onNode, settled } from './steps.service'
 
@@ -20,7 +20,7 @@ export const createInstance: Handler = async (job) => {
 
   if (job.step === 'start') {
     if (!instance.nodeId) {
-      const demand = { cpus: type.cpus, memoryMb: type.memoryMb, diskGb: type.diskGb, vm: instance.kind === 'vm', arch: image.arch ?? undefined }
+      const demand = { cpus: type.cpus, memoryMb: type.memoryMb, diskGb: rootDisk(instance), vm: instance.kind === 'vm', arch: image.arch ?? undefined }
       const nodeId = await chooseNode(demand)
       if (!nodeId) {
         if (job.attempts + 1 >= job.maxAttempts) await markTerminated(instance.id) // as a launch that fails is, giving its quota back
@@ -46,7 +46,7 @@ export const createInstance: Handler = async (job) => {
           ...(publicKey ? { 'cloud-init.vendor-data': `#cloud-config\nssh_authorized_keys:\n  - ${publicKey}\n` } : {}),
         },
         devices: {
-          root: { type: 'disk', path: '/', pool: 'default', size: `${type.diskGb}GiB` },
+          root: { type: 'disk', path: '/', pool: 'default', size: `${rootDisk(instance)}GiB` },
           ...(job.state.nic ? { eth0: job.state.nic as Record<string, string> } : {}), // in its subnet, else the profile's network
         },
         start: true,

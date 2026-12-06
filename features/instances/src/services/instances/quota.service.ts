@@ -6,8 +6,12 @@ import { instances } from '../../db/instances.schema'
 
 type Usage = Partial<Record<QuotaResource, number>>
 
-/** What one instance of `type` counts against its project's quota, from launch until it is terminated. */
-export const instanceUsage = (type: InstanceType): Usage => ({ instances: 1, vcpus: type.cpus, memoryMb: type.memoryMb, diskGb: type.diskGb })
+/** An instance's root disk in GB: what it launched with, or its type's for one from before that was saved. */
+export const rootDisk = (instance: { instanceType: string; rootDiskGb: number | null }) =>
+  instance.rootDiskGb ?? findInstanceType(instance.instanceType)!.diskGb
+
+/** What one instance of `type` with a `diskGb` root disk counts against its project's quota, from launch until it is terminated. */
+export const instanceUsage = (type: InstanceType, diskGb: number): Usage => ({ instances: 1, vcpus: type.cpus, memoryMb: type.memoryMb, diskGb })
 
 /** Takes each positive amount of the quota. Returns the first resource that doesn't fit, having given back what it took. */
 export async function reserveQuota(projectId: string, usage: Usage) {
@@ -35,5 +39,5 @@ export async function markTerminated(id: string) {
     .set({ state: 'terminated' })
     .where(and(eq(instances.id, id), ne(instances.state, 'terminated')))
     .returning()
-  if (gone) await releaseUsage(gone.projectId, instanceUsage(findInstanceType(gone.instanceType)!))
+  if (gone) await releaseUsage(gone.projectId, instanceUsage(findInstanceType(gone.instanceType)!, rootDisk(gone)))
 }

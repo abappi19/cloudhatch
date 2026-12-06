@@ -15,7 +15,7 @@ export const findInstance = (projectId: string, id: string) =>
 
 export const getInstance = (id: string) => db.select().from(instances).where(eq(instances.id, id)).get()
 
-export const setInstance = (id: string, change: Partial<Pick<Instance, 'state' | 'nodeId' | 'instanceType'>>) =>
+export const setInstance = (id: string, change: Partial<Pick<Instance, 'state' | 'nodeId' | 'instanceType' | 'rootDiskGb'>>) =>
   db.update(instances).set(change).where(eq(instances.id, id))
 
 /** Moves the instance to `state` only from one of `from`; false when it was in another state (or isn't there). */

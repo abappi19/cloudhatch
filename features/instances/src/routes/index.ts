@@ -1,7 +1,9 @@
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { Elysia, t } from 'elysia'
 import { projectScope } from '@cloudhatch/feature-projects'
+import { InstanceSchema } from '../consts/instance-schema.const'
 import { instanceKinds } from '../db/instances.schema'
+import { describeInstance } from '../services/instances/network.service'
 import { launchInstance } from '../services/instances/launch.service'
 import { listInstances } from '../services/instances/instances.service'
 import { instanceRoute } from './[id]'
@@ -9,12 +11,15 @@ import { instanceRoute } from './[id]'
 export const instancesRoute = new Elysia({ prefix: '/v1/projects/:project/instances' })
   .use(guard)
   .use(projectScope('instance'))
-  .get('/', ({ projectId }) => listInstances(projectId), { detail: { tags: ['Compute'], summary: 'List the instances' } })
+  .get('/', async ({ projectId }) => Promise.all((await listInstances(projectId)).map(describeInstance)), {
+    response: { 200: t.Array(InstanceSchema) },
+    detail: { tags: ['Compute'], summary: 'List the instances' },
+  })
   .post(
     '/',
     async ({ projectId, params, body, principal, status }) => {
       const result = await launchInstance(projectId, { kind: 'vm', ...body }, principal!.id)
-      return 'error' in result ? status(400, result.error) : status(202, result.instance)
+      return 'error' in result ? status(400, String(result.error)) : status(202, await describeInstance(result.instance))
     },
     {
       body: t.Object({
@@ -25,8 +30,11 @@ export const instancesRoute = new Elysia({ prefix: '/v1/projects/:project/instan
         keyPairId: t.Optional(t.String()),
         userData: t.Optional(t.String({ maxLength: 16384, description: 'cloud-init user data' })),
         subnetId: t.Optional(t.String()),
+        securityGroupIds: t.Optional(t.Array(t.String(), { description: 'Security groups for its network interface; needs subnetId' })),
+        rootDiskGb: t.Optional(t.Integer({ minimum: 1, maximum: 65536, description: 'The root disk in GB; the instance type’s when left out' })),
         clientToken: t.Optional(t.String({ maxLength: 64, description: 'Launching again with the same token returns the same instance' })),
       }),
+      response: { 202: InstanceSchema, 400: t.String() },
       detail: { tags: ['Compute'], summary: 'Launch an instance' },
     },
   )

@@ -2,7 +2,9 @@ import { guard } from '@cloudhatch/core/middlewares/guard'
 import { Elysia, t } from 'elysia'
 import { projectScope } from '@cloudhatch/feature-projects'
 import { requestAction, requestResize } from '../../services/instances/actions.service'
+import { InstanceSchema } from '../../consts/instance-schema.const'
 import { findInstance } from '../../services/instances/instances.service'
+import { describeInstance } from '../../services/instances/network.service'
 import { actionRoute } from './[action].route'
 import { consoleLogRoute } from './console-log.route'
 import { createImageRoute } from './create-image.route'
@@ -12,9 +14,14 @@ const detail = (summary: string) => ({ tags: ['Compute'], summary })
 export const instanceRoute = new Elysia()
   .use(guard)
   .use(projectScope('instance'))
-  .get('/:id', async ({ projectId, params, status }) => (await findInstance(projectId, params.id)) ?? status(404, 'Instance not found'), {
-    detail: detail('Get an instance'),
-  })
+  .get(
+    '/:id',
+    async ({ projectId, params, status }) => {
+      const instance = await findInstance(projectId, params.id)
+      return instance ? describeInstance(instance) : status(404, 'Instance not found')
+    },
+    { response: { 200: InstanceSchema, 404: t.String() }, detail: detail('Get an instance') },
+  )
   .patch(
     '/:id',
     async ({ projectId, params, body, principal, status }) => {

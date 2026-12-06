@@ -19,9 +19,9 @@ vi.mock('@cloudhatch/feature-nodes', async () => {
 // Subnet subnet-a in VPC vpc-a is the only one there is.
 vi.mock('@cloudhatch/feature-vpcs', () => ({
   networkUsers: [],
-  nicDevice: async (_: string, { subnetId }: { subnetId: string }) => {
+  nicDevice: async (_: string, { subnetId, securityGroupIds = [] }: { subnetId: string; securityGroupIds?: string[] }) => {
     if (subnetId !== 'subnet-a') throw { response: 'Subnet not found' }
-    return { type: 'nic', network: 'net-subnet-a' }
+    return { type: 'nic', network: 'net-subnet-a', ...(securityGroupIds.length ? { 'security.acls': securityGroupIds.join(',') } : {}) }
   },
   getSubnet: async (_: string, id: string) => ({ id, vpcId: 'vpc-a' }),
 }))
@@ -68,7 +68,6 @@ test('stops, starts, reboots, resizes and reads the console of an instance', asy
   expect((await call('POST', `/${instance.id}/stop`)).body).toMatchObject({ state: 'stopping' })
   await runJobs()
   expect(incus.instances.get(instance.id)?.status).toBe('Stopped')
-  expect((await call('PATCH', `/${instance.id}`, { instanceType: 't-nano' })).status).toBe(400) // its disk would shrink
   expect((await call('PATCH', `/${instance.id}`, { instanceType: 't-medium' })).body).toMatchObject({ state: 'resizing' })
   await runJobs()
   expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'stopped', instanceType: 't-medium' })
@@ -188,9 +187,15 @@ test('takes quota at launch and on a bigger resize, and gives it back at termina
 
 test('puts an instance in its subnet, keeps the subnet and VPC from being deleted, and resolves its address', async () => {
   expect(await launch({ subnetId: 'subnet-b' })).toMatchObject({ status: 400, body: 'Subnet not found' })
-  const { body: instance } = await launch({ kind: 'container', subnetId: 'subnet-a' })
+  expect(await launch({ securityGroupIds: ['sg-a'] })).toMatchObject({ status: 400, body: 'Security groups need a subnet' })
+  const { body: instance } = await launch({ kind: 'container', subnetId: 'subnet-a', securityGroupIds: ['sg-a'], rootDiskGb: 50 })
+  expect(instance).toMatchObject({ securityGroupIds: ['sg-a'], rootDiskGb: 50, privateIp: null, publicIp: null })
   await runJobs()
-  expect(incus.instances.get(instance.id)?.devices.eth0).toEqual({ type: 'nic', network: 'net-subnet-a' })
+  expect(incus.instances.get(instance.id)?.devices).toMatchObject({
+    eth0: { type: 'nic', network: 'net-subnet-a', 'security.acls': 'sg-a' },
+    root: { size: '50GiB' },
+  })
+  expect((await call('GET', `/${instance.id}`)).body.privateIp).toMatch(/^10\.0\.0\.\d+$/)
   expect(await resolveAddress(project!.id, instance.id)).toMatch(/^10\.0\.0\.\d+$/)
   const [inNetwork] = networkUsers
   expect(await inNetwork!('subnet', 'subnet-a')).toBe(`instance ${instance.id}`)

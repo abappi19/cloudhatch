@@ -16,6 +16,10 @@ export type Launch = {
   keyPairId?: string
   userData?: string
   subnetId?: string
+  /** Security groups for its NIC in `subnetId`. */
+  securityGroupIds?: string[]
+  /** The root disk in GB; the instance type's when left out. */
+  rootDiskGb?: number
   /** Launching again with the same token returns the first instance instead of making another. */
   clientToken?: string
 }
@@ -40,20 +44,22 @@ export async function launchInstance(projectId: string, launch: Launch, actor: s
   if (image.vm !== undefined && image.vm !== (launch.kind === 'vm')) return { error: `Image ${launch.imageId} is for ${image.vm ? 'VMs' : 'containers'}` }
   const keyPair = launch.keyPairId ? await findKeyPair(projectId, launch.keyPairId) : undefined
   if (launch.keyPairId && !keyPair) return { error: `There is no key pair ${launch.keyPairId}` }
+  if (launch.securityGroupIds?.length && !launch.subnetId) return { error: 'Security groups need a subnet' }
   let nic: Record<string, string> | undefined
   if (launch.subnetId) {
     try {
-      nic = await nicDevice(projectId, { subnetId: launch.subnetId })
+      nic = await nicDevice(projectId, { subnetId: launch.subnetId, securityGroupIds: launch.securityGroupIds })
     } catch (error) {
       return { error: String((error as { response?: unknown }).response ?? error) } // features/vpcs throws Elysia's status()
     }
   }
 
-  const over = await reserveQuota(projectId, instanceUsage(type))
+  const rootDiskGb = launch.rootDiskGb ?? type.diskGb
+  const over = await reserveQuota(projectId, instanceUsage(type, rootDiskGb))
   if (over) return { error: `The project’s ${over} quota is used up` }
   const [instance] = await db
     .insert(instances)
-    .values({ projectId, ...launch })
+    .values({ projectId, ...launch, rootDiskGb })
     .returning()
   // The key and the NIC go in the job's state, so deleting the key pair before the instance is made changes nothing.
   await enqueue({

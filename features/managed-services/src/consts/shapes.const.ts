@@ -51,4 +51,25 @@ export const Site = t.Object({
   createdAt: t.Date(),
 })
 
+/** A queue or topic name, which NATS also uses in its stream and subject names. */
+export const MessagingName = t.String({ pattern: '^[a-z][a-z0-9-]{0,62}$', description: 'Lower-case letters, digits and dashes, starting with a letter' })
+
+export const Received = t.Object({
+  receipt: t.String({ description: 'Acknowledge the message with this, before its visibility timeout' }),
+  body: t.String(),
+  receiveCount: t.Integer({ description: 'How many times it has been handed out, this time included' }),
+  sentAt: t.Date(),
+})
+
+/** The query that receives messages. */
+export const ReceiveQuery = t.Object({
+  max: t.Integer({ minimum: 1, maximum: 100, default: 10 }),
+  waitSeconds: t.Integer({ minimum: 0, maximum: 20, default: 0, description: 'How long to wait for a first message' }),
+})
+
+/** A message to send: text up to 256 KiB. Larger ones belong in a bucket, with their key in the message. */
+export const MessageBody = t.Object({ body: t.String({ maxLength: 262_144 }) })
+
+export const Acks = t.Object({ receipts: t.Array(t.String(), { minItems: 1, maxItems: 100 }) })
+
 export const detail = (tag: string, summary: string) => ({ tags: [tag], summary })

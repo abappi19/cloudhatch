@@ -5,6 +5,8 @@ import { Retention, Service, detail } from '../../../consts/shapes.const'
 import { answerChange, findService, requestChange, setRetention } from '../../../services/services.service'
 import { backupsRoute } from './backups'
 import { databasesRoute } from './databases'
+import { queuesRoute } from './queues'
+import { topicsRoute } from './topics'
 import { usersRoute } from './users'
 import { credentialsRoute } from './credentials.route'
 import { resizeRoute } from './resize.route'
@@ -54,3 +56,5 @@ export const serviceRoute = new Elysia({ prefix: '/:service' })
   .use(backupsRoute)
   .use(databasesRoute)
   .use(usersRoute)
+  .use(queuesRoute)
+  .use(topicsRoute)

@@ -10,6 +10,7 @@ let current: ManagedDeps = {
   incus: (nodeId) => incusOn(nodeId),
   nic: (projectId, subnetId) => nicDevice(projectId, { subnetId }),
   storage: { put: noStorage, get: noStorage, delete: noStorage },
+  reach: (host, port) => ({ host, port }),
   fetch,
 }
 

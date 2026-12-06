@@ -12,6 +12,8 @@ export type ManagedDeps = {
     get(projectId: string, key: string): Promise<Blob>
     delete(projectId: string, key: string): Promise<void>
   }
+  /** Where the control plane reaches a service's port, given its private address (the same, unless a test moves it). */
+  reach: (host: string, port: number) => { host: string; port: number }
   /** Reaches the services' own HTTP APIs (Umami's). */
   fetch: typeof fetch
 }

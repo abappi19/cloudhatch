@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 import { existsSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { DB_PATH, NODE_CONFIG } from './consts/paths.const'
+import { DB_PATH } from '@cloudhatch/db/path'
+import { NODE_CONFIG } from './consts/paths.const'
 import { runAgent } from './services/agent.service'
 import { readNodeConfig, saveNodeConfig } from './services/config.service'
 import { joinCluster, prepareNode, printPreflight } from './services/join.service'

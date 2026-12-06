@@ -37,6 +37,19 @@ as_root() { if [ "$(id -u)" = 0 ]; then run "$@"; else run sudo "$@"; fi; }
 paint() { if [ -n "$fancy" ]; then printf '\033[%sm%s\033[0m' "$1" "$2"; else printf '%s' "$2"; fi; }
 stop_spinner() { if [ -n "${spinner:-}" ]; then kill "$spinner" 2>/dev/null || :; wait "$spinner" 2>/dev/null || :; spinner=; printf '\r\033[K'; fi; }
 
+# The mark and the name, three rows, cyan to violet: true colour when the terminal says so, else tput's 16 colours. Nothing when plain.
+logo() {
+  [ -n "$fancy" ] || return 0
+  case ${COLORTERM:-} in
+    truecolor | 24bit) c1=$(printf '\033[38;2;34;211;238m'); c2=$(printf '\033[38;2;167;139;250m') ;;
+    *) c1=$(tput setaf 6 2>/dev/null || :); c2=$(tput setaf 5 2>/dev/null || :) ;;
+  esac
+  off=$(printf '\033[0m')
+  printf '\n%s  ╱ %s▪%s\n' "$c1" "$c2" "$off"
+  printf '%s ╱     %scloudhatch%s\n' "$c1" "$off" "$off"
+  printf '%s╱ %s▄█▄%s   %sself-hosted cloud%s\n\n' "$c1" "$c2" "$off" "$(printf '\033[2m')" "$off"
+}
+
 # Runs "$2…" as numbered step "$1": a spinner while it runs, then ✓ and the time, or ✗ and the end of its output.
 step() {
   title=$1; shift
@@ -166,6 +179,7 @@ main() {
     Darwin) if command -v brew >/dev/null; then how=brew; service=brew; fi ;;
     *) fail "cloudhatch installs on Linux and macOS, not $os." ;;
   esac
+  logo
   say "$(paint 1 "cloudhatch install: $os $arch, $how")"
 
   [ -n "$dry" ] || [ "$how" = brew ] || [ -n "$RELEASE_PUBLIC_KEY" ] || fail "This install.sh has no release signing key yet, so it can't check a release."

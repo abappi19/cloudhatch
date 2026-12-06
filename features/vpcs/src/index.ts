@@ -9,9 +9,12 @@ import { routes } from './routes'
 import { elasticIpJobs } from './services/elastic-ips/elastic-ip-jobs.service'
 import { securityGroupJobs } from './services/security-groups/security-group-jobs.service'
 import { subnetJobs } from './services/vpcs/subnet-jobs.service'
+import { vpcDeleteJob } from './services/vpcs/vpc-jobs.service'
+import { deleteProjectNetworks } from './services/project-cleanup.service'
 
 registerProjectHooks({
   name: 'vpcs',
+  onProjectDelete: deleteProjectNetworks,
   countUsage: async (projectId) => ({ publicIps: (await db.select({ n: count() }).from(elasticIps).where(eq(elasticIps.projectId, projectId)))[0]!.n }),
 })
 
@@ -19,7 +22,7 @@ registerProjectHooks({
 export const vpcsFeature = new Elysia({ name: 'feature-vpcs' }).use(routes)
 
 /** The feature's job handlers, run against the cluster's Incus. */
-export const vpcJobs = (incus: Incus): Handlers => ({ ...subnetJobs(incus), ...securityGroupJobs(incus), ...elasticIpJobs(incus) })
+export const vpcJobs = (incus: Incus): Handlers => ({ ...vpcDeleteJob, ...subnetJobs(incus), ...securityGroupJobs(incus), ...elasticIpJobs(incus) })
 
 export { nicDevice } from './services/nic.service'
 export { getSubnet } from './services/vpcs/subnet.service'

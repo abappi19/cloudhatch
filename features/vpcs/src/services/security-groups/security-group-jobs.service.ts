@@ -4,11 +4,11 @@ import type { Incus } from '@cloudhatch/incus'
 import type { Handlers } from '@cloudhatch/jobs'
 import { securityGroups } from '../../db/security-groups.schema'
 import { aclRules } from '../../utils/acl.util'
-import { remove, upsert } from '../incus.service'
+import { removeOrWait, upsert, WAIT_MS } from '../incus.service'
 
 /**
  * The security group jobs: each group is the Incus network ACL named by its ID. Incus refuses to delete an
- * ACL a NIC still uses, so `security-group.delete` fails, and is retried, until the instances let go of it.
+ * ACL a NIC still uses, so `security-group.delete` waits until the instances let go of it.
  */
 export const securityGroupJobs = (incus: Incus): Handlers => ({
   async 'security-group.apply'(job) {
@@ -24,7 +24,7 @@ export const securityGroupJobs = (incus: Incus): Handlers => ({
     return { done: true }
   },
   async 'security-group.delete'(job) {
-    await remove(incus.networkAcls, job.resourceId)
+    if (!(await removeOrWait(incus.networkAcls, job.resourceId))) return { next: job.step, delayMs: WAIT_MS }
     await db.delete(securityGroups).where(eq(securityGroups.id, job.resourceId))
     return { done: true }
   },

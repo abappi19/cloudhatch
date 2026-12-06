@@ -5,6 +5,7 @@ import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { networkName } from '@cloudhatch/feature-vpcs'
 import { loadBalancers } from '../db/load-balancers.schema'
 import { haproxyOnEdgeNodes, targetGroupsApi } from '../index'
+import { deleteProjectLoadBalancers } from '../services/project-cleanup.service'
 import { call, edge, fake, network, runJobs } from './fixtures'
 
 test('an application load balancer is a frontend in the shared HAProxy, and follows its targets', async () => {
@@ -120,4 +121,25 @@ test('a network load balancer in OVN mode is an Incus load balancer on the subne
 
 test('with no ready node, the HAProxy config has nowhere to go and the job retries', async () => {
   await expect(haproxyOnEdgeNodes({ config: '', certificates: {} })).rejects.toThrow('No node is ready to run the load balancers.')
+})
+
+test('deleting a project removes its load balancers and target groups', async () => {
+  const { base, project, vpc, subnet } = await network('gone', '10.95.0.0/16')
+  const group = (await call('POST', `${base}/target-groups`, { vpcId: vpc.id, name: 'web', protocol: 'http', port: 80 })).body
+  const lb = (
+    await call('POST', `${base}/load-balancers`, {
+      name: 'web',
+      type: 'application',
+      subnetId: subnet.id,
+      address: '192.0.2.95',
+      listeners: [{ protocol: 'http', port: 80, targetGroupId: group.id }],
+    })
+  ).body
+  await runJobs()
+  await deleteProjectLoadBalancers(project.id)
+  await deleteProjectLoadBalancers(project.id)
+  await runJobs()
+  expect((await call('GET', `${base}/load-balancers`)).body).toEqual([])
+  expect((await call('GET', `${base}/target-groups`)).body).toEqual([])
+  expect(edge.config).not.toContain(lb.id)
 })

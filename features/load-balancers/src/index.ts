@@ -1,9 +1,12 @@
 import { Elysia } from 'elysia'
+import { registerProjectHooks } from '@cloudhatch/feature-projects'
 import { networkUsers } from '@cloudhatch/feature-vpcs'
 import { routes } from './routes'
 import { loadBalancerNetworkUser } from './services/network-user.service'
+import { deleteProjectLoadBalancers } from './services/project-cleanup.service'
 
 networkUsers.push(loadBalancerNetworkUser)
+registerProjectHooks({ name: 'load-balancers', onProjectDelete: deleteProjectLoadBalancers })
 
 /** Load balancers and target groups, under /v1/projects/:project. */
 export const loadBalancersFeature = new Elysia({ name: 'feature-load-balancers' }).use(routes)

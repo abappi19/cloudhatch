@@ -5,7 +5,8 @@ import type { Handlers } from '@cloudhatch/jobs'
 import { DNS_SUFFIX, OVN_UPLINK, networkName } from '../../consts/network.const'
 import { subnets, vpcs } from '../../db/vpcs.schema'
 import { gateway, parseCidr } from '../../utils/cidr.util'
-import { remove, upsert } from '../incus.service'
+import { elasticIps } from '../../db/elastic-ips.schema'
+import { removeOrWait, upsert, WAIT_MS } from '../incus.service'
 
 /**
  * The subnet jobs. `subnet.create` makes the Incus network: a bridge in lite mode, an OVN network in OVN
@@ -31,8 +32,10 @@ export const subnetJobs = (incus: Incus): Handlers => ({
     await db.update(subnets).set({ status: 'available' }).where(eq(subnets.id, subnet.id))
     return { done: true }
   },
+  // Waits while an elastic IP or an instance still uses the subnet, as when a whole project is deleted.
   async 'subnet.delete'(job) {
-    await remove(incus.networks, networkName(job.resourceId))
+    const [eip] = await db.select({ id: elasticIps.id }).from(elasticIps).where(eq(elasticIps.subnetId, job.resourceId)).limit(1)
+    if (eip || !(await removeOrWait(incus.networks, networkName(job.resourceId)))) return { next: job.step, delayMs: WAIT_MS }
     await db.delete(subnets).where(eq(subnets.id, job.resourceId))
     return { done: true }
   },

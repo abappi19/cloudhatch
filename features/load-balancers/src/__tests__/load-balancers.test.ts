@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
+import { eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { networkName } from '@cloudhatch/feature-vpcs'
+import { loadBalancers } from '../db/load-balancers.schema'
 import { targetGroupsApi } from '../index'
 import { call, edge, fake, network, runJobs } from './fixtures'
 
@@ -36,6 +38,8 @@ test('an application load balancer is a frontend in the shared HAProxy, and foll
   expect(created).toMatchObject({ status: 202, body: { engine: 'haproxy', status: 'pending' } })
   expect(created.body.certificates).toBeUndefined()
   expect(await call('POST', `${base}/load-balancers`, { ...lb, name: 'clash', listeners: [{ ...https, certificate: 'PEM' }] })).toMatchObject({ status: 409 })
+  const [row] = await db.select().from(loadBalancers).where(eq(loadBalancers.id, created.body.id))
+  expect(row!.certificates[443]).toMatch(/^v1\./) // sealed at rest
   await runJobs()
   expect((await call('GET', `${base}/load-balancers/${created.body.id}`)).body.status).toBe('available')
   expect(edge.certificates).toEqual({ [`${created.body.id}-443.pem`]: 'PEM' })

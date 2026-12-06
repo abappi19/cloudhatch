@@ -25,7 +25,7 @@ export const targetGroups = sqliteTable(
 /**
  * A load balancer on `address`. `engine` is what runs it: `ovn`, an Incus OVN load balancer on the
  * subnet's network (network load balancers in OVN mode), or `haproxy`, the shared HAProxy on the edge nodes.
- * `certificates` holds each HTTPS listener's PEM by port, and is never sent back by the API.
+ * `certificates` holds each HTTPS listener's PEM by port, sealed (features/iam), and is never sent back by the API.
  */
 export const loadBalancers = sqliteTable(
   'load_balancers',
@@ -40,7 +40,6 @@ export const loadBalancers = sqliteTable(
     engine: text('engine', { enum: ['ovn', 'haproxy'] }).notNull(),
     address: text('address').notNull(),
     listeners: text('listeners', { mode: 'json' }).$type<Listener[]>().notNull(),
-    // ponytail: stored as is until M8's sealed key store; seal them there.
     certificates: text('certificates', { mode: 'json' }).$type<Record<string, string>>().notNull(),
     status: text('status', { enum: ['pending', 'available', 'deleting'] })
       .notNull()

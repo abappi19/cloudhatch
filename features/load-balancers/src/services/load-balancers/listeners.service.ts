@@ -1,6 +1,7 @@
 import { and, eq, ne } from 'drizzle-orm'
 import { status } from 'elysia'
 import { db } from '@cloudhatch/db'
+import { seal } from '@cloudhatch/feature-iam'
 import { loadBalancers } from '../../db/load-balancers.schema'
 import type { Listener } from '../../types/load-balancer.type'
 import { getTargetGroup } from '../target-groups/target-group.service'
@@ -9,7 +10,7 @@ import { getTargetGroup } from '../target-groups/target-group.service'
 export type ListenerInput = Listener & { certificate?: string }
 
 /**
- * Checks a load balancer's listeners and splits off their certificates. Network load balancers take tcp
+ * Checks a load balancer's listeners and splits off their certificates, sealed. Network load balancers take tcp
  * listeners and tcp groups, application ones http and https listeners and http groups, all in the VPC.
  * No two load balancers may listen on one address and port.
  */
@@ -26,7 +27,7 @@ export async function checkListeners(
     ports.add(listener.port)
     if (listener.protocol === 'https') {
       if (!certificate) throw status(400, `The https listener on ${listener.port} needs a certificate.`)
-      certificates[listener.port] = certificate
+      certificates[listener.port] = seal(certificate)
     }
     if (listener.rules?.length && listener.protocol === 'tcp') throw status(400, 'Rules apply to http and https listeners only.')
     if (listener.rules?.some((r) => !r.host && !r.pathPrefix)) throw status(400, 'A rule needs a host, a path prefix or both.')

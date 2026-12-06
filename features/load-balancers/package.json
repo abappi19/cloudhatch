@@ -16,6 +16,7 @@
     "@cloudhatch/core": "workspace:*",
     "@cloudhatch/db": "workspace:*",
     "@cloudhatch/feature-activity": "workspace:*",
+    "@cloudhatch/feature-iam": "workspace:*",
     "@cloudhatch/feature-projects": "workspace:*",
     "@cloudhatch/feature-vpcs": "workspace:*",
     "@cloudhatch/incus": "workspace:*",

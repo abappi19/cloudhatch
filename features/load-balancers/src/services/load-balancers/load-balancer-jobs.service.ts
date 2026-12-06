@@ -1,5 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
+import { unseal } from '@cloudhatch/feature-iam'
 import { networkName, remove, upsert } from '@cloudhatch/feature-vpcs'
 import type { Incus, NetworkLoadBalancer } from '@cloudhatch/incus'
 import type { Handlers } from '@cloudhatch/jobs'
@@ -45,7 +46,8 @@ export const loadBalancerJobs = ({ incus, haproxy }: { incus: Incus; haproxy: Ap
   async function applyHaproxy() {
     const lbs = await db.select().from(loadBalancers).where(eq(loadBalancers.engine, 'haproxy'))
     const live = lbs.filter((lb) => lb.status !== 'deleting')
-    await haproxy(renderHaproxy(live, await groupsOf(live)))
+    const unsealed = live.map((lb) => ({ ...lb, certificates: Object.fromEntries(Object.entries(lb.certificates).map(([port, pem]) => [port, unseal(pem)])) }))
+    await haproxy(renderHaproxy(unsealed, await groupsOf(live)))
   }
   return {
     async 'load-balancer.apply'(job) {

@@ -4,9 +4,11 @@ import { unixTransport } from '@cloudhatch/incus'
 import { INCUS_SOCKET } from '@cloudhatch/installer/consts/incus'
 import { HEARTBEAT_MS, type AgentFrame, type ControlFrame } from '@cloudhatch/protocol'
 import { connectAgent } from '@cloudhatch/protocol/connect'
+import { HAPROXY_PATH } from '@cloudhatch/protocol/haproxy'
 import { PROTOCOL } from '@cloudhatch/protocol/version'
 import { version } from '../../package.json'
 import type { NodeConfig } from './config.service'
+import { applyHaproxy } from './haproxy.service'
 
 const ARCH: Record<string, string> = { x64: 'amd64', arm64: 'arm64' }
 const MAX_RETRY_MS = 30_000
@@ -37,7 +39,8 @@ export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_S
   const send = (frame: AgentFrame) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify(frame))
 
   async function answer(call: Extract<ControlFrame, { type: 'call' }>): Promise<AgentFrame> {
-    // The agent passes on Incus calls and nothing else on the machine.
+    // The agent passes on Incus calls and nothing else on the machine, except the edge node's HAProxy.
+    if (call.method === 'PUT' && call.path === HAPROXY_PATH) return { type: 'result', id: call.id, ...applyHaproxy(call.body) }
     if (!call.path.startsWith('/1.0'))
       return { type: 'result', id: call.id, status: 403, body: { type: 'error', error: 'The agent only passes calls to Incus (/1.0).', error_code: 403 } }
     try {

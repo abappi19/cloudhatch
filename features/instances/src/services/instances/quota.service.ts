@@ -1,0 +1,39 @@
+import { and, eq, ne } from 'drizzle-orm'
+import { db } from '@cloudhatch/db'
+import { type InstanceType, findInstanceType } from '@cloudhatch/feature-instance-types'
+import { type QuotaResource, checkQuota, releaseQuota } from '@cloudhatch/feature-projects'
+import { instances } from '../../db/instances.schema'
+
+type Usage = Partial<Record<QuotaResource, number>>
+
+/** What one instance of `type` counts against its project's quota, from launch until it is terminated. */
+export const instanceUsage = (type: InstanceType): Usage => ({ instances: 1, vcpus: type.cpus, memoryMb: type.memoryMb, diskGb: type.diskGb })
+
+/** Takes each positive amount of the quota. Returns the first resource that doesn't fit, having given back what it took. */
+export async function reserveQuota(projectId: string, usage: Usage) {
+  const taken: Usage = {}
+  for (const [resource, amount] of Object.entries(usage) as [QuotaResource, number][]) {
+    if (amount <= 0) continue
+    if (!(await checkQuota(projectId, resource, amount))) {
+      await releaseUsage(projectId, taken)
+      return resource
+    }
+    taken[resource] = amount
+  }
+  return undefined
+}
+
+/** Gives back each positive amount. */
+export async function releaseUsage(projectId: string, usage: Usage) {
+  for (const [resource, amount] of Object.entries(usage) as [QuotaResource, number][]) if (amount > 0) await releaseQuota(projectId, resource, amount)
+}
+
+/** Marks the instance terminated and gives its quota back, once: a step run again after a crash finds it terminated already. */
+export async function markTerminated(id: string) {
+  const [gone] = await db
+    .update(instances)
+    .set({ state: 'terminated' })
+    .where(and(eq(instances.id, id), ne(instances.state, 'terminated')))
+    .returning()
+  if (gone) await releaseUsage(gone.projectId, instanceUsage(findInstanceType(gone.instanceType)!))
+}

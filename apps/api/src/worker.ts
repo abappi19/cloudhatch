@@ -9,7 +9,7 @@ import { haproxyOnEdgeNodes, loadBalancerJobs, targetGroupsApi } from '@cloudhat
 import { managedJobs } from '@cloudhatch/feature-managed-services'
 import { incusFor } from '@cloudhatch/feature-nodes'
 import { projectJobs } from '@cloudhatch/feature-projects'
-import { snapshotJobs } from '@cloudhatch/feature-snapshots'
+import { instanceSnapshotJobs, snapshotJobs } from '@cloudhatch/feature-snapshots'
 import { volumeJobs } from '@cloudhatch/feature-volumes'
 import { vpcJobs } from '@cloudhatch/feature-vpcs'
 import { combineHandlers, runWorker } from '@cloudhatch/jobs'
@@ -29,6 +29,7 @@ export const handlers = combineHandlers(
   autoscalingHandlers({ instances: instancesApi, targetGroups: targetGroupsApi(resolveAddress) }),
   volumeJobs(incusFor),
   snapshotJobs(incusFor),
+  instanceSnapshotJobs(incusFor),
   bucketJobs,
   vpcJobs(incusFor()),
   loadBalancerJobs({ incus: incusFor(), haproxy: haproxyOnEdgeNodes }),

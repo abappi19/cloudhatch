@@ -8,12 +8,14 @@ import { certificateExpires, newNodeKey, RENEW_BEFORE_MS } from '@cloudhatch/pro
 import { HAPROXY_PATH } from '@cloudhatch/protocol/haproxy'
 import { INCUS_INIT_PATH } from '@cloudhatch/protocol/incus-init'
 import { OVERLAY_PATH } from '@cloudhatch/protocol/overlay'
+import { OVN_PATH } from '@cloudhatch/protocol/ovn'
 import { PROTOCOL } from '@cloudhatch/protocol/version'
 import { version } from '../../package.json'
 import type { NodeConfig } from './config.service'
 import { applyHaproxy } from './haproxy.service'
 import { incusReadiness, initIncus } from './incus-init.service'
 import { applyOverlay, overlayInfo } from './overlay.service'
+import { applyOvn } from './ovn.service'
 
 // Incus's names for the architectures, which the scheduler matches images against.
 const ARCH: Record<string, string> = { x64: 'x86_64', arm64: 'aarch64' }
@@ -59,6 +61,7 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
   async function answer(call: Extract<ControlFrame, { type: 'call' }>): Promise<AgentFrame> {
     // The agent passes on Incus calls and nothing else on the machine, except the overlay, setting up Incus, and
     // the edge node's HAProxy.
+    if (call.method === 'PUT' && call.path === OVN_PATH) return { type: 'result', id: call.id, ...(await applyOvn(call.body)) }
     if (call.path === OVERLAY_PATH) return { type: 'result', id: call.id, ...(call.method === 'GET' ? overlayInfo() : applyOverlay(call.body)) }
     if (call.method === 'POST' && call.path === INCUS_INIT_PATH) return { type: 'result', id: call.id, ...(await initIncus(call.body, local)) }
     if (call.method === 'PUT' && call.path === HAPROXY_PATH) return { type: 'result', id: call.id, ...applyHaproxy(call.body) }

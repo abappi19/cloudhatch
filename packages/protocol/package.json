@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The frames a node agent and the control plane send each other over the agent websocket, and the protocol version",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/schemas/frames.schema.ts",

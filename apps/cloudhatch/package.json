@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The cloudhatch binary: the control plane, the node agent, the installer and the CLI in one",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "build": "bun build --compile src/main.ts --outfile dist/cloudhatch",

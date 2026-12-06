@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The cluster's nodes: join tokens, joining, the agent websocket, and reaching a node's Incus through its agent",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

@@ -70,7 +70,7 @@ export async function fetchChecked(url: string, sha256: string) {
 }
 
 /** Runs the steps in order, stopping at the first that fails. Needs root. */
-export async function runSteps(steps: InstallStep[]) {
+export async function runSteps(steps: InstallStep[], { lockWaitMs = LOCK_WAIT_MS, retryMs = LOCK_RETRY_MS } = {}) {
   for (const step of steps) {
     if ('download' in step || 'write' in step) {
       const to = 'download' in step ? step.to : step.write
@@ -78,13 +78,21 @@ export async function runSteps(steps: InstallStep[]) {
       writeFileSync(to, 'download' in step ? await fetchChecked(step.download, step.sha256) : step.content)
       continue
     }
-    // The command's output stays hidden unless it fails, when it is the error's message.
-    const proc = Bun.spawn(step.run, { stdin: step.stdin === undefined ? 'inherit' : new Blob([step.stdin]), stdout: 'pipe', stderr: 'pipe' })
-    const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])
-    if (proc.exitCode !== 0)
+    for (const end = Date.now() + lockWaitMs; ; await Bun.sleep(retryMs)) {
+      // The command's output stays hidden unless it fails, when it is the error's message.
+      const proc = Bun.spawn(step.run, { stdin: step.stdin === undefined ? 'inherit' : new Blob([step.stdin]), stdout: 'pipe', stderr: 'pipe' })
+      const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])
+      if (proc.exitCode === 0) break
+      // Another package manager run holds its lock (apt's daily update on a fresh machine): wait for it.
+      if (/Could not get lock|Unable to lock|waiting for (cache|another app) lock/i.test(err + out) && Date.now() < end) continue
       throw new Error(`\`${step.run.join(' ')}\` failed with exit code ${proc.exitCode}.\n${(err + out).trim().split('\n').slice(-15).join('\n')}`)
+    }
   }
 }
+
+/** How long a step waits while another package manager run holds the lock, and how often it tries. */
+const LOCK_WAIT_MS = 10 * 60_000
+const LOCK_RETRY_MS = 5000
 
 /** Whether dotted version `version` is `minimum` or newer: `6.0.3` is at least `6.0`, `5.21` is not. */
 export function atLeast(version: string, minimum: string) {

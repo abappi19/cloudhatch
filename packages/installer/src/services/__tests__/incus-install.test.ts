@@ -1,7 +1,10 @@
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterAll, expect, test } from 'vitest'
 import { INCUS } from '../../consts/incus.const'
 import { parseOsRelease } from '../../utils/os-release.util'
-import { atLeast, checkIncusVersion, fetchChecked, incusInitStep, incusInstallSteps } from '../incus-install.service'
+import { atLeast, checkIncusVersion, fetchChecked, incusInitStep, incusInstallSteps, runSteps } from '../incus-install.service'
 
 test('on Debian and Ubuntu it adds the pinned repo after checking its key, then installs', () => {
   const steps = incusInstallSteps(parseOsRelease('ID=ubuntu\nVERSION_ID="24.04"\n'))
@@ -76,4 +79,20 @@ test('an Incus already installed is used when it is the minimum version or newer
   expect(() => checkIncusVersion('6.0.3')).not.toThrow()
   expect(() => checkIncusVersion('5.21')).toThrow(`cloudhatch needs Incus ${INCUS.minimum} or newer, and this machine has 5.21.`)
   expect(() => checkIncusVersion(undefined)).toThrow('could not read')
+})
+
+test('a step waits while another package manager run holds the lock, then runs; other failures stop at once', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cloudhatch-lock-'))
+  // Fails twice the way apt does while apt-daily holds its lock, then succeeds.
+  const apt = [
+    'sh',
+    '-c',
+    `n=$(cat ${dir}/n 2>/dev/null || echo 0); echo $((n+1)) > ${dir}/n; [ $n -ge 2 ] || { echo "E: Could not get lock /var/lib/apt/lists/lock" >&2; exit 100; }`,
+  ]
+  await runSteps([{ run: apt }], { retryMs: 10 })
+  expect(readFileSync(join(dir, 'n'), 'utf8').trim()).toBe('3')
+  await expect(runSteps([{ run: ['sh', '-c', 'echo "E: Could not get lock" >&2; exit 100'] }], { lockWaitMs: 50, retryMs: 10 })).rejects.toThrow(
+    'exit code 100',
+  )
+  await expect(runSteps([{ run: ['sh', '-c', 'echo nope >&2; exit 2'] }], { retryMs: 10 })).rejects.toThrow('nope')
 })

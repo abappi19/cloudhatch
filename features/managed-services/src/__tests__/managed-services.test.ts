@@ -1,9 +1,12 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { expect, test } from 'vitest'
 import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
+import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { secretValue } from '@cloudhatch/feature-secrets'
+import { nodeUsage } from '@cloudhatch/feature-instances'
+import { sizes, type Size } from '@cloudhatch/managed'
 import { managedJobs } from '..'
 import { managedServices } from '../db/managed-services.schema'
 import { managedNetworkUser } from '../services/network-user.service'
@@ -116,4 +119,13 @@ test("answers 404 for another project's or a missing service", async () => {
 test('a subnet with a managed service in it reports it as its user', async () => {
   expect(await managedNetworkUser('subnet', 'subnet-1')).toMatch(/^\w+ service \w/)
   expect(await managedNetworkUser('subnet', 'subnet-none')).toBeUndefined()
+})
+
+test("the nodes' usage counts managed services", async () => {
+  const [node] = await db.select().from(nodes)
+  const placed = await db
+    .select()
+    .from(managedServices)
+    .where(and(eq(managedServices.nodeId, node!.id), ne(managedServices.status, 'deleted')))
+  expect((await nodeUsage()).get(node!.id)?.cpus).toBe(placed.reduce((sum, s) => sum + sizes[s.size as Size].cpus, 0))
 })

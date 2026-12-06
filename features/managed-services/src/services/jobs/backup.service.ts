@@ -1,0 +1,49 @@
+import { and, eq } from 'drizzle-orm'
+import { db } from '@cloudhatch/db'
+import { jobs } from '@cloudhatch/db/schema/jobs.schema'
+import type { Handler } from '@cloudhatch/jobs'
+import type { Engine } from '@cloudhatch/managed'
+import { managedBackups, type backupTriggers } from '../../db/managed-services.schema'
+import { deps } from '../deps.service'
+import { credentialsOf, queueJob, type Service } from '../services.service'
+import { context } from './context.service'
+
+const DAY_MS = 24 * 60 * 60_000
+
+/**
+ * Runs the engine's dump in the instance and stores what it wrote in the project's backup storage. The key
+ * is the job's, so a step run twice writes the same object and one row.
+ *
+ * ponytail: the dump is held in memory and written in one step under the job's lease; stream it and poll
+ * the exec operation once services outgrow a few hundred MB.
+ */
+export async function takeBackup(service: Service, engine: Engine, trigger: (typeof backupTriggers)[number], jobId: string) {
+  const { exitCode, output } = await deps()
+    .incus(service.projectId)
+    .exec(service.id, engine.backup!.dump(credentialsOf(service)))
+  if (exitCode !== 0) throw new Error(`The ${engine.title} dump exited with ${exitCode}`)
+  const key = `managed-services/${service.id}/${jobId}`
+  await deps().storage.put(service.projectId, key, output)
+  await db.insert(managedBackups).values({ serviceId: service.id, key, sizeBytes: output.size, trigger }).onConflictDoNothing()
+}
+
+/** Queues the next daily backup, unless one is queued already. */
+export async function scheduleBackup(service: Service) {
+  const queued = await db
+    .select({ id: jobs.id })
+    .from(jobs)
+    .where(and(eq(jobs.resourceId, service.id), eq(jobs.kind, 'managed.backup'), eq(jobs.status, 'queued')))
+    .get()
+  if (!queued) await queueJob(service, 'backup', 'system', { trigger: 'scheduled' }, new Date(Date.now() + DAY_MS))
+}
+
+/** managed.backup: a backup now (`manual`), or the daily one (`scheduled`), which queues the next. */
+export const backupJob: Handler = async (job) => {
+  const { service, engine } = await context(job.resourceId)
+  const trigger = job.state.trigger as 'scheduled' | 'manual'
+  // A scheduled backup of a service that is gone or busy skips this day; a stopped one has nothing new.
+  if (service.status !== 'available' || !engine.backup) return { done: true }
+  await takeBackup(service, engine, trigger, job.id)
+  if (trigger === 'scheduled') await scheduleBackup(service)
+  return { done: true }
+}

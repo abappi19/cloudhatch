@@ -11,7 +11,7 @@ export async function umamiClient(base: string, { username, password }: Credenti
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     if (!res.ok) throw new Error(`Umami answered ${res.status} to ${method} ${path.split('?')[0]}`)
-    return res.status === 204 ? undefined : res.json()
+    return res.headers.get('content-type')?.includes('json') ? res.json() : undefined
   }
   const { token } = (await call('POST', '/api/auth/login', undefined, { username, password })) as { token: string }
   return {

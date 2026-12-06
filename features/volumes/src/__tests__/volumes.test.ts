@@ -149,3 +149,18 @@ test('takes disk from the project quota, and gives it back on delete', async () 
   await runJobs()
   expect(await diskUsed()).toBe(0)
 })
+
+test('an attached volume keeps its instance on the node, and any volume keeps the node in the cluster', async () => {
+  const { moveBlockers } = await import('@cloudhatch/feature-instances')
+  const { removalChecks } = await import('@cloudhatch/feature-nodes')
+  const volume = (await call('POST', '', { name: 'pinned', sizeGib: 1, instanceId: 'vm-1' })).body
+  await runJobs()
+  await call('POST', `/${volume.id}/attach`, { instanceId: 'vm-1' })
+  await runJobs()
+  expect((await Promise.all(moveBlockers.map((b) => b('node-a')))).flat()).toContainEqual({
+    instanceId: 'vm-1',
+    reason: `volume ${volume.id} is attached, and lives on this node`,
+  })
+  expect(await Promise.all(removalChecks.map((c) => c('node-a')))).toContain('1 volume live on this node')
+  expect(await Promise.all(removalChecks.map((c) => c('node-b')))).not.toContain('1 volume live on this node')
+})

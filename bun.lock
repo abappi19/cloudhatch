@@ -57,6 +57,28 @@
         "typescript": "7.0.2",
       },
     },
+    "packages/fake-incus": {
+      "name": "@cloudhatch/fake-incus",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+      },
+    },
+    "packages/incus": {
+      "name": "@cloudhatch/incus",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@cloudhatch/fake-incus": "workspace:*",
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+    },
     "packages/jobs": {
       "name": "@cloudhatch/jobs",
       "version": "0.1.0",
@@ -105,6 +127,10 @@
     "@cloudhatch/core": ["@cloudhatch/core@workspace:packages/core"],
 
     "@cloudhatch/db": ["@cloudhatch/db@workspace:packages/db"],
+
+    "@cloudhatch/fake-incus": ["@cloudhatch/fake-incus@workspace:packages/fake-incus"],
+
+    "@cloudhatch/incus": ["@cloudhatch/incus@workspace:packages/incus"],
 
     "@cloudhatch/jobs": ["@cloudhatch/jobs@workspace:packages/jobs"],
 

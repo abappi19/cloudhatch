@@ -68,6 +68,10 @@ const dns = {
     .map((n) => (n.endsWith('.') ? n : `${n}.`)),
 }
 
+// The WireGuard overlay between the nodes (features/overlay): on unless set to `off`, as e2e and dev do on
+// machines without WireGuard.
+const overlay = process.env.CLOUDHATCH_OVERLAY !== 'off'
+
 if (problems.length) throw new Error(`The environment is not right:\n${problems.join('\n')}`)
 
 export const env = {
@@ -95,4 +99,6 @@ export const env = {
   ...s3,
   /** PowerDNS's API URL and key, and the name servers (with trailing dots) its zones list. */
   ...dns,
+  /** Whether the control plane keeps the WireGuard overlay between the nodes in sync (CLOUDHATCH_OVERLAY=off turns it off). */
+  CLOUDHATCH_OVERLAY: overlay,
 }

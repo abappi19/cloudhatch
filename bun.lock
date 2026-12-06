@@ -674,6 +674,7 @@
       "name": "@cloudhatch/feature-overlay",
       "version": "0.1.0",
       "dependencies": {
+        "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-nodes": "workspace:*",
         "@cloudhatch/protocol": "workspace:*",

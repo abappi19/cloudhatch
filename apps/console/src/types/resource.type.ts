@@ -15,7 +15,6 @@ export type Instance = Resource & {
   instanceType: string
   imageId: string
   keyPairId: string | null
-  userData: string | null
   subnetId: string | null
   nodeId: string | null
   state: InstanceState

@@ -8,6 +8,7 @@ import { KeyValues, Panel } from '../components/ui/panel.ui'
 import { StatusBadge } from '../components/ui/status-badge.ui'
 import { Time } from '../components/ui/time.ui'
 import { useInstanceTypes } from '../hooks/use-instances'
+import { useUserData } from '../hooks/use-user-data'
 import { useResource, useResources } from '../hooks/use-resources'
 import type { Instance } from '../types/resource.type'
 
@@ -24,6 +25,7 @@ export function InstanceScreen({ id }: { id: string }) {
   const { data: i, error, isPending } = useResource<Instance>('instances', id)
   const volumes = useResources('volumes')
   const types = useInstanceTypes()
+  const userData = useUserData(id)
   const [, navigate] = useLocation()
   if (isPending) return <p className="text-muted">Loading…</p>
   if (!i) return <p className="text-danger">{error?.message}</p>
@@ -37,28 +39,40 @@ export function InstanceScreen({ id }: { id: string }) {
       actions={<InstanceActions instances={[i]} onTerminated={() => navigate('/instances')} />}
       tabs={{
         Details: () => (
-          <Panel title="Details">
-            <KeyValues
-              items={[
-                ['State', <StatusBadge key="s" status={i.state} />],
-                ['Instance type', type ? `${type.name}: ${type.cpus} vCPU, ${type.memoryMb / 1024} GB memory` : i.instanceType],
-                ['Image', i.imageId],
-                ['Kind', i.kind === 'vm' ? 'Virtual machine' : 'Container'],
-                ['Key pair', link('key-pairs', i.keyPairId)],
-                [
-                  'Node',
-                  i.nodeId ? (
-                    <span key="n" className="font-mono text-xs">
-                      {i.nodeId}
-                    </span>
-                  ) : (
-                    'Not placed yet'
-                  ),
-                ],
-                ['Launched', <Time key="t" iso={i.createdAt} />],
-              ]}
-            />
-          </Panel>
+          <div className="grid gap-4">
+            <Panel title="Details">
+              <KeyValues
+                items={[
+                  ['State', <StatusBadge key="s" status={i.state} />],
+                  ['Instance type', type ? `${type.name}: ${type.cpus} vCPU, ${type.memoryMb / 1024} GB memory` : i.instanceType],
+                  ['Image', i.imageId],
+                  ['Kind', i.kind === 'vm' ? 'Virtual machine' : 'Container'],
+                  ['Key pair', link('key-pairs', i.keyPairId)],
+                  [
+                    'Node',
+                    i.nodeId ? (
+                      <span key="n" className="font-mono text-xs">
+                        {i.nodeId}
+                      </span>
+                    ) : (
+                      'Not placed yet'
+                    ),
+                  ],
+                  ['Launched', <Time key="t" iso={i.createdAt} />],
+                ]}
+              />
+            </Panel>
+            {/* Editors only: the API answers 403 to anyone else, and the panel stays out. */}
+            {userData.data && (
+              <Panel title="User data">
+                {userData.data.userData ? (
+                  <pre className="overflow-x-auto p-4 font-mono text-xs">{userData.data.userData}</pre>
+                ) : (
+                  <p className="p-4 text-muted">None.</p>
+                )}
+              </Panel>
+            )}
+          </div>
         ),
         Networking: () => (
           <Panel title="Networking">

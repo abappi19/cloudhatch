@@ -30,11 +30,11 @@ The bucket is `creating`, then `available`. `PATCH` changes the last three field
 
 ## Access keys
 
-S3 requests are signed with an [access key](/docs/services/iam#access-keys). Give a key access to a bucket:
+S3 requests are signed with an [access key](/docs/services/iam#access-keys). Give a key access to a bucket, by the bucket's ID (`bkt-…`):
 
 ```sh
 curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  http://localhost:8080/v1/projects/$PROJECT/buckets/photos-acme/grants/CHAK… -d '{ "access": "read-write" }'
+  http://localhost:8080/v1/projects/$PROJECT/buckets/$BUCKET/grants/CHAK… -d '{ "access": "read-write" }'
 ```
 
 `access` is `read` or `read-write`; `DELETE` on the same path takes it away. Then use the bucket from the [AWS CLI](/docs/aws/aws-cli#s3) or an SDK.

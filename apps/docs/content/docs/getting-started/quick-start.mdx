@@ -34,14 +34,16 @@ You can do the same in the [console](/docs/console) at `http://localhost:8080/`.
 curl -c cookies -H 'content-type: application/json' \
   http://localhost:8080/v1/iam/sessions -d '{ "username": "alice", "password": "a long password" }'
 
-curl -b cookies -H 'content-type: application/json' \
+curl -b cookies -H 'origin: http://localhost:8080' -H 'content-type: application/json' \
   http://localhost:8080/v1/iam/tokens -d '{ "name": "laptop", "expiresInDays": 90 }'
 TOKEN=cht_…   # the answer's token, shown once
 
-curl -b cookies -H 'content-type: application/json' \
+curl -b cookies -H 'origin: http://localhost:8080' -H 'content-type: application/json' \
   http://localhost:8080/v1/iam/access-keys -d '{ "name": "aws-cli" }'
 # the answer's id (CHAK…) and secret, shown once
 ```
+
+A signed-in session makes changes only with the console's own `Origin`, as a browser sends it, so curl sends it too. The API token and the access key don't need it.
 
 Give the access key to the AWS CLI:
 
@@ -97,9 +99,10 @@ Create the bucket and give your access key read-write access to it:
 ```sh
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   http://localhost:8080/v1/projects/$PROJECT/buckets -d '{ "name": "photos-alice" }'
+# keep the answer's id as BUCKET=bkt-…; it is available a moment later
 
 curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  http://localhost:8080/v1/projects/$PROJECT/buckets/photos-alice/grants/CHAK… -d '{ "access": "read-write" }'
+  http://localhost:8080/v1/projects/$PROJECT/buckets/$BUCKET/grants/CHAK… -d '{ "access": "read-write" }'
 ```
 
 Then use it through the S3 endpoint on port 8333:

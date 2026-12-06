@@ -32,16 +32,16 @@ Sign in once, then make a token:
 ```sh
 curl -c cookies -H 'content-type: application/json' \
   http://localhost:8080/v1/iam/sessions -d '{ "username": "alice", "password": "a long password" }'
-curl -b cookies -H 'content-type: application/json' \
+curl -b cookies -H 'origin: http://localhost:8080' -H 'content-type: application/json' \
   http://localhost:8080/v1/iam/tokens -d '{ "name": "laptop", "expiresInDays": 90 }'
 ```
 
-The answer's `token` (`cht_…`) is shown only this once; cloudhatch keeps a hash of it. Without `expiresInDays` it doesn't expire. `DELETE /v1/iam/tokens/<id>` revokes one.
+A session makes changes only with the console's own `Origin`, so curl sends that header. The answer's `token` (`cht_…`) is shown only this once; cloudhatch keeps a hash of it. Without `expiresInDays` it doesn't expire. `DELETE /v1/iam/tokens/<id>` revokes one.
 
 ## Access keys
 
 ```sh
-curl -b cookies -H 'content-type: application/json' http://localhost:8080/v1/iam/access-keys -d '{ "name": "backup-script" }'
+curl -b cookies -H 'origin: http://localhost:8080' -H 'content-type: application/json' http://localhost:8080/v1/iam/access-keys -d '{ "name": "backup-script" }'
 ```
 
 The answer has the key's `id` (20 characters starting with `CHAK`, the access key ID) and its `secret`, shown only this once. Signed requests may be up to 15 minutes off the server's clock. A key reaches only the buckets it has been [granted](/docs/services/buckets#access-keys), and in EC2 does what its user's project role allows.

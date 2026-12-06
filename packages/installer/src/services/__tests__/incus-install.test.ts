@@ -49,10 +49,15 @@ test('a download is used only when its checksum matches', async () => {
   await expect(fetchChecked(url, '0'.repeat(64))).rejects.toThrow('Not installing it.')
 })
 
-test('on an Ubuntu derivative such as Linux Mint 21 it uses the base release’s suite', () => {
+test('on a Debian or Ubuntu derivative such as Linux Mint 21 or LMDE 7 it uses the base release’s suite', () => {
   const mint = parseOsRelease(
     'NAME="Linux Mint"\nVERSION="21.3 (Virginia)"\nID=linuxmint\nID_LIKE="ubuntu debian"\nVERSION_ID="21.3"\nVERSION_CODENAME=virginia\nUBUNTU_CODENAME=jammy\n',
   )
   expect(incusInstallSteps(mint)[1]).toMatchObject({ content: expect.stringContaining('Suites: jammy\n') })
-  expect(() => incusInstallSteps(parseOsRelease('ID=linuxmint\nID_LIKE=ubuntu\nVERSION_ID=20\nUBUNTU_CODENAME=focal\n'))).toThrow('linuxmint-20')
+  const lmde = parseOsRelease('ID=linuxmint\nID_LIKE=debian\nVERSION_ID=7\nVERSION_CODENAME=gigi\nDEBIAN_CODENAME=trixie\n')
+  expect(incusInstallSteps(lmde)[1]).toMatchObject({ content: expect.stringContaining('Suites: trixie\n') })
+  // A base release the manifest doesn't cover is refused by name.
+  expect(() => incusInstallSteps(parseOsRelease('ID=linuxmint\nID_LIKE=ubuntu\nVERSION_ID=20\nUBUNTU_CODENAME=focal\n'))).toThrow(
+    'Installing incus on linuxmint-20 is not supported yet.',
+  )
 })

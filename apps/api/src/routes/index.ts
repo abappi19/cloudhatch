@@ -6,12 +6,14 @@ import { imagesFeature } from '@cloudhatch/feature-images'
 import { instanceTypesFeature } from '@cloudhatch/feature-instance-types'
 import { keyPairsFeature } from '@cloudhatch/feature-keypairs'
 import { instancesFeature } from '@cloudhatch/feature-instances'
+import { loadBalancersFeature } from '@cloudhatch/feature-load-balancers'
 import { logsFeature } from '@cloudhatch/feature-logs'
 import { metricsFeature } from '@cloudhatch/feature-metrics'
 import { nodesFeature } from '@cloudhatch/feature-nodes'
 import { iam } from '@cloudhatch/feature-iam'
 import { projects } from '@cloudhatch/feature-projects'
 import { setup } from '@cloudhatch/feature-setup'
+import { vpcsFeature } from '@cloudhatch/feature-vpcs'
 import { healthRoute } from './health.route'
 
 // Every route, laid out like the URLs: a path with one endpoint is a `<segment>.route.ts`, and a prefix
@@ -32,3 +34,5 @@ export const routes = new Elysia()
   .use(logsFeature)
   .use(alarmsFeature)
   .use(autoscalingFeature)
+  .use(vpcsFeature)
+  .use(loadBalancersFeature)

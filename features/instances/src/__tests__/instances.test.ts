@@ -8,7 +8,7 @@ import { images } from '@cloudhatch/feature-images'
 import { LEASE_MS, claim, runOne } from '@cloudhatch/jobs'
 import { projects } from '@cloudhatch/feature-projects'
 import { networkUsers } from '@cloudhatch/feature-vpcs'
-import { instanceJobs, instancesApi, nodeUsage, nodeUsageSources, resolveAddress } from '..'
+import { instanceJobs, instancesApi, instancesQuotaUsage, nodeUsage, nodeUsageSources, resolveAddress, terminateProjectInstances } from '..'
 import { call, fake, insertKey, node, project, runJobs } from './fixtures'
 
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-instances-${process.pid}.sock`)
@@ -236,4 +236,16 @@ test('places only where what every source has placed leaves room, disk included'
   expect((await call('GET', `/${noDisk.id}`)).body).toMatchObject({ state: 'terminated' })
   await db.update(nodes).set({ diskGb: null })
   nodeUsageSources.pop()
+})
+
+test('terminates every instance of a deleted project, once each', async () => {
+  await launch({ kind: 'container' })
+  await runJobs()
+  expect((await instancesQuotaUsage(project!.id)).instances).toBeGreaterThan(0)
+  await terminateProjectInstances(project!.id)
+  await terminateProjectInstances(project!.id)
+  await runJobs()
+  expect(await instancesQuotaUsage(project!.id)).toEqual({ instances: 0, vcpus: 0, memoryMb: 0, diskGb: 0 })
+  expect((await call('GET')).body.every((i: { state: string }) => i.state === 'terminated')).toBe(true)
+  expect([...incus.instances.values()].filter((i) => i.project === project!.id)).toEqual([])
 })

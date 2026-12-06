@@ -13,3 +13,4 @@ export { resolveAddress } from './services/instances/network.service'
 // A subnet or VPC with instances in it can't be deleted.
 networkUsers.push(instanceInNetwork)
 export { nodeUsage, nodeUsageSources, type NodeLoad } from './services/node-usage.service'
+export { instancesQuotaUsage, terminateProjectInstances } from './services/project-hooks.service'

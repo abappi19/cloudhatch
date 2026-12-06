@@ -13,6 +13,7 @@
     "test": "bunx --bun vitest run"
   },
   "dependencies": {
+    "@cloudhatch/core": "workspace:*",
     "@cloudhatch/db": "workspace:*",
     "@cloudhatch/feature-activity": "workspace:*",
     "@cloudhatch/feature-vpcs": "workspace:*",

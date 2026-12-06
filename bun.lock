@@ -294,6 +294,7 @@
       "name": "@cloudhatch/feature-load-balancers",
       "version": "0.1.0",
       "dependencies": {
+        "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-activity": "workspace:*",
         "@cloudhatch/feature-vpcs": "workspace:*",

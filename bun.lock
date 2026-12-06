@@ -172,6 +172,30 @@
         "elysia": "1.4.32",
       },
     },
+    "features/buckets": {
+      "name": "@cloudhatch/feature-buckets",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-projects": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "aws4fetch": "1.0.20",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
     "features/iam": {
       "name": "@cloudhatch/feature-iam",
       "version": "0.1.0",
@@ -744,6 +768,8 @@
 
     "@cloudhatch/feature-autoscaling": ["@cloudhatch/feature-autoscaling@workspace:features/autoscaling"],
 
+    "@cloudhatch/feature-buckets": ["@cloudhatch/feature-buckets@workspace:features/buckets"],
+
     "@cloudhatch/feature-iam": ["@cloudhatch/feature-iam@workspace:features/iam"],
 
     "@cloudhatch/feature-images": ["@cloudhatch/feature-images@workspace:features/images"],
@@ -1135,6 +1161,8 @@
     "aria-query": ["aria-query@5.3.0", "", { "dependencies": { "dequal": "^2.0.3" } }, "sha512-b0P0sZPKtyu8HkeRAfCq0IfURZK+SuwMjY1UXGBU27wpAiTwQAIlq56IbIO+ytk/JjS1fMR14ee5WBBfKi5J6A=="],
 
     "assertion-error": ["assertion-error@2.0.1", "", {}, "sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA=="],
+
+    "aws4fetch": ["aws4fetch@1.0.20", "", {}, "sha512-/djoAN709iY65ETD6LKCtyyEI04XIBP5xVvfmNxsEP0uJB5tyaGBztSryRr4HqMStr9R06PisQE7m9zDTXKu6g=="],
 
     "buffer-from": ["buffer-from@1.1.2", "", {}, "sha512-E+XQCRwSbaaiChtv6k6Dwgc+bx+Bs6vuKJHHl5kox/BaKbhiXzqQOwK4cO22yElGp2OCmjwVhT3HmxgyPGnJfQ=="],
 

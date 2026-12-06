@@ -1,0 +1,34 @@
+import { and, eq } from 'drizzle-orm'
+import { status } from 'elysia'
+import { db } from '@cloudhatch/db'
+import { type bucketAccess, bucketGrants } from '../db/buckets.schema'
+import { getBucket, queueBucketJob } from './buckets.service'
+import { deps } from './deps.service'
+
+export const listGrants = async (projectId: string, bucketId: string) => {
+  await getBucket(projectId, bucketId)
+  return db.select().from(bucketGrants).where(eq(bucketGrants.bucketId, bucketId)).orderBy(bucketGrants.accessKeyId)
+}
+
+/** Gives access key `accessKeyId` read or read-write access to the bucket, through the S3 endpoint. */
+export async function setGrant(projectId: string, bucketId: string, accessKeyId: string, access: (typeof bucketAccess)[number], actor: string) {
+  const bucket = await getBucket(projectId, bucketId)
+  if (!(await deps().accessKeySecret(accessKeyId))) throw status(404, 'Access key not found')
+  const [grant] = await db
+    .insert(bucketGrants)
+    .values({ bucketId, accessKeyId, access })
+    .onConflictDoUpdate({ target: [bucketGrants.bucketId, bucketGrants.accessKeyId], set: { access } })
+    .returning()
+  await queueBucketJob(bucket, 'bucket.grant', actor, { accessKeyId })
+  return grant!
+}
+
+export async function removeGrant(projectId: string, bucketId: string, accessKeyId: string, actor: string) {
+  const bucket = await getBucket(projectId, bucketId)
+  const [gone] = await db
+    .delete(bucketGrants)
+    .where(and(eq(bucketGrants.bucketId, bucketId), eq(bucketGrants.accessKeyId, accessKeyId)))
+    .returning()
+  if (!gone) throw status(404, 'The access key has no access to this bucket')
+  await queueBucketJob(bucket, 'bucket.grant', actor, { accessKeyId })
+}

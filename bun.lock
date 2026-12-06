@@ -899,6 +899,7 @@
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-instances": "workspace:*",
+        "@cloudhatch/feature-nodes": "workspace:*",
         "@cloudhatch/feature-projects": "workspace:*",
         "@cloudhatch/incus": "workspace:*",
         "@cloudhatch/jobs": "workspace:*",

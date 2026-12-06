@@ -19,6 +19,12 @@ export type ResourceType<I extends Record<string, unknown> = Record<string, unkn
   outputs: Record<string, string>
   /** Properties whose change needs a new resource. Without `update`, every change does. */
   replaceOn?: (keyof I & string)[]
+  /**
+   * The property that must be unique in the project: `name` by default when the input has one, false when
+   * nothing is. A replacement that keeps it deletes the old resource first; otherwise the new one is made
+   * first and the old one deleted once the apply succeeds, so a rollback can keep the old one.
+   */
+  uniqueName?: (keyof I & string) | false
   create: (ctx: ResourceContext, input: I) => Promise<{ id: string; attributes: Attributes }>
   /**
    * The resource as it is now: its properties as the input names them, its attributes, and whether it is

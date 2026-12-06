@@ -75,6 +75,32 @@ test('a changed property is an update, and everything else is left alone', async
   expect(await actions('app', template({ instanceType: 'large' }).replace('10.0.1.0/24', '10.0.2.0/24'))).toMatchObject({ sub: 'replace', vm: 'replace' })
 })
 
+test('a replacement with a new name is made before the old one goes, so a failed apply keeps the old one', async () => {
+  const plan = async (text: string) => (await (await call('POST', '/app/plan', { template: text })).json()).changes as { name: string; deleteFirst?: string }[]
+  const ids = async () => Object.fromEntries((await stack('app')).resources.map((r: { name: string; physicalId: string }) => [r.name, r.physicalId]))
+  const renamed = (vmName = 'web-1') =>
+    template({ instanceType: 'large', vmName }).replace('name: a, vpcId', 'name: b, vpcId').replace('10.0.1.0/24', '10.0.2.0/24')
+  // Same name: the old subnet has to go first, and the plan says why.
+  expect((await plan(template({ instanceType: 'large' }).replace('10.0.1.0/24', '10.0.2.0/24'))).find((c) => c.name === 'sub')!.deleteFirst).toBe(
+    'its name stays the same, so the old one is deleted first',
+  )
+  expect((await plan(renamed())).find((c) => c.name === 'sub')!.deleteFirst).toBeUndefined()
+
+  const before = await ids()
+  await apply('app', renamed('boom'))
+  expect(await stack('app')).toMatchObject({ status: 'rolled-back' })
+  expect(await ids()).toEqual(before)
+  expect(cloud.has(before.sub) && cloud.has(before.vm)).toBe(true)
+
+  await apply('app', renamed())
+  const after = await ids()
+  expect((await stack('app')).status).toBe('applied')
+  expect(after.sub).not.toBe(before.sub)
+  expect(cloud.has(before.sub)).toBe(false)
+  expect(cloud.get(after.sub)!.input.name).toBe('b')
+  expect(cloud.get(after.vm)!.input.subnetId).toBe(after.sub)
+})
+
 test('drift shows a resource changed outside the stack', async () => {
   const vm = (await stack('app')).resources.find((r: { name: string }) => r.name === 'vm')
   cloud.get(vm.physicalId)!.input.instanceType = 'xlarge'

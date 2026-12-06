@@ -25,6 +25,7 @@ const attributes = async (instance: NonNullable<Awaited<ReturnType<typeof findIn
 
 registerResource({
   type: 'cloudhatch::compute::instance',
+  uniqueName: false,
   description: 'A VM or container launched from an image',
   input,
   outputs: { id: 'The instance id', privateIp: 'Its address in the subnet', publicIp: 'Its elastic IP, if one points at it', nodeId: 'The node it runs on' },

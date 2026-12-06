@@ -12,7 +12,7 @@ The stack's name is the file's name unless --stack gives one. Set CLOUDHATCH_URL
 http://localhost:8080), CLOUDHATCH_TOKEN (an API token) and CLOUDHATCH_PROJECT (or --project).
 `
 
-type Change = { name: string; type: string; action: string; changed?: string[] }
+type Change = { name: string; type: string; action: string; changed?: string[]; deleteFirst?: string }
 type StackView = { name: string; status: string; statusReason: string | null; outputs: Record<string, unknown>; updatedAt: string | null }
 
 const SIGN: Record<string, string> = { create: '+', update: '~', replace: '-/+', delete: '-' }
@@ -21,7 +21,9 @@ const SIGN: Record<string, string> = { create: '+', update: '~', replace: '-/+',
 export function formatChanges(changes: Change[]) {
   const lines = changes
     .filter((c) => c.action !== 'no-op')
-    .map((c) => `${SIGN[c.action]} ${c.action} ${c.name} (${c.type})${c.changed ? `: ${c.changed.join(', ')}` : ''}`)
+    .map(
+      (c) => `${SIGN[c.action]} ${c.action} ${c.name} (${c.type})${c.changed ? `: ${c.changed.join(', ')}` : ''}${c.deleteFirst ? ` (${c.deleteFirst})` : ''}`,
+    )
   return lines.length ? lines : ['No changes.']
 }
 

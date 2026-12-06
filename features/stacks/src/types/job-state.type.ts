@@ -1,7 +1,8 @@
 import type { Principal } from '@cloudhatch/core/middlewares/guard'
 import type { Params } from '../utils/template.util'
 
-export type Op = { op: 'create' | 'update' | 'delete'; name: string }
+/** `replaces`: a create whose old resource is kept as `<name>#old` until the apply succeeds. */
+export type Op = { op: 'create' | 'update' | 'delete'; name: string; replaces?: boolean }
 
 /** What a `stack.apply` or `stack.delete` job carries from step to step. */
 export type StackJobState = {

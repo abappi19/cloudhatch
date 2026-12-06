@@ -32,18 +32,28 @@ export async function planStack(projectId: string, name: string, text: string, g
   return { template, params, stack, changes: plan(template, params, stack ? await stackResourceRows(stack.id) : [], resourceType) }
 }
 
-/** The steps that carry out a change set: a replacement is a delete, then a create. */
-const opsOf = (changes: Change[]): Op[] =>
-  changes.flatMap((c): Op[] =>
-    c.action === 'no-op'
-      ? []
-      : c.action === 'replace'
-        ? [
-            { op: 'delete', name: c.name },
-            { op: 'create', name: c.name },
-          ]
-        : [{ op: c.action, name: c.name }],
-  )
+/**
+ * The steps that carry out a change set. A replacement makes the new resource first and deletes the old one
+ * (kept as `<name>#old`) after everything else is made, so a rollback can keep it; one whose unique name
+ * stays the same has to delete the old one first.
+ */
+function opsOf(changes: Change[]): Op[] {
+  const main = changes.flatMap((c): Op[] => {
+    if (c.action === 'no-op' || c.action === 'delete') return []
+    if (c.action !== 'replace') return [{ op: c.action, name: c.name }]
+    return c.deleteFirst
+      ? [
+          { op: 'delete', name: c.name },
+          { op: 'create', name: c.name },
+        ]
+      : [{ op: 'create', name: c.name, replaces: true }]
+  })
+  const old = changes
+    .filter((c) => c.action === 'replace' && !c.deleteFirst)
+    .reverse()
+    .map((c): Op => ({ op: 'delete', name: `${c.name}#old` }))
+  return [...main, ...old, ...changes.filter((c) => c.action === 'delete').map((c): Op => ({ op: 'delete', name: c.name }))]
+}
 
 /** Plans, then starts the `stack.apply` job that carries the plan out. Returns the stack and its change set. */
 export async function applyStack(projectId: string, name: string, text: string, given: Params, principal: Principal | null) {

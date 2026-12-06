@@ -82,6 +82,14 @@ const start = guarded(async (job, state, ctx) => {
     return { next: 'gone', state }
   }
   // A create that ran before a crash left its row: go on to waiting for it.
+  // A replacement keeps the old resource as `<name>#old` until the apply succeeds, then deletes it.
+  if (op.op === 'create' && op.replaces && row && !(await rowOf(job.resourceId, `${op.name}#old`))) {
+    await db
+      .update(stackResources)
+      .set({ name: `${op.name}#old` })
+      .where(eq(stackResources.id, row.id))
+    return { next: 'start', state }
+  }
   if (op.op === 'create' && row) return { next: 'wait', state }
   const declared = template.resources[op.name]!
   const type = typeOf(declared.type)
@@ -132,9 +140,9 @@ const gone = guarded(async (job, state, ctx) => {
 })
 
 /**
- * Deletes what this apply made, newest first, then marks the stack rolled back. Updates and replacements of
- * existing resources aren't undone. ponytail: a replaced resource stays deleted; making it again first
- * (create before delete) needs names that don't clash.
+ * Deletes what this apply made, newest first, then marks the stack rolled back. Updates aren't undone,
+ * and a resource replaced by deleting it first stays deleted; one replaced
+ * by making the new one first is kept, under its own name again.
  */
 const rollback: Handler = async (job) => {
   const state = job.state as StackJobState
@@ -142,6 +150,13 @@ const rollback: Handler = async (job) => {
   const name = state.created.at(-1)
   try {
     if (!name) {
+      // The resources a replacement kept take their names back.
+      for (const old of (await stackResourceRows(job.resourceId)).filter((r) => r.name.endsWith('#old')))
+        if (!(await rowOf(job.resourceId, old.name.slice(0, -4))))
+          await db
+            .update(stackResources)
+            .set({ name: old.name.slice(0, -4) })
+            .where(eq(stackResources.id, old.id))
       await finishStack(job, { status: 'rolled-back', statusReason: state.error }, 'stack.rolled-back', state.error)
       return { done: true }
     }

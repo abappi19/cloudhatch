@@ -10,6 +10,7 @@ registerResource({
   input,
   outputs: { id: 'The elastic IP id', address: 'The public address' },
   replaceOn: ['address'],
+  uniqueName: 'address',
   create: async (ctx, value) => {
     const eip = await plain(allocateElasticIp(ctx.projectId, value.address, ctx.actor))
     return { id: eip.id, attributes: { address: eip.address } }

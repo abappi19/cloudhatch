@@ -3,9 +3,14 @@ import type { StackResource } from '../db/stacks.schema'
 import { dependencies, order, type Params, type Ref, refsIn as refsOf, resolve, type Template, TemplateError, UNKNOWN } from './template.util'
 
 export type Action = 'create' | 'update' | 'replace' | 'delete' | 'no-op'
-export type Change = { name: string; type: string; action: Action; changed?: string[]; properties?: Record<string, unknown> }
+/** `deleteFirst` says why a replacement deletes the old resource before making the new one. */
+export type Change = { name: string; type: string; action: Action; changed?: string[]; deleteFirst?: string; properties?: Record<string, unknown> }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** The property a type keeps unique in the project, if any. */
+const uniqueKey = (type: ResourceType) =>
+  type.uniqueName === undefined ? ('shape' in type.input && 'name' in (type.input.shape as object) ? 'name' : undefined) : type.uniqueName || undefined
 
 /** Finds a resource's value for a reference: its ID for `ref`, an attribute for `attr`. */
 export function lookupIn(state: Map<string, Pick<StackResource, 'physicalId' | 'attributes'>>, params: Params, pending: Set<string> = new Set()) {
@@ -75,7 +80,9 @@ export function plan(template: Template, params: Params, state: StackResource[],
       action = !changed.length ? 'no-op' : !type.update || changed.some((k) => type.replaceOn?.includes(k)) ? 'replace' : 'update'
     }
     if (action === 'create' || action === 'replace') pending.add(name)
-    changes.push({ name, type: typeName, action, ...(changed?.length ? { changed } : {}), properties: resolved })
+    const key = action === 'replace' && old?.type === typeName ? uniqueKey(type) : undefined
+    const deleteFirst = key && same(resolved[key], old!.inputs[key]) ? `its ${key} stays the same, so the old one is deleted first` : undefined
+    changes.push({ name, type: typeName, action, ...(changed?.length ? { changed } : {}), ...(deleteFirst ? { deleteFirst } : {}), properties: resolved })
   }
   if (problems.length) throw new TemplateError(problems)
   const gone = state.filter((r) => !(r.name in template.resources))

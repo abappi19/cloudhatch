@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia'
 import { bucketsRoutes } from './routes'
 import './services/project-hooks.service'
+import './resources/bucket.resource'
 
 /** S3 buckets, under /v1/projects/:project/buckets. The S3 endpoint itself is the object store's. */
 export const bucketsFeature = new Elysia({ name: 'feature-buckets' }).use(bucketsRoutes)

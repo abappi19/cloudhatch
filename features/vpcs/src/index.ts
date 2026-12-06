@@ -11,6 +11,10 @@ import { securityGroupJobs } from './services/security-groups/security-group-job
 import { subnetJobs } from './services/vpcs/subnet-jobs.service'
 import { vpcDeleteJob } from './services/vpcs/vpc-jobs.service'
 import { deleteProjectNetworks } from './services/project-cleanup.service'
+import './resources/vpc.resource'
+import './resources/subnet.resource'
+import './resources/security-group.resource'
+import './resources/elastic-ip.resource'
 
 registerProjectHooks({
   name: 'vpcs',

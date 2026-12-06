@@ -15,6 +15,8 @@ export const activity = sqliteTable(
     actor: text('actor').notNull(), // who asked: a user, an access key, or `system`
     jobId: text('job_id').references(() => jobs.id),
     message: text('message'),
+    ip: text('ip'), // where the request that made the change came from, when one did
+    userAgent: text('user_agent'),
     createdAt: createdAt(),
   },
   (t) => [index('activity_resource').on(t.resourceId, t.id)],

@@ -12,6 +12,8 @@ const entry = t.Object({
   actor: t.String({ description: 'Who asked: a user, an access key or `system`' }),
   jobId: t.Nullable(t.String()),
   message: t.Nullable(t.String()),
+  ip: t.Nullable(t.String({ description: 'Where the request that made the change came from' })),
+  userAgent: t.Nullable(t.String()),
   createdAt: t.Date(),
 })
 

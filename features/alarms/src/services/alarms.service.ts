@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
-import { recordActivity } from '@cloudhatch/feature-activity'
+import { recordActivity, type Who } from '@cloudhatch/feature-activity'
 import { enqueue } from '@cloudhatch/jobs'
 import { type Alarm, alarms } from '../db/alarms.schema'
 import { safeFetch } from './safe-fetch.service'
@@ -17,11 +17,11 @@ export const findAlarm = (projectId: string, id: string) =>
     .where(and(eq(alarms.projectId, projectId), eq(alarms.id, id)))
     .get()
 
-const log = (projectId: string, resourceId: string, action: string, actor: string, message?: string) =>
-  recordActivity({ projectId, resourceType: 'alarm', resourceId, action, actor, message })
+const log = (projectId: string, resourceId: string, action: string, who: Who, message?: string) =>
+  recordActivity({ projectId, resourceType: 'alarm', resourceId, action, ...who, message })
 
 /** Saves the alarm and starts its evaluation job. Returns 'taken' when the project has the name. */
-export async function createAlarm(projectId: string, alarm: NewAlarm, actor: string) {
+export async function createAlarm(projectId: string, alarm: NewAlarm, who: Who) {
   if (
     await db
       .select({ id: alarms.id })
@@ -34,18 +34,18 @@ export async function createAlarm(projectId: string, alarm: NewAlarm, actor: str
     .insert(alarms)
     .values({ ...alarm, projectId })
     .returning()
-  await enqueue({ kind: 'alarm.evaluate', resourceType: 'alarm', resourceId: saved!.id, projectId, actor })
-  await log(projectId, saved!.id, 'alarm.create', actor)
+  await enqueue({ kind: 'alarm.evaluate', resourceType: 'alarm', resourceId: saved!.id, projectId, actor: who.actor })
+  await log(projectId, saved!.id, 'alarm.create', who)
   return saved!
 }
 
 /** Deletes the alarm. Its evaluation job sees it gone on its next run and ends. */
-export async function deleteAlarm(projectId: string, id: string, actor: string) {
+export async function deleteAlarm(projectId: string, id: string, who: Who) {
   const [gone] = await db
     .delete(alarms)
     .where(and(eq(alarms.projectId, projectId), eq(alarms.id, id)))
     .returning()
-  if (gone) await log(projectId, id, 'alarm.delete', actor)
+  if (gone) await log(projectId, id, 'alarm.delete', who)
   return gone
 }
 
@@ -72,5 +72,5 @@ export async function changeState(alarm: Alarm, state: Alarm['state'], reason: s
       .catch((error: Error) => error.message)
     if (sent) message += `. The webhook failed: ${sent}`
   }
-  await log(alarm.projectId, alarm.id, `alarm.state.${state.toLowerCase()}`, 'system', message)
+  await log(alarm.projectId, alarm.id, `alarm.state.${state.toLowerCase()}`, { actor: 'system' }, message)
 }

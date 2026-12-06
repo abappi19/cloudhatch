@@ -63,7 +63,7 @@ const group = await createGroup(
     targetGroupId: 'tg-1',
     healthCheckGraceSeconds: 120,
   },
-  'admin',
+  { actor: 'admin' },
 )
 vi.useRealTimers()
 if (typeof group === 'string') throw new Error(group)
@@ -106,7 +106,7 @@ test('replaces an instance that stopped running', async () => {
 })
 
 test('a deleted group terminates its instances, then ends its job', async () => {
-  await deleteGroup(project!.id, group.id, 'admin')
+  await deleteGroup(project!.id, group.id, { actor: 'admin' })
   now += 1000
   expect(await runOne(handlers, 'test')).toBe(true)
   expect(await findGroup(project!.id, group.id)).toBeUndefined()

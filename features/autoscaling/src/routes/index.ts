@@ -1,6 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { projectScope } from '@cloudhatch/feature-projects'
+import { whoOf } from '@cloudhatch/feature-activity'
 import { metricNames } from '@cloudhatch/feature-metrics'
 import { createGroup, deleteGroup, findGroup, listGroups, shownGroup, updateGroup } from '../services/groups.service'
 
@@ -35,7 +36,7 @@ export const groupsRoute = new Elysia({ prefix: '/v1/projects/:project/autoscali
   .post(
     '/',
     async ({ params, body, principal, status }) => {
-      const group = await createGroup(params.project, body, principal!.id)
+      const group = await createGroup(params.project, body, whoOf(principal))
       if (group === 'sizes') return status(400, sizes)
       if (group === 'taken') return status(409, `An auto-scaling group named ${body.name} already exists`)
       return status(201, shownGroup(group))
@@ -58,7 +59,7 @@ export const groupsRoute = new Elysia({ prefix: '/v1/projects/:project/autoscali
   .patch(
     '/:group',
     async ({ params, body, principal, status }) => {
-      const group = await updateGroup(params.project, params.group, body, principal!.id)
+      const group = await updateGroup(params.project, params.group, body, whoOf(principal))
       if (group === 'sizes') return status(400, sizes)
       return group ? shownGroup(group) : status(404, 'Auto-scaling group not found')
     },
@@ -67,6 +68,6 @@ export const groupsRoute = new Elysia({ prefix: '/v1/projects/:project/autoscali
   .delete(
     '/:group',
     async ({ params, principal, status }) =>
-      (await deleteGroup(params.project, params.group, principal!.id)) ? status(202) : status(404, 'Auto-scaling group not found'),
+      (await deleteGroup(params.project, params.group, whoOf(principal))) ? status(202) : status(404, 'Auto-scaling group not found'),
     { detail: detail('Delete an auto-scaling group and terminate its instances') },
   )

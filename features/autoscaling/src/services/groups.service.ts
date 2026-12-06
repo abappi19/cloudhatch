@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { jobs } from '@cloudhatch/db/schema/jobs.schema'
-import { recordActivity } from '@cloudhatch/feature-activity'
+import { recordActivity, type Who } from '@cloudhatch/feature-activity'
 import { enqueue } from '@cloudhatch/jobs'
 import { type AutoscalingGroup, autoscalingGroups, autoscalingInstances } from '../db/autoscaling.schema'
 
@@ -36,11 +36,11 @@ export async function findGroup(projectId: string, id: string) {
 const sizesOk = ({ minSize, maxSize, desiredCapacity }: Pick<AutoscalingGroup, 'minSize' | 'maxSize' | 'desiredCapacity'>) =>
   minSize <= desiredCapacity && desiredCapacity <= maxSize
 
-const log = (projectId: string, resourceId: string, action: string, actor: string) =>
-  recordActivity({ projectId, resourceType: 'autoscaling-group', resourceId, action, actor })
+const log = (projectId: string, resourceId: string, action: string, who: Who) =>
+  recordActivity({ projectId, resourceType: 'autoscaling-group', resourceId, action, ...who })
 
 /** Saves the group and starts its scaling job. Returns 'taken' for a name in use, 'sizes' unless min ≤ desired ≤ max. */
-export async function createGroup(projectId: string, group: NewGroup, actor: string) {
+export async function createGroup(projectId: string, group: NewGroup, who: Who) {
   const values = { ...group, desiredCapacity: group.desiredCapacity ?? group.minSize, projectId }
   if (!sizesOk(values)) return 'sizes'
   if (
@@ -52,23 +52,23 @@ export async function createGroup(projectId: string, group: NewGroup, actor: str
   )
     return 'taken'
   const [saved] = await db.insert(autoscalingGroups).values(values).returning()
-  await enqueue({ kind: 'autoscaling.scale', resourceType: 'autoscaling-group', resourceId: saved!.id, projectId, actor })
-  await log(projectId, saved!.id, 'autoscaling-group.create', actor)
+  await enqueue({ kind: 'autoscaling.scale', resourceType: 'autoscaling-group', resourceId: saved!.id, projectId, actor: who.actor })
+  await log(projectId, saved!.id, 'autoscaling-group.create', who)
   return saved!
 }
 
 /** Changes sizes or the policy; the job acts on it at its next tick. Returns 'sizes' unless min ≤ desired ≤ max. */
-export async function updateGroup(projectId: string, id: string, change: GroupChange, actor: string) {
+export async function updateGroup(projectId: string, id: string, change: GroupChange, who: Who) {
   const group = await findGroup(projectId, id)
   if (!group || group.status === 'deleting') return undefined
   if (!sizesOk({ ...group, ...change })) return 'sizes'
   const [saved] = await db.update(autoscalingGroups).set(change).where(eq(autoscalingGroups.id, id)).returning()
-  await log(projectId, id, 'autoscaling-group.update', actor)
+  await log(projectId, id, 'autoscaling-group.update', who)
   return saved
 }
 
 /** Marks the group for deletion and wakes its job, which terminates the instances, then removes the group. */
-export async function deleteGroup(projectId: string, id: string, actor: string) {
+export async function deleteGroup(projectId: string, id: string, who: Who) {
   const [marked] = await db
     .update(autoscalingGroups)
     .set({ status: 'deleting' })
@@ -79,6 +79,6 @@ export async function deleteGroup(projectId: string, id: string, actor: string) 
     .update(jobs)
     .set({ runAt: new Date() })
     .where(and(eq(jobs.resourceId, id), eq(jobs.status, 'queued')))
-  await log(projectId, id, 'autoscaling-group.delete', actor)
+  await log(projectId, id, 'autoscaling-group.delete', who)
   return marked
 }

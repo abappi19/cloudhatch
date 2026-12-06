@@ -227,7 +227,7 @@ try {
       const removed = await purge(localUrls(env), files)
       console.log(
         removed.length
-          ? `Deleted ${removed.join(', ')}. Backups and Incus with its instances stay; \`incus list\` shows them.`
+          ? `Deleted ${removed.join(', ')}. Backups and Incus with its instances stay; \`incus list --all-projects\` shows them.`
           : 'There was no cloudhatch data to delete.',
       )
     }

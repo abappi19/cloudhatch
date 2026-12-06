@@ -1,0 +1,37 @@
+import { afterAll, beforeAll, expect, test } from 'vitest'
+import { rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { app } from '@cloudhatch/api'
+import { saveNodeConfig } from '../services/config.service'
+import { status } from '../services/status.service'
+
+let url = ''
+beforeAll(() => {
+  app.listen(0)
+  url = `http://localhost:${app.server!.port}`
+})
+// Not awaited: under Vitest the promise Bun's stop returns never settles, and the hook would time out.
+afterAll(() => {
+  app.server?.stop(true)
+})
+const noConfig = join(tmpdir(), `cloudhatch-status-none-${process.pid}.json`)
+
+test('a running control plane before setup', async () => {
+  const result = await status(url, noConfig)
+  expect(result.up).toBe(true)
+  expect(result.lines.slice(0, 2)).toEqual([`Control plane at ${url}: running`, 'Setup: waiting for the first-run setup in the console'])
+  expect(result.lines[2]).toMatch(/^Incus: /)
+})
+
+test('a control plane that is not running', async () => {
+  const result = await status('http://localhost:9', noConfig)
+  expect(result).toMatchObject({ up: false, lines: ['Control plane at http://localhost:9: not running', expect.stringMatching(/^Incus: /)] })
+})
+
+test('a joined node reports its control plane', async () => {
+  const config = join(tmpdir(), `cloudhatch-status-node-${process.pid}.json`)
+  saveNodeConfig(config, { url, nodeId: 'node-abc', secret: 's' })
+  expect((await status('http://localhost:9', config)).lines[0]).toBe(`Node node-abc of the control plane at ${url}: reachable`)
+  rmSync(config)
+})

@@ -5,6 +5,7 @@ import { NODE_CONFIG } from './consts/node.const'
 import { runAgent } from './services/agent.service'
 import { readNodeConfig, saveNodeConfig } from './services/config.service'
 import { joinCluster, prepareNode, printPreflight } from './services/join.service'
+import { status } from './services/status.service'
 import { nodeName } from './utils/node-name.util'
 
 const HELP = `Usage: cloudhatch <command>
@@ -12,6 +13,7 @@ const HELP = `Usage: cloudhatch <command>
 Commands:
   serve                 Run the control plane on CLOUDHATCH_PORT, and this machine's agent if setup gave it
                         the compute role; on a node that joined another control plane, run only its agent
+  status                Say whether cloudhatch runs here, the cluster's name, and whether Incus is set up
   preflight             Check whether this machine can be a node
   join <token> [--name <name>]
                         Install and set up Incus if needed, join the cluster, and run the agent (needs root)

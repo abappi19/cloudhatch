@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
+import { publicUrl } from '@cloudhatch/core/utils/public-url'
 import { projectScope } from '@cloudhatch/feature-projects'
 import { engines, type EngineName, type Size } from '@cloudhatch/managed'
 import { Service, detail } from '../../../consts/shapes.const'
@@ -24,7 +25,7 @@ export const restoreToTimeRoute = new Elysia()
         storageGb: source.storageGb,
         subnetId: source.subnetId,
       }
-      const result = await createService(params.project, input, principal!.id, new URL(request.url).origin, {
+      const result = await createService(params.project, input, principal!.id, publicUrl(request), {
         serviceId: source.id,
         time: body.time.toISOString(),
       })

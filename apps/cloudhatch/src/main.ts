@@ -26,6 +26,7 @@ Commands:
   agent                 Run the agent of a node that has joined (needs root)
   restore <file>        Put a backup in place of the control plane's database (stop the service first); the
                         database it replaces is kept beside it
+  support-bundle [file] Write a .tar.gz of this machine's state, with secrets taken out, to share when debugging
   uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete its database and node config
                         (stop the service first). Incus and its instances stay
 `
@@ -70,6 +71,8 @@ try {
     else {
       // Before core's env loads (serve.service): it makes the object store's admin key the env reads.
       await (await import('@cloudhatch/installer/object-store')).prepareObjectStore()
+      await (await import('@cloudhatch/installer/powerdns-install')).preparePowerDns()
+      await (await import('@cloudhatch/installer/haproxy-install')).prepareEdge()
       await (await import('./services/serve.service')).serveControlPlane()
     }
   } else if (command === 'init') {
@@ -111,6 +114,19 @@ try {
     console.log(
       `Restored ${token} to ${DB_PATH}.${saved ? ` The database it replaced is at ${saved}.` : ''} Start cloudhatch again: systemctl start cloudhatch`,
     )
+  } else if (command === 'support-bundle') {
+    const { env } = await import('@cloudhatch/core/consts/env')
+    const { clusterHealthReport, collectBundle, writeBundle } = await import('./services/support-bundle.service')
+    const { version } = await import('../package.json')
+    const urls = localUrls(env)
+    const onControlPlane = !existsSync(NODE_CONFIG) && existsSync(DB_PATH)
+    const files = await collectBundle({
+      version,
+      nodeConfig: NODE_CONFIG,
+      status: async () => (await status(urls, NODE_CONFIG)).lines.join('\n'),
+      clusterHealth: onControlPlane ? () => clusterHealthReport(urls, env.CLOUDHATCH_ADMIN_TOKEN || undefined) : undefined,
+    })
+    console.log(`Wrote ${await writeBundle(files, token)}, with keys, tokens and passwords taken out. Share it with whoever helps you debug.`)
   } else if (command === 'preflight') process.exitCode = printPreflight() ? 0 : 1
   else if (command === 'join') {
     needsRoot()

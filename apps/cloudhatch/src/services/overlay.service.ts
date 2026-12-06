@@ -7,6 +7,7 @@ import { isOverlayConfig, OVERLAY_PORT, type OverlayConfig } from '@cloudhatch/p
 export type Run = (cmd: string[], input?: string) => { ok: boolean; output: string }
 
 const exec: Run = (cmd, input) => {
+  if (!Bun.which(cmd[0]!)) return { ok: false, output: `${cmd[0]} is not installed on this node.` }
   const proc = Bun.spawnSync(cmd, { stdin: input === undefined ? 'ignore' : Buffer.from(input), stdout: 'pipe', stderr: 'pipe' })
   return { ok: proc.exitCode === 0, output: `${proc.stdout.toString()}${proc.stderr.toString()}`.trim() }
 }

@@ -56,3 +56,9 @@ test('refuses a config that could break out of a line, and one before the key ex
   expect(applyOverlay({ address: '100.96.0.2/16\nPostUp = rm -rf /', peers: [] }, paths).status).toBe(400)
   expect(applyOverlay({ address: '100.96.0.2/16', peers: [{ publicKey: 'x', allowedIps: [] }] }, paths).status).toBe(400)
 })
+
+test('a node without wg answers with an error that says so, instead of throwing', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cloudhatch-overlay-nowg-'))
+  const info = overlayInfo({ keyFile: join(dir, 'k'), run: (cmd) => ({ ok: false, output: `${cmd[0]} is not installed on this node.` }) })
+  expect(info).toMatchObject({ status: 500, body: { error: expect.stringContaining('wg is not installed on this node.') } })
+})

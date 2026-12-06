@@ -149,7 +149,9 @@ export function startFakeIncus(
           location: url.searchParams.get('target') ?? 'none', // the cluster member it was made on
           created_at: new Date().toISOString(),
         })
-        addresses.set(body.name, `10.0.0.${addresses.size + 2}`)
+        // An address in the network its eth0 names (`ipv4.address` is the gateway, such as 10.1.2.1/24), else 10.0.0.x.
+        const gateway = String(network.networks.get(body.devices?.eth0?.network)?.config?.['ipv4.address'] ?? '10.0.0.1/24')
+        addresses.set(body.name, `${gateway.split('.').slice(0, 3).join('.')}.${addresses.size + 2}`)
         return operation(path)
       }
     }

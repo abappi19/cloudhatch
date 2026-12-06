@@ -45,12 +45,11 @@ export function MembersScreen() {
                     aria-label={`Role of ${m.username}`}
                     className="max-w-36"
                     value={m.role}
-                    onChange={(e) =>
-                      set.mutate(
-                        { user: m.userId, role: e.target.value as Role },
-                        { onSuccess: () => toast(`${m.username} is now ${e.target.value}.`), onError: fail },
-                      )
-                    }
+                    // Read the choice now: the select is controlled, so React puts the old role back until the list reloads.
+                    onChange={(e) => {
+                      const role = e.target.value as Role
+                      set.mutate({ user: m.userId, role }, { onSuccess: () => toast(`${m.username} is now ${role}.`), onError: fail })
+                    }}
                   >
                     {ROLES.map(([id, name]) => (
                       <option key={id} value={id}>

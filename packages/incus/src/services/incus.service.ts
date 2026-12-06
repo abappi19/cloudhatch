@@ -1,6 +1,7 @@
 import type { NetworkAcl, NetworkForward, NetworkLoadBalancer, NetworksPost, Network } from '../types/network.type'
 import type { StorageVolume, StorageVolumePut, StorageVolumeSnapshot, StorageVolumesPost } from '../types/storage.type'
 import type {
+  ImagePull,
   Instance,
   InstanceExecPost,
   InstancePut,

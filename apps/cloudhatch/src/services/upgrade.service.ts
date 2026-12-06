@@ -6,7 +6,8 @@ import { type InstallStep, runSteps } from '@cloudhatch/installer/incus-install'
 import { changedDefaults, fetchRelease, type Migration, type Release } from '@cloudhatch/installer/release'
 import { version as current } from '../../package.json'
 import { NODE_CONFIG } from '../consts/paths.const'
-import { info, step } from '../utils/tui.util'
+import { banner } from '../utils/screens.util'
+import { endTasks, info, plan, step } from '../utils/tui.util'
 import { readNodeConfig } from './config.service'
 
 export type Method = 'deb' | 'rpm' | 'brew' | 'binary'
@@ -72,6 +73,7 @@ export function pendingMigrations(migrations: Migration[], dbPath = DB_PATH) {
  */
 export async function runUpgrade(argv: string[], { prompt = ask, out = info, fetch: get = fetchRelease, run = runSteps, method = installMethod() } = {}) {
   const { values } = parseArgs({ args: argv, allowPositionals: true, options: { to: { type: 'string' }, yes: { type: 'boolean', short: 'y' } } })
+  banner(current)
   const release = await get(values.to)
   if (release.version === current || (!values.to && !newer(release.version, current))) {
     out(`cloudhatch ${current} is up to date.`)
@@ -99,7 +101,9 @@ export async function runUpgrade(argv: string[], { prompt = ask, out = info, fet
   if (!values.yes && !(await prompt(`\nUpgrade to ${release.version}? [y/N] `))) return 1
   if (method !== 'brew' && process.getuid?.() !== 0) throw new Error('Upgrading needs root: run it with sudo.')
   const systemd = method === 'binary' && process.platform === 'linux' && Bun.spawnSync(['systemctl', 'is-active', '--quiet', 'cloudhatch']).exitCode === 0
+  plan([`Install cloudhatch ${release.version}`])
   await step(`Install cloudhatch ${release.version}`, () => run(upgradeSteps(method, release, { systemd })), 'Run the upgrade again once the cause is fixed.')
+  endTasks()
   out(method === 'binary' && !systemd ? `Installed ${release.version}. Restart cloudhatch to run it.` : `Upgraded to ${release.version}.`)
   return 0
 }

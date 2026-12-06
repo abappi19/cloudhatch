@@ -8,7 +8,8 @@
     ".": "./src/schemas/frames.schema.ts",
     "./version": "./src/consts/protocol.const.ts",
     "./connect": "./src/services/connect.service.ts",
-    "./haproxy": "./src/schemas/haproxy.schema.ts"
+    "./haproxy": "./src/schemas/haproxy.schema.ts",
+    "./overlay": "./src/schemas/overlay.schema.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -1,0 +1,28 @@
+{
+  "name": "seaweedfs",
+  "version": "4.56",
+  "licence": "Apache-2.0",
+  "source": {
+    "project": "https://github.com/seaweedfs/seaweedfs",
+    "release": "4.56",
+    "commit": "604d3910123912cf3e0e4208b0bd38f117373fa7",
+    "checksums": "SHA-256 of the release's *_large_disk.tar.gz assets, computed here; each file's MD5 matches the release's own .md5 file"
+  },
+  "arches": ["amd64", "arm64"],
+  "files": {
+    "linux-amd64": {
+      "url": "https://github.com/seaweedfs/seaweedfs/releases/download/4.56/linux_amd64_large_disk.tar.gz",
+      "sha256": "d8b59e81a2834ae02564a0dbb4d984043edabe9f7a7087f63f5c389057f08432"
+    },
+    "linux-arm64": {
+      "url": "https://github.com/seaweedfs/seaweedfs/releases/download/4.56/linux_arm64_large_disk.tar.gz",
+      "sha256": "8286f12ad67664431c0f5d009da45232fb8d660a1ed3a46c2c360cc827f7c9cd"
+    }
+  },
+  "binary": "weed",
+  "run": "run.sh",
+  "env": {
+    "CLOUDHATCH_S3_URL": "http://127.0.0.1:8333",
+    "CLOUDHATCH_S3_FILER_URL": "http://127.0.0.1:8888"
+  }
+}

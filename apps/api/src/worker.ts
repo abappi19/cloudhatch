@@ -1,10 +1,11 @@
 import { Elysia } from 'elysia'
 import { alarmHandlers } from '@cloudhatch/feature-alarms'
+import { autoscalingHandlers } from '@cloudhatch/feature-autoscaling'
 import { bucketJobs } from '@cloudhatch/feature-buckets'
 import { exposureJobs } from '@cloudhatch/feature-exposure'
 import { imageJobs } from '@cloudhatch/feature-images'
-import { instanceJobs } from '@cloudhatch/feature-instances'
-import { haproxyOnEdgeNodes, loadBalancerJobs } from '@cloudhatch/feature-load-balancers'
+import { instanceJobs, instancesApi, resolveAddress } from '@cloudhatch/feature-instances'
+import { haproxyOnEdgeNodes, loadBalancerJobs, targetGroupsApi } from '@cloudhatch/feature-load-balancers'
 import { managedJobs } from '@cloudhatch/feature-managed-services'
 import { incusFor } from '@cloudhatch/feature-nodes'
 import { projectJobs } from '@cloudhatch/feature-projects'
@@ -16,7 +17,7 @@ import { combineHandlers, runWorker } from '@cloudhatch/jobs'
 /**
  * Every feature's job handlers, for the one worker. A feature whose jobs are ready adds its set here. Each
  * reaches Incus through `incusFor` (plan, Decisions): volumes and snapshots by project and node, networks and
- * L4 load balancers cluster-wide. Not yet here: auto-scaling (waits for the target groups' address lookup).
+ * L4 load balancers cluster-wide.
  */
 export const handlers = combineHandlers(
   exposureJobs,
@@ -25,6 +26,7 @@ export const handlers = combineHandlers(
   managedJobs,
   projectJobs,
   alarmHandlers(),
+  autoscalingHandlers({ instances: instancesApi, targetGroups: targetGroupsApi(resolveAddress) }),
   volumeJobs(incusFor),
   snapshotJobs(incusFor),
   bucketJobs,

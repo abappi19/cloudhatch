@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { existsSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DB_PATH } from '@cloudhatch/db/path'
 import { NODE_CONFIG } from './consts/paths.const'
@@ -109,14 +110,16 @@ try {
     process.exitCode = up ? 0 : 3 // 3: not running, as systemctl and init scripts say it
   } else if (command === 'uninstall') {
     const { env } = await import('@cloudhatch/core/consts/env')
-    const files = dataFiles(DB_PATH, NODE_CONFIG)
+    const files = dataFiles(DB_PATH, dirname(NODE_CONFIG))
     if (!values.purge) {
       console.log('Remove cloudhatch with your package manager: apt remove cloudhatch, dnf remove cloudhatch or brew uninstall cloudhatch.')
       console.log(`Then \`cloudhatch uninstall --purge\` deletes its data too: ${files.join(', ')}. Incus and its instances stay.`)
     } else {
       const removed = await purge(localUrls(env), files)
       console.log(
-        removed.length ? `Deleted ${removed.join(', ')}. Incus and its instances stay; \`incus list\` shows them.` : 'There was no cloudhatch data to delete.',
+        removed.length
+          ? `Deleted ${removed.join(', ')}. Backups and Incus with its instances stay; \`incus list\` shows them.`
+          : 'There was no cloudhatch data to delete.',
       )
     }
   } else if (command === 'restore' && token) {

@@ -2,6 +2,8 @@ import { Elysia } from 'elysia'
 import { registerProjectHooks } from '@cloudhatch/feature-projects'
 import { routes } from './routes'
 import { deleteProjectZones } from './services/project-cleanup.service'
+import './resources/record.resource'
+import './resources/zone.resource'
 
 registerProjectHooks({ name: 'dns-zones', onProjectDelete: deleteProjectZones })
 

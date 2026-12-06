@@ -1,0 +1,26 @@
+{
+  "name": "wireguard-tools",
+  "version": "1.0",
+  "licence": "GPL-2.0-only",
+  "licenceNote": "Run unmodified (wg, wg-quick) from the distro package; none of its code is copied. WireGuard itself is in the Linux kernel since 5.6.",
+  "source": {
+    "project": "https://www.wireguard.com/",
+    "packages": "The distro's own wireguard-tools package, signed by the distro's archive keys, so there is no download or checksum of ours"
+  },
+  "minimum": "1.0.20200319",
+  "arches": ["amd64", "arm64"],
+  "roles": ["every node"],
+  "apt": {
+    "distros": ["debian-12", "debian-13", "ubuntu-22.04", "ubuntu-24.04"],
+    "packages": ["wireguard-tools"]
+  },
+  "dnf": {
+    "distros": ["fedora"],
+    "packages": ["wireguard-tools"]
+  },
+  "config": {
+    "key": "/etc/cloudhatch/wireguard.key",
+    "interface": "/etc/wireguard/wg0.conf",
+    "port": "51820/udp, which a node with a public address must let in"
+  }
+}

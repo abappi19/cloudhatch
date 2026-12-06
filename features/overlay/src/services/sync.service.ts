@@ -50,3 +50,9 @@ export async function syncOverlay(call: Call = callAgent) {
 
 /** A node's overlay address, for Incus's and OVN's addresses between nodes once the overlay is up. */
 export const overlayAddress = async (nodeId: string) => (await db.select().from(overlayPeers).where(eq(overlayPeers.nodeId, nodeId)))[0]?.address
+
+/** A node's own first IPv4 address, as its agent reports it, or undefined when the agent doesn't answer. */
+export async function ownAddress(nodeId: string, call: Call = callAgent) {
+  const answer = await call(nodeId, 'GET', OVERLAY_PATH).catch(() => undefined)
+  return answer?.status === 200 ? (answer.body as OverlayInfo).addresses[0] : undefined
+}

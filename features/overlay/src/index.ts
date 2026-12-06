@@ -13,4 +13,4 @@ export const overlayFeature = new Elysia({ name: 'feature-overlay' })
   })
   .onStop(() => clearInterval(syncing))
 
-export { overlayAddress, syncOverlay } from './services/sync.service'
+export { overlayAddress, ownAddress, syncOverlay } from './services/sync.service'

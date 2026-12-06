@@ -10,6 +10,7 @@ import { joinCluster, prepareNode, printPreflight } from './services/join.servic
 import { status } from './services/status.service'
 import { dataFiles, purge } from './services/uninstall.service'
 import { nodeName } from './utils/node-name.util'
+import { header, setPlain, step, summary } from './utils/tui.util'
 
 const HELP = `Usage: cloudhatch <command>
 
@@ -17,6 +18,7 @@ Commands:
   serve                 Run the control plane (CLOUDHATCH_PORT, or CLOUDHATCH_HTTPS_PORT with a certificate),
                         and this machine's agent if setup gave it
                         the compute role; on a node that joined another control plane, run only its agent
+  --plain               (any command) no colour or spinner; also under NO_COLOR or CI, or when not on a terminal
   init --non-interactive --admin-username <name> --cluster-name <name> [--roles control,compute]
                         Do the console's first-run setup from the command line, with the admin's password
                         in CLOUDHATCH_ADMIN_PASSWORD (as root when the roles include compute)
@@ -114,6 +116,7 @@ const { positionals, values } = (() => {
         'cluster-name': { type: 'string' },
         roles: { type: 'string' },
         purge: { type: 'boolean' },
+        plain: { type: 'boolean' },
       },
     })
   } catch (error) {
@@ -122,6 +125,7 @@ const { positionals, values } = (() => {
   }
 })()
 const [command, token] = positionals
+if (values.plain) setPlain()
 /** Where a control plane on this machine answers: plain HTTP before it has a certificate, HTTPS after. */
 const localUrls = (env: { CLOUDHATCH_PORT: number; CLOUDHATCH_HTTPS_PORT: number }) => [
   `http://localhost:${env.CLOUDHATCH_PORT}`,
@@ -155,13 +159,19 @@ try {
     } else {
       const { initCluster, initInput } = await import('./services/init.service')
       const input = initInput(values)
+      header(`cloudhatch init: ${input.clusterName}, roles ${input.roles.join(' and ')}`)
       // Incus is installed now; the control plane sets it up as a cluster member once the node is on the overlay.
       if (input.roles.includes('compute')) {
         needsRoot()
         await prepareNode()
       }
-      const { admin } = await initCluster(input)
-      console.log(`Set up ${input.clusterName} with the admin ${admin.username}. Start the service: ${await serviceStart()}`)
+      const { admin } = await step('Set up the cluster', () => initCluster(input))
+      summary([
+        ['Cluster', input.clusterName],
+        ['Admin', admin.username],
+        ['Next', await serviceStart()],
+        ['Logs', 'journalctl -u cloudhatch'],
+      ])
     }
   } else if (command === 'status') {
     const { env } = await import('@cloudhatch/core/consts/env')

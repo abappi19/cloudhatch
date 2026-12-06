@@ -6,7 +6,9 @@
       "name": "cloudhatch",
       "devDependencies": {
         "husky": "9.1.7",
+        "linter": "workspace:*",
         "oxfmt": "0.76.0",
+        "oxlint": "1.90.0",
         "turbo": "2.11.10",
       },
     },
@@ -39,6 +41,7 @@
         "@cloudhatch/feature-schedules": "workspace:*",
         "@cloudhatch/feature-secrets": "workspace:*",
         "@cloudhatch/feature-setup": "workspace:*",
+        "@cloudhatch/feature-sites": "workspace:*",
         "@cloudhatch/feature-snapshots": "workspace:*",
         "@cloudhatch/feature-volumes": "workspace:*",
         "@cloudhatch/feature-vpcs": "workspace:*",
@@ -69,6 +72,7 @@
         "@cloudhatch/feature-exposure": "workspace:*",
         "@cloudhatch/feature-iam": "workspace:*",
         "@cloudhatch/feature-nodes": "workspace:*",
+        "@cloudhatch/feature-pki": "workspace:*",
         "@cloudhatch/feature-setup": "workspace:*",
         "@cloudhatch/incus": "workspace:*",
         "@cloudhatch/installer": "workspace:*",
@@ -319,6 +323,34 @@
         "elysia": "1.4.32",
       },
     },
+    "features/email": {
+      "name": "@cloudhatch/feature-email",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/activity-log": "workspace:*",
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-dns-zones": "workspace:*",
+        "@cloudhatch/feature-iam": "workspace:*",
+        "@cloudhatch/feature-projects": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "drizzle-orm": "0.45.4",
+        "nodemailer": "10.6.1",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "@types/nodemailer": "8.0.2",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
     "features/exposure": {
       "name": "@cloudhatch/feature-exposure",
       "version": "0.1.0",
@@ -523,6 +555,8 @@
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-buckets": "workspace:*",
+        "@cloudhatch/feature-dns-zones": "workspace:*",
+        "@cloudhatch/feature-exposure": "workspace:*",
         "@cloudhatch/feature-iam": "workspace:*",
         "@cloudhatch/feature-instances": "workspace:*",
         "@cloudhatch/feature-nodes": "workspace:*",
@@ -532,6 +566,7 @@
         "@cloudhatch/incus": "workspace:*",
         "@cloudhatch/jobs": "workspace:*",
         "@cloudhatch/managed": "workspace:*",
+        "@cloudhatch/protocol": "workspace:*",
         "@cloudhatch/scheduler": "workspace:*",
         "@nats-io/jetstream": "3.5.0",
         "@nats-io/transport-node": "3.5.0",
@@ -578,6 +613,7 @@
       "dependencies": {
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-pki": "workspace:*",
         "@cloudhatch/incus": "workspace:*",
         "@cloudhatch/protocol": "workspace:*",
         "drizzle-orm": "0.45.4",
@@ -811,6 +847,32 @@
         "elysia": "1.4.32",
       },
     },
+    "features/stacks": {
+      "name": "@cloudhatch/feature-stacks",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-activity": "workspace:*",
+        "@cloudhatch/feature-projects": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "@cloudhatch/resources": "workspace:*",
+        "drizzle-orm": "0.45.4",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
     "features/volumes": {
       "name": "@cloudhatch/feature-volumes",
       "version": "0.1.0",
@@ -918,6 +980,17 @@
         "typescript": "7.0.2",
       },
     },
+    "packages/dedup": {
+      "name": "@cloudhatch/dedup",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+    },
     "packages/fake-incus": {
       "name": "@cloudhatch/fake-incus",
       "version": "0.1.0",
@@ -996,6 +1069,21 @@
       "version": "0.1.0",
       "dependencies": {
         "elysia": "1.4.32",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+    },
+    "packages/resources": {
+      "name": "@cloudhatch/resources",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "zod": "4.6.7",
       },
       "devDependencies": {
         "@types/bun": "1.4.4",
@@ -1125,6 +1213,8 @@
 
     "@cloudhatch/db": ["@cloudhatch/db@workspace:packages/db"],
 
+    "@cloudhatch/dedup": ["@cloudhatch/dedup@workspace:packages/dedup"],
+
     "@cloudhatch/docs": ["@cloudhatch/docs@workspace:apps/docs"],
 
     "@cloudhatch/e2e": ["@cloudhatch/e2e@workspace:apps/e2e"],
@@ -1142,6 +1232,8 @@
     "@cloudhatch/feature-dns-zones": ["@cloudhatch/feature-dns-zones@workspace:features/dns-zones"],
 
     "@cloudhatch/feature-ec2-api": ["@cloudhatch/feature-ec2-api@workspace:features/ec2-api"],
+
+    "@cloudhatch/feature-email": ["@cloudhatch/feature-email@workspace:features/email"],
 
     "@cloudhatch/feature-exposure": ["@cloudhatch/feature-exposure@workspace:features/exposure"],
 
@@ -1183,6 +1275,8 @@
 
     "@cloudhatch/feature-snapshots": ["@cloudhatch/feature-snapshots@workspace:features/snapshots"],
 
+    "@cloudhatch/feature-stacks": ["@cloudhatch/feature-stacks@workspace:features/stacks"],
+
     "@cloudhatch/feature-volumes": ["@cloudhatch/feature-volumes@workspace:features/volumes"],
 
     "@cloudhatch/feature-vpcs": ["@cloudhatch/feature-vpcs@workspace:features/vpcs"],
@@ -1196,6 +1290,8 @@
     "@cloudhatch/managed": ["@cloudhatch/managed@workspace:packages/managed"],
 
     "@cloudhatch/protocol": ["@cloudhatch/protocol@workspace:packages/protocol"],
+
+    "@cloudhatch/resources": ["@cloudhatch/resources@workspace:packages/resources"],
 
     "@cloudhatch/scheduler": ["@cloudhatch/scheduler@workspace:packages/scheduler"],
 
@@ -1648,6 +1744,8 @@
     "@types/ms": ["@types/ms@2.1.0", "", {}, "sha512-GsCCIZDE/p3i96vtEqx+7dBUGXrc7zeSK3wwPHIaRThS+9OhWIXRqzs4d6k1SVU8g91DrNRWxWUGhp5KXQb2VA=="],
 
     "@types/node": ["@types/node@26.6.11", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ=="],
+
+    "@types/nodemailer": ["@types/nodemailer@8.0.2", "", { "dependencies": { "@types/node": "*" } }, "sha512-c7M5ox8p0nEOfbJ2E9Qcmt8/QCu/VzsiAhzBiZbvky2PhKZDHpKB3sQHBM5MEZNkCfBOaS6S9//AGPRTNB7IaA=="],
 
     "@types/react": ["@types/react@19.3.0", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg=="],
 
@@ -2154,6 +2252,8 @@
     "node-forge": ["node-forge@1.4.4", "", {}, "sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg=="],
 
     "node-releases": ["node-releases@2.0.67", "", {}, "sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg=="],
+
+    "nodemailer": ["nodemailer@10.6.1", "", {}, "sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g=="],
 
     "npm-to-yarn": ["npm-to-yarn@3.2.0", "", {}, "sha512-K1HmQeZT2HrjpsR6KgqbN2FAXL2NrJJmNUSD9ck7HGTVu1JKXox8n9SB+tjbU8m8JGLF4OscrroPepew/L7/Xw=="],
 

@@ -1,4 +1,4 @@
-import { useLocation } from 'wouter'
+import { Link, useLocation } from 'wouter'
 import { useMe, useSignOut } from '../../hooks/use-session'
 import { type Theme, useTheme } from '../../hooks/use-theme'
 import { cn } from '../../utils/cn.util'
@@ -35,6 +35,9 @@ export function UserMenu() {
             Signed in as <strong>{me?.username}</strong>
             {me?.admin && <span className="block text-xs text-muted">Cluster admin</span>}
           </p>
+          <Link href="/account" onClick={close} className={menuItemClass}>
+            Your account and two-factor sign-in
+          </Link>
           <fieldset className="border-y border-line px-2.5 py-2">
             <legend className="sr-only">Theme</legend>
             <div className="flex rounded border border-line p-0.5">

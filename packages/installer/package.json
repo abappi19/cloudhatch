@@ -5,6 +5,7 @@
   "description": "Prepares a machine to be a cloudhatch node: the preflight checks, and installing and initializing Incus from its vendor manifest",
   "type": "module",
   "exports": {
+    "./consts/*": "./src/consts/*.const.ts",
     "./*": "./src/services/*.service.ts"
   },
   "scripts": {

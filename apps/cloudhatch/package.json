@@ -1,0 +1,30 @@
+{
+  "name": "@cloudhatch/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The cloudhatch binary: the control plane, the node agent, the installer and the CLI in one",
+  "type": "module",
+  "scripts": {
+    "build": "bun build --compile src/main.ts --outfile dist/cloudhatch",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "bunx --bun vitest run"
+  },
+  "dependencies": {
+    "@cloudhatch/api": "workspace:*",
+    "@cloudhatch/incus": "workspace:*",
+    "@cloudhatch/installer": "workspace:*",
+    "@cloudhatch/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudhatch/core": "workspace:*",
+    "@cloudhatch/fake-incus": "workspace:*",
+    "@cloudhatch/feature-nodes": "workspace:*",
+    "@cloudhatch/testing": "workspace:*",
+    "@types/bun": "1.4.4",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  }
+}

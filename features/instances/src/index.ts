@@ -5,6 +5,7 @@ import { maintenanceRoute } from './routes/cluster/nodes/[node]/maintenance.rout
 import { instancesRoute } from './routes'
 import { instancesOnNode } from './services/instances/instances.service'
 import { instanceInNetwork } from './services/instances/network.service'
+import './resources/instance.resource'
 
 /** Instances under each project, and node maintenance, which moves them. */
 export const instancesFeature = new Elysia({ name: 'feature-instances' }).use(instancesRoute).use(maintenanceRoute)

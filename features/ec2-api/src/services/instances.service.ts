@@ -67,7 +67,12 @@ const runInstances: Action = async ({ projectId, actor }, params) => {
   for (let i = 0; i < max; i++) {
     // One token per instance, so a retried request gets back the same instances.
     const result = await launchInstance(projectId, { ...launch, clientToken: params.ClientToken ? `${params.ClientToken}#${i}` : undefined }, actor)
-    if ('error' in result) throw launchError(String(result.error))
+    if ('error' in result) {
+      // As EC2 does: past MinCount, launch as many as fit; short of it, launch none.
+      if (launched.length >= min) break
+      for (const instance of launched) await requestAction(projectId, instance.id, 'terminate', actor)
+      throw launchError(String(result.error))
+    }
     launched.push(result.instance)
   }
   const keys = await keyNames(projectId)

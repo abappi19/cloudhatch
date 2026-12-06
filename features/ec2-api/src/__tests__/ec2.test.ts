@@ -13,6 +13,9 @@ import {
   type _InstanceType,
 } from '@aws-sdk/client-ec2'
 import { afterEach, expect, test, vi } from 'vitest'
+import { sql } from 'drizzle-orm'
+import { db } from '@cloudhatch/db'
+import { checkQuota } from '@cloudhatch/feature-projects'
 import { ec2Server, errorOf } from './fixtures'
 
 // The stock AWS SDK EC2 client against the API on a real port, every node's Incus a fake.
@@ -21,7 +24,8 @@ vi.mock('@cloudhatch/feature-nodes', async () => {
   const { incus } = await import('@cloudhatch/incus')
   return { incusFor: (project?: string) => incus({ socket, project }), removalChecks: [] }
 })
-const { fake, client, runJobs } = await ec2Server(socket)
+const server = await ec2Server(socket)
+const { fake, client, runJobs } = server
 const ec2 = await client('editor')
 afterEach(() => vi.useRealTimers())
 // Our instance types aren't in the SDK's list of EC2's, which it types but doesn't check.
@@ -93,6 +97,25 @@ test('runs instances once per client token, then stops, starts, reboots and term
   const gone = await ec2.send(new DescribeInstancesCommand({ InstanceIds: ids }))
   expect(gone.Reservations!.map((r) => r.Instances![0]!.State!.Name)).toEqual(['terminated', 'terminated'])
   expect(await errorOf(ec2.send(new StartInstancesCommand({ InstanceIds: ids })))).toBe('IncorrectInstanceState')
+})
+
+test('past MinCount it launches as many as the quota allows, and short of it none', async () => {
+  const { project } = server
+  await checkQuota(project.id, 'instances', 0) // makes the quota's row
+  const limit = (n: number | null) =>
+    db.run(sql`UPDATE project_quotas SET "limit" = ${n === null ? null : sql`used + ${n}`} WHERE project_id = ${project.id} AND resource = 'instances'`)
+  const live = async () =>
+    (await ec2.send(new DescribeInstancesCommand({}))).Reservations!.flatMap((r) => r.Instances!).filter((i) => i.State!.Name !== 'terminated').length
+  const run = (MinCount: number, MaxCount: number) =>
+    ec2.send(new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: size('t-small'), MinCount, MaxCount }))
+  await limit(2)
+  const before = await live()
+  expect((await run(1, 3)).Instances).toHaveLength(2)
+  await limit(1)
+  expect(await errorOf(run(2, 2))).toBe('InstanceLimitExceeded')
+  await runJobs()
+  expect(await live()).toBe(before + 2) // the one launched before the second didn't fit is terminated
+  await limit(null)
 })
 
 test('answers in EC2 error codes', async () => {

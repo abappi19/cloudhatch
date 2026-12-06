@@ -102,8 +102,14 @@ test('hello makes the node ready, calls go through the agent, and closing makes 
   // Cluster-wide calls go through any connected node; a node's own calls carry its name as the target.
   const network = incusFor('prj-x').networks.list()
   const member = incusFor('prj-x', nodeId).instances.list()
+  // The first calls in a project ask whether its Incus project exists (here it does), then go on.
   await until(() => a.frames.length > 3)
-  const [cluster, own] = a.frames.slice(2) as { id: string; path: string }[]
+  for (const ask of a.frames.slice(2) as { id: string; path: string }[]) {
+    expect(ask.path).toBe('/1.0/projects/prj-x')
+    a.send({ type: 'result', id: ask.id, status: 200, body: { type: 'sync', status: 'Success', status_code: 200, metadata: { name: 'prj-x' } } })
+  }
+  await until(() => a.frames.length > 5)
+  const [cluster, own] = a.frames.slice(4) as { id: string; path: string }[]
   expect(cluster!.path).toBe('/1.0/networks?recursion=1&project=prj-x')
   expect(own!.path).toBe(`/1.0/instances?recursion=1&project=prj-x&target=${nodeId}`)
   for (const frame of [cluster!, own!])
@@ -112,8 +118,8 @@ test('hello makes the node ready, calls go through the agent, and closing makes 
 
   // A node joining now gets a token for the Incus cluster, asked for through this agent.
   const asked = incusJoinFor('node-next')
-  await until(() => a.frames.length > 4)
-  const tokenCall = a.frames[4] as { id: string; method: string; path: string; body: unknown }
+  await until(() => a.frames.length > 6)
+  const tokenCall = a.frames[6] as { id: string; method: string; path: string; body: unknown }
   expect(tokenCall).toMatchObject({ method: 'POST', path: '/1.0/cluster/members?project=default', body: { server_name: 'node-next' } })
   const joinDetails = { serverName: 'node-next', secret: 's', fingerprint: 'f', addresses: ['10.0.0.2:8443'], expiresAt: 'later' }
   a.send({
@@ -127,8 +133,8 @@ test('hello makes the node ready, calls go through the agent, and closing makes 
 
   // Setting a node's Incus up: the first member starts the cluster, on the overlay address it is given.
   const setUp = joinIncusCluster(nodeId, '100.96.0.1')
-  await until(() => a.frames.length > 5)
-  const init = a.frames[5] as { id: string; method: string; path: string; body: unknown }
+  await until(() => a.frames.length > 7)
+  const init = a.frames[7] as { id: string; method: string; path: string; body: unknown }
   expect(init).toMatchObject({ method: 'POST', path: '/cloudhatch/incus-init', body: { name: nodeId, address: '100.96.0.1', bootstrap: true } })
   a.send({ type: 'result', id: init.id, status: 200, body: { type: 'sync', status: 'Success', status_code: 200, metadata: null } })
   await setUp
@@ -136,14 +142,41 @@ test('hello makes the node ready, calls go through the agent, and closing makes 
   // A new certificate for a new key, before the old one runs out.
   const { csr } = await newNodeKey(nodeId)
   a.send({ type: 'renew', csr })
-  await until(() => a.frames.length > 6)
-  expect(a.frames[6]).toMatchObject({ type: 'certificate', certificate: expect.stringContaining('BEGIN CERTIFICATE'), ca: joined.ca })
+  await until(() => a.frames.length > 8)
+  expect(a.frames[8]).toMatchObject({ type: 'certificate', certificate: expect.stringContaining('BEGIN CERTIFICATE'), ca: joined.ca })
 
   a.ws.close()
   await a.closed
   await until(async () => (await status(nodeId)) === 'offline')
   expect(await status(nodeId)).toBe('offline')
   await expect(callAgent(nodeId, 'GET', '/1.0')).rejects.toThrow('is not connected')
+})
+
+test("a project's first Incus call makes its Incus project when it is missing, sharing the default project's profiles and images", async () => {
+  const joined = await joinAs('agent-project')
+  const a = agent(joined)
+  await a.opened
+  a.send(hello)
+  await until(() => a.frames.length > 0)
+  const listed = incusFor('prj-new', joined.nodeId).instances.list()
+  const answer = async (index: number, status: number, body: unknown) => {
+    await until(() => a.frames.length > index)
+    const frame = a.frames[index] as { id: string; method: string; path: string; body?: unknown }
+    a.send({ type: 'result', id: frame.id, status, body })
+    return frame
+  }
+  expect(await answer(1, 404, { type: 'error', error: 'Project not found', error_code: 404 })).toMatchObject({ method: 'GET', path: '/1.0/projects/prj-new' })
+  expect(await answer(2, 200, { type: 'sync', status: 'Success', status_code: 200, metadata: null })).toMatchObject({
+    method: 'POST',
+    path: '/1.0/projects',
+    body: { name: 'prj-new', config: { 'features.profiles': 'false', 'features.images': 'false' } },
+  })
+  expect(await answer(3, 200, { type: 'sync', status: 'Success', status_code: 200, metadata: [] })).toMatchObject({
+    path: expect.stringContaining('/1.0/instances?'),
+  })
+  expect(await listed).toEqual([])
+  a.ws.close()
+  await a.closed
 })
 
 test('a removed node is disconnected, refused, and gets no new certificate', async () => {

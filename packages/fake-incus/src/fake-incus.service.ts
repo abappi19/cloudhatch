@@ -77,6 +77,8 @@ export function startFakeIncus(
     return Response.json({ type: 'async', status: 'Operation created', status_code: 100, operation: `/1.0/operations/${op.id}`, metadata: op }, { status: 202 })
   }
 
+  const projects = new Map<string, unknown>([['default', { name: 'default' }]])
+
   async function handle(req: Request) {
     const url = new URL(req.url)
     const project = url.searchParams.get('project') ?? 'default'
@@ -92,6 +94,11 @@ export function startFakeIncus(
         environment: { server_version: '6.0-fake', architectures: ['x86_64'], driver: drivers },
       })
     if (area === 'operations' && id && operations.has(id)) return sync(operations.get(id))
+    // Projects: made and read back; the fake doesn't refuse a call naming one that doesn't exist.
+    if (area === 'projects') {
+      if (req.method === 'POST') return projects.has(body.name) ? error(409, 'Project already exists') : (projects.set(body.name, body), sync(null))
+      return id && projects.has(id) ? sync(projects.get(id)) : error(404, 'Project not found')
+    }
     if (area === 'cluster' && id === 'members' && !sub && req.method === 'POST') {
       const expiresAt = new Date(Date.now() + 3 * 3600_000).toISOString()
       return operation(`/1.0/cluster/members/${body.server_name}`, '', {
@@ -255,6 +262,8 @@ export function startFakeIncus(
   })
   return {
     instances,
+    /** The projects made through /1.0/projects, with their config. */
+    projects,
     /** Images made from instances, by fingerprint. */
     images: published,
     /** Networks, ACLs, and forwards and load balancers by `<network>/forwards` or `<network>/load-balancers`. */

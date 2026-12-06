@@ -153,12 +153,33 @@ export const memberConnected = (except?: string) => [...connected].find(([id, c]
  * cluster-wide objects.
  */
 export function incusFor(project = 'default', nodeId?: string) {
-  const transport: IncusTransport = (method, path, body, options) => {
+  const transport: IncusTransport = async (method, path, body, options) => {
     const through = nodeId && connected.get(nodeId)?.incusReady ? nodeId : memberConnected()
-    if (!through) return Promise.reject(new Error('No node with Incus set up is connected, so Incus can’t be reached.'))
+    if (!through) throw new Error('No node with Incus set up is connected, so Incus can’t be reached.')
+    await ensureProject(through, project)
     return callAgent(through, method, path, body, options)
   }
   return incus({ transport, project, target: nodeId })
+}
+
+// The Incus projects known to exist, made by this process or found.
+const projects = new Set(['default'])
+
+/**
+ * Makes Incus project `project` the first time it is used: each cloudhatch project's instances and volumes
+ * live in one of the same name, which shares the default project's profiles (the root disk and the network)
+ * and images.
+ */
+async function ensureProject(through: string, project: string) {
+  if (projects.has(project)) return
+  const path = `/1.0/projects/${encodeURIComponent(project)}`
+  if ((await callAgent(through, 'GET', path)).status === 404) {
+    const made = await callAgent(through, 'POST', '/1.0/projects', { name: project, config: { 'features.profiles': 'false', 'features.images': 'false' } })
+    // 409: another call made it in the meantime.
+    if (made.status >= 300 && made.status !== 409)
+      throw new Error(`Making Incus project ${project} failed: ${(made.body as { error?: string })?.error ?? made.status}`)
+  }
+  projects.add(project)
 }
 
 /** The same as `incusFor(project, nodeId)`. */

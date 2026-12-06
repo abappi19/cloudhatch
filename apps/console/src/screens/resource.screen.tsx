@@ -7,6 +7,7 @@ import { RestoreButton } from '../components/restore-button.component'
 import { DnsRecords } from '../components/dns-records.component'
 import { RegistryUsage } from '../components/registry-usage.component'
 import { ScheduleRuns } from '../components/schedule-runs.component'
+import { StackDrift, StackOutputs, StackResources, StackTemplate } from '../components/stack-tabs.component'
 import { SiteCache, SiteHostname } from '../components/site-panels.component'
 import { SecretVersions } from '../components/secret-versions.component'
 import { Button } from '../components/ui/button.ui'
@@ -64,6 +65,12 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
             </Panel>
           ),
           ...(kind === 'dns-zones' && { Records: () => <DnsRecords zone={data.id} domain={data.name} /> }),
+          ...(kind === 'stacks' && {
+            Resources: () => <StackResources name={data.name} />,
+            Outputs: () => <StackOutputs name={data.name} />,
+            Template: () => <StackTemplate name={data.name} />,
+            Drift: () => <StackDrift name={data.name} />,
+          }),
           ...(kind === 'sites' && { Hostname: () => <SiteHostname site={data} />, Settings: () => <SiteCache site={data} /> }),
           ...(kind === 'registries' && { 'Push and pull': () => <RegistryUsage registry={data} /> }),
           ...(kind === 'schedules' && { Runs: () => <ScheduleRuns schedule={data} /> }),

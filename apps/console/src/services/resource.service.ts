@@ -34,6 +34,8 @@ const REMOVE: Record<string, (project: string, row: Resource) => Promise<unknown
   'analytics-sites': (p, r) => ok(inProject(p).analytics.sites({ site: r.id }).delete()),
   alarms: (p, r) => ok(inProject(p).alarms({ alarm: r.id }).delete()),
   sites: (p, r) => ok(inProject(p).sites({ site: r.id }).delete()),
+  // Stacks go by name.
+  stacks: (p, r) => ok(inProject(p).stacks({ stack: r.name }).delete()),
   schedules: (p, r) => ok(inProject(p).schedules({ schedule: r.id }).delete()),
   registries: managed,
   users: (_, r) => ok(api.v1.iam.users({ user: r.id }).delete()),

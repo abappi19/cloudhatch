@@ -10,6 +10,8 @@ export const QUERY_KEYS = {
   userData: (project: string, id: string) => ['user-data', project, id],
   // Under the zone's and the secret's rows, so reloading the list reloads them.
   records: (project: string, zone: string) => ['resources', project, 'dns-zones', zone, 'records'],
+  stack: (project: string, name: string) => ['resources', project, 'stacks', name],
+  drift: (project: string, name: string) => ['resources', project, 'stacks', name, 'drift'],
   runs: (project: string, id: string) => ['resources', project, 'schedules', id, 'runs'],
   secret: (project: string, id: string) => ['resources', project, 'secrets', id],
   secretValue: (project: string, id: string) => ['resources', project, 'secrets', id, 'value'],

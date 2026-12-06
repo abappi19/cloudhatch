@@ -10,6 +10,7 @@ import { CreateScheduleScreen } from './create-schedule.screen'
 import { CreateSecretScreen } from './create-secret.screen'
 import { CreateSecurityGroupScreen } from './create-security-group.screen'
 import { CreateSiteScreen } from './create-site.screen'
+import { CreateStackScreen } from './create-stack.screen'
 import { CreateSnapshotScreen } from './create-snapshot.screen'
 import { CreateSubnetScreen } from './create-subnet.screen'
 import { CreateTargetGroupScreen } from './create-target-group.screen'
@@ -37,6 +38,7 @@ const CREATE: Record<string, ComponentType> = {
   secrets: CreateSecretScreen,
   schedules: CreateScheduleScreen,
   sites: CreateSiteScreen,
+  stacks: CreateStackScreen,
   registries: () => <CreateManagedServiceScreen kind="registries" />,
   'access-keys': CreateAccessKeyScreen,
 }

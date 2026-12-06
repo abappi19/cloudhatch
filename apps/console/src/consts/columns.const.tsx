@@ -31,6 +31,10 @@ export const FIELDS: Record<string, [string, string][]> = {
   ],
   'instance-snapshots': [['instanceId', 'Instance']],
   'dns-zones': [],
+  stacks: [
+    ['statusReason', 'Reason'],
+    ['updatedAt', 'Last applied'],
+  ],
   sites: [
     ['bucketId', 'Bucket'],
     ['certificateExpiresAt', 'Certificate expires'],

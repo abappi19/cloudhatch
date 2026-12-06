@@ -37,6 +37,7 @@ const LIST: Record<string, (project: string) => Promise<unknown[]>> = {
   'analytics-sites': (p) => ok(inProject(p).analytics.sites.get()),
   alarms: (p) => ok(inProject(p).alarms.get()),
   schedules: (p) => ok(inProject(p).schedules.get()),
+  stacks: (p) => ok(inProject(p).stacks.get()),
   // Sites have no name; the console's tables show the hostname as the name.
   sites: async (p) => (await ok(inProject(p).sites.get())).map((s) => ({ ...s, name: s.hostname })),
   registries: managed('zot'),

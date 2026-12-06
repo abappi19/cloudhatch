@@ -163,6 +163,29 @@ async function answer(method: string, path: string, query: URLSearchParams, body
     return json(row, 201)
   }
   const [kind, id, action] = rest.split('/') as [string, string?, string?]
+  // Stacks go by name. A plan creates each resource the template names that the stack doesn't have yet.
+  if (kind === 'stacks' && id) {
+    const stack = data.stacks!.find((s) => s.name === id)
+    const made = [{ name: 'network', type: 'vpc', physicalId: 'vpc-0a1b2c', inputs: {}, attributes: {}, dependsOn: [] }]
+    if (action === 'plan') {
+      const named = [...String(body.template).matchAll(/^ {2}([\w-]+):\n {4}type: ([\w-]+)/gm)].map(([, name, type]) => ({ name: name!, type: type! }))
+      return json({ changes: named.map((n) => ({ ...n, action: stack && n.name === 'network' ? 'no-op' : 'create' })) })
+    }
+    if (action === 'drift') return json(made.map((m) => ({ name: m.name, type: m.type, id: m.physicalId, status: 'in-sync', differences: [] })))
+    if (method === 'PUT') {
+      const row = stack ?? ({ id: mockId('stk'), name: id, createdAt: new Date().toISOString(), outputs: {}, parameters: {} } as unknown as Resource)
+      if (!stack) data.stacks!.unshift(row)
+      Object.assign(row, { template: body.template, status: 'applying' })
+      setTimeout(() => Object.assign(row, { status: 'applied', updatedAt: new Date().toISOString() }), 1500)
+      return json(row, 202)
+    }
+    if (!stack) return fail(404, 'Stack not found.')
+    if (method === 'DELETE') {
+      stack.status = 'deleting'
+      return json({ message: `Deleting stack ${id}.` }, 202)
+    }
+    return json({ ...stack, resources: made })
+  }
   if (kind === 'schedules' && id && action === 'runs') {
     const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString()
     return json([

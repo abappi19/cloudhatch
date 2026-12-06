@@ -111,6 +111,16 @@ export function seed(): Record<string, Resource[]> {
         target: { type: 'https', url: 'https://example.org/cron/report', method: 'POST' },
       }),
     ],
+    stacks: [
+      r('stk', 'app', 60 * 24, {
+        status: 'applied',
+        statusReason: null,
+        updatedAt: ago(60),
+        outputs: { subnetId: 'subnet-0a1b2c' },
+        parameters: {},
+        template: 'resources:\n  network:\n    type: vpc\n    properties:\n      name: app\n      cidr: 10.20.0.0/16\n',
+      }),
+    ],
     sites: [
       r('site', 'www.example.org', 60 * 24 * 2, {
         hostname: 'www.example.org',
@@ -159,6 +169,8 @@ export const activityRow = (resourceType: string, resourceId: string, action: st
   actor,
   jobId: null,
   message,
+  ip: null,
+  userAgent: null,
   // The wire carries a string; the typed client's type says Date.
   createdAt: ago(minutes) as unknown as Date,
 })

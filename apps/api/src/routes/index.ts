@@ -9,6 +9,7 @@ import { keyPairsFeature } from '@cloudhatch/feature-keypairs'
 import { ec2Feature } from '@cloudhatch/feature-ec2-api'
 import { instancesFeature } from '@cloudhatch/feature-instances'
 import { loadBalancersFeature } from '@cloudhatch/feature-load-balancers'
+import { secretsFeature } from '@cloudhatch/feature-secrets'
 import { managedServicesFeature } from '@cloudhatch/feature-managed-services'
 import { logsFeature } from '@cloudhatch/feature-logs'
 import { metricsFeature } from '@cloudhatch/feature-metrics'
@@ -57,3 +58,4 @@ export const routes = new Elysia()
   .use(bucketsFeature)
   .use(loadBalancersFeature)
   .use(managedServicesFeature)
+  .use(secretsFeature)

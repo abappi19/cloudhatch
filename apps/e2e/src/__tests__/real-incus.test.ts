@@ -104,7 +104,7 @@ test.skipIf(!enabled)('containers and a VM on real Incus: network, ping, securit
     await step('attach a volume and see the disk inside', async () => {
       const mounts = () => Number(inside(a.id, 'sh', '-c', 'wc -l < /proc/mounts').out.trim())
       const before = mounts()
-      const volume = (await inProject('POST', '/volumes', { name: 'smoke-data', sizeGib: 1, instanceId: a.id })).body
+      const volume = (await inProject('POST', '/volumes', { name: 'smoke-data', sizeGib: 1, format: 'filesystem', instanceId: a.id })).body
       await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'available', 'the volume')
       await inProject('POST', `/volumes/${volume.id}/attach`, { instanceId: a.id })
       await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'in-use', 'the volume to attach')

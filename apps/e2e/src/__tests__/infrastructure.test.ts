@@ -28,7 +28,7 @@ test('a key pair, a VPC, a subnet and a security group; an instance in them with
   const eth0 = stack.incus.instances.get(instance.id)?.devices.eth0 as Record<string, string>
   expect(eth0['security.acls']).toBe(group.id)
 
-  const volume = (await inProject('POST', '/volumes', { name: 'data', sizeGib: 10, instanceId: instance.id })).body
+  const volume = (await inProject('POST', '/volumes', { name: 'data', sizeGib: 10, format: 'filesystem', instanceId: instance.id })).body
   await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'available', 'the volume')
   await inProject('POST', `/volumes/${volume.id}/attach`, { instanceId: instance.id })
   await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'in-use', 'the volume to attach')
@@ -76,7 +76,7 @@ test("terminating an instance frees its volume, elastic IP and security group, w
     await inProject('POST', '/instances', { name: 'gone-1', instanceType: 't-small', imageId: 'debian-12', subnetId: subnet.id, securityGroupIds: [group.id] })
   ).body
   const instance = await waitFor(`/instances/${launched.id}`, (i) => i.state === 'running' && i.privateIp, 'the instance to run')
-  const volume = (await inProject('POST', '/volumes', { name: 'gone-data', sizeGib: 1, instanceId: instance.id })).body
+  const volume = (await inProject('POST', '/volumes', { name: 'gone-data', sizeGib: 1, format: 'filesystem', instanceId: instance.id })).body
   await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'available', 'the volume')
   await inProject('POST', `/volumes/${volume.id}/attach`, { instanceId: instance.id })
   await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'in-use', 'the volume to attach')

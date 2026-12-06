@@ -1,6 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { record } from '../../services/activity.service'
+import { getUser } from '../../services/users.service'
 import { createToken, listTokens } from '../../services/credentials.service'
 import { tokenRoute } from './[token].route'
 
@@ -16,6 +17,7 @@ export const tokensRoutes = new Elysia({ prefix: '/tokens' })
     '',
     async ({ principal, body, status }) => {
       if (principal?.kind !== 'user') return status(403, { message: 'Sign in as a user.' })
+      if ((await getUser(principal.id))?.projectId) return status(403, { message: "A service account can't make its own credentials. Ask a project admin." })
       const expiresAt = body.expiresInDays ? new Date(Date.now() + body.expiresInDays * DAY_MS) : undefined
       const token = await createToken(principal.id, body.name, expiresAt)
       await record(principal, { resourceType: 'token', resourceId: token.id, action: 'token.create', message: body.name })

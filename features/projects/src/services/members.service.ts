@@ -10,10 +10,10 @@ export const listMembers = (projectId: string) =>
     .where(eq(projectMembers.projectId, projectId))
     .orderBy(users.username)
 
-/** Gives a user a role on a project, replacing the one they had. False when there is no such user. */
+/** Gives a user a role on a project, replacing the one they had. False when there is no such user, or it is another project's service account. */
 export async function setMember(projectId: string, userId: string, role: Role) {
-  const [user] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId))
-  if (!user) return false
+  const [user] = await db.select({ projectId: users.projectId }).from(users).where(eq(users.id, userId))
+  if (!user || (user.projectId && user.projectId !== projectId)) return false
   await db
     .insert(projectMembers)
     .values({ projectId, userId, role })

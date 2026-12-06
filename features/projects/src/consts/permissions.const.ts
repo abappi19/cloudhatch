@@ -8,6 +8,7 @@ import type { Role } from '@cloudhatch/feature-iam'
 export const permissions: Record<string, Role> = {
   'project.change': 'admin',
   'members.change': 'admin',
+  'service-account.change': 'admin',
 }
 
 export const rank: Record<Role, number> = { viewer: 1, editor: 2, admin: 3 }

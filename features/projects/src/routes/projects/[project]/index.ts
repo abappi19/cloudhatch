@@ -6,6 +6,7 @@ import { projectScope } from '../../../middlewares/project-scope.middleware'
 import { roleOn } from '../../../services/access.service'
 import { deleteProject, getProject, renameProject } from '../../../services/projects.service'
 import { membersRoutes } from './members'
+import { serviceAccountsRoutes } from './service-accounts'
 
 export const projectRoutes = new Elysia({ prefix: '/:project' })
   .use(guard)
@@ -34,3 +35,4 @@ export const projectRoutes = new Elysia({ prefix: '/:project' })
     { detail: { summary: 'Delete a project', description: 'It leaves every list and takes no new resources. Its name stays taken in its org.' } },
   )
   .use(membersRoutes)
+  .use(serviceAccountsRoutes)

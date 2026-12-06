@@ -32,7 +32,7 @@ export async function login(input: { username: string; password: string; code?: 
 
   const [user] = await db.select().from(users).where(eq(users.username, input.username))
   const passwordOk = await Bun.password.verify(input.password, user?.passwordHash ?? dummy)
-  if (!user || !passwordOk) return fail()
+  if (!user || !passwordOk || user.projectId) return fail()
   if (user.totpEnabled) {
     if (!input.code) return { ok: false, reason: 'totp-needed' }
     const step = checkTotp(unseal(user.totpSecret!), input.code, now, user.totpLastStep ?? -1)

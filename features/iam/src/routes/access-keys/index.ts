@@ -1,6 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { record } from '../../services/activity.service'
+import { getUser } from '../../services/users.service'
 import { createAccessKey, listAccessKeys } from '../../services/credentials.service'
 import { accessKeyRoute } from './[key].route'
 
@@ -14,6 +15,7 @@ export const accessKeysRoutes = new Elysia({ prefix: '/access-keys' })
     '',
     async ({ principal, body, status }) => {
       if (principal?.kind !== 'user') return status(403, { message: 'Sign in as a user.' })
+      if ((await getUser(principal.id))?.projectId) return status(403, { message: "A service account can't make its own credentials. Ask a project admin." })
       const key = await createAccessKey(principal.id, body.name)
       await record(principal, { resourceType: 'access-key', resourceId: key.id, action: 'access-key.create' })
       return status(201, key)

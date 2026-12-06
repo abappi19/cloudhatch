@@ -63,6 +63,15 @@ export type InstanceState = {
   > | null
 }
 
+/** A snapshot of an instance: its disk, config and devices when it was taken. */
+export type InstanceSnapshot = {
+  name: string
+  created_at: string
+  stateful: boolean
+  config: Record<string, string>
+  devices: Record<string, Record<string, string>>
+}
+
 export type InstanceStatePut = { action: 'start' | 'stop' | 'restart' | 'freeze' | 'unfreeze'; timeout?: number; force?: boolean }
 
 export type Operation = {

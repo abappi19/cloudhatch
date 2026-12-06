@@ -39,3 +39,18 @@ test('attaches a volume to an instance and refuses to delete it while attached',
   await client.operations.wait((await client.instances.replace('vm-1', { ...vm, devices: {} })).id)
   await volumes.delete('data')
 })
+
+test('snapshots an instance, restores it and deletes the snapshot', async () => {
+  await client.operations.wait(
+    (await client.instances.create({ name: 'vm-2', type: 'virtual-machine', source: { type: 'image', alias: 'debian/12' }, config: { 'limits.cpu': '1' } })).id,
+  )
+  const snapshots = client.instances.snapshots('vm-2')
+  await client.operations.wait((await snapshots.create('before')).id)
+  await client.operations.wait((await client.instances.update('vm-2', { config: { 'limits.cpu': '4' } })).id)
+  await client.operations.wait((await client.instances.restore('vm-2', 'before')).id)
+  expect((await client.instances.get('vm-2')).config['limits.cpu']).toBe('1')
+  expect((await snapshots.list()).map((s) => s.name)).toEqual(['before'])
+  await expect(client.operations.wait((await client.instances.restore('vm-2', 'missing')).id)).rejects.toThrow('Snapshot not found')
+  await client.operations.wait((await snapshots.delete('before')).id)
+  expect(await snapshots.list()).toEqual([])
+})

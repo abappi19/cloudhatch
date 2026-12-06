@@ -1,5 +1,6 @@
 import { rmSync } from 'node:fs'
 import { fakeNetworks } from './networks.service'
+import { fakeInstanceSnapshots } from './instance-snapshots.service'
 import { fakeStorage } from './storage.service'
 
 // A fake Incus on a unix socket, for the tests and machines without Incus. It answers the calls
@@ -53,6 +54,7 @@ export function startFakeIncus(
   const operations = new Map<string, Operation>()
   const network = fakeNetworks()
   const storage = fakeStorage(instances, pools)
+  const instanceSnapshots = fakeInstanceSnapshots()
   const address = `${socket.split('/').pop()}:8443` // the cluster address a join token carries
   const published = new Map<string, { fingerprint: string; source: string }>() // images made from instances, by fingerprint
 
@@ -149,6 +151,16 @@ export function startFakeIncus(
     if (!instance || instance.project !== project) return error(404, 'Instance not found')
     const path = `/1.0/instances/${instance.name}`
     if (!sub && req.method === 'GET') return sync(instance)
+    const snapshotAnswer = instanceSnapshots.handle(
+      req.method,
+      instance,
+      sub,
+      parts[3],
+      body,
+      (code, metadata) => (code < 300 ? sync(metadata) : error(code, String(metadata ?? 'Not allowed'))),
+      operation,
+    )
+    if (snapshotAnswer) return snapshotAnswer
     if (!sub && req.method === 'DELETE') {
       if (instance.status === 'Running') return operation(path, 'Instance is running')
       instances.delete(instance.name)

@@ -4,6 +4,7 @@ import type {
   Instance,
   InstanceExecPost,
   InstancePut,
+  InstanceSnapshot,
   InstanceState,
   InstanceStatePut,
   InstancesPost,
@@ -107,6 +108,14 @@ export function incus({
       create: (instance: InstancesPost) => async_('POST', '/1.0/instances', instance),
       /** Replaces config, devices and profiles (PUT): what takes a device away, such as detaching a disk. */
       replace: (instance: string, put: InstancePut) => async_('PUT', name(instance), put),
+      /** Its snapshots, taken and deleted by operations. */
+      snapshots: (instance: string) => ({
+        list: () => sync<InstanceSnapshot[]>('GET', `${name(instance)}/snapshots?recursion=1`),
+        create: (snapshot: string) => async_('POST', `${name(instance)}/snapshots`, { name: snapshot, stateful: false }),
+        delete: (snapshot: string) => async_('DELETE', `${name(instance)}/snapshots/${encodeURIComponent(snapshot)}`),
+      }),
+      /** Rolls the instance back to snapshot `snapshot`: its disk, config and devices. */
+      restore: (instance: string, snapshot: string) => async_('PUT', name(instance), { restore: snapshot }),
       setState: (instance: string, state: InstanceStatePut) => async_('PUT', `${name(instance)}/state`, state),
       delete: (instance: string) => async_('DELETE', name(instance)),
       /** Changes only the keys given, such as `limits.cpu` in `config` or the root disk's `size` in `devices`. */

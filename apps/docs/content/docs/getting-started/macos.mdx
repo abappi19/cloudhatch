@@ -30,7 +30,7 @@ cloudhatch serve
 
 `serve` creates the VM the first time, starts it, prints `The console is at http://localhost:8080` and the [setup token](/docs/getting-started/first-run-setup), and stays up until you stop it (Ctrl-C), which stops the VM too.
 
-The VM gets half the Mac's CPUs (at least 2), half its memory (at least 4 GiB) and a 100 GiB disk. Change them on the first `serve`:
+The VM gets as much of the Mac as it can spare: all its CPUs, its memory less 4 GiB or a quarter (whichever is more), and 80% of the free disk, at least 100 GiB. The Mac only gives the VM memory as it uses it, and the disk image grows only as it is written. `serve` prints the size it picked. Change it on the first `serve`:
 
 ```sh
 cloudhatch serve --cpus 4 --memory 8 --disk 200 --port 8080

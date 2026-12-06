@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, statfsSync, writeFileSync } from 'node:fs'
 import { availableParallelism, homedir, tmpdir, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { INSTALL_SCRIPT, LIMA, VM_NAME } from '../../consts/lima.const'
 import { limaTemplate } from '../../utils/lima-template.util'
-import type { MacFacts, MacNode, VmSize } from '../../utils/mac-host.util'
+import type { LinuxFacts, MacFacts, MacNode, VmSize } from '../../utils/mac-host.util'
 import { fetchChecked } from '../incus-install.service'
 
 /** Runs a command: with `inherit` its output goes to the terminal, otherwise it's returned. Tests pass a fake. */
@@ -34,11 +34,30 @@ export async function macFacts(exec: Run = run): Promise<MacFacts> {
     macos: (await check(exec, ['sw_vers', '-productVersion'])).trim(),
     cpus: availableParallelism(),
     memoryGb: Math.floor(totalmem() / 1024 ** 3),
+    freeDiskGb: limaFreeDiskGb(),
   }
 }
 
+/** Free GiB on the volume where Lima keeps its VMs ($LIMA_HOME, else ~/.lima, else the home folder until that exists). */
+export function limaFreeDiskGb() {
+  const dir = process.env.LIMA_HOME || join(homedir(), '.lima')
+  const disk = statfsSync(existsSync(dir) ? dir : homedir())
+  return Math.floor((disk.bavail * disk.bsize) / 1024 ** 3)
+}
+
+/** Reads a Linux host's CPUs and memory, and whether this user can open /dev/kvm. */
+export function linuxFacts(): LinuxFacts {
+  let kvm = true
+  try {
+    accessSync('/dev/kvm', constants.R_OK | constants.W_OK)
+  } catch {
+    kvm = false
+  }
+  return { arm64: process.arch === 'arm64', cpus: availableParallelism(), memoryGb: Math.floor(totalmem() / 1024 ** 3), freeDiskGb: limaFreeDiskGb(), kvm }
+}
+
 /** Where Lima goes when it comes from the manifest rather than brew. */
-const LOCAL_LIMA = join(homedir(), 'Library/Application Support/cloudhatch', `lima-${LIMA.version}`)
+const LOCAL_LIMA = join(homedir(), process.platform === 'darwin' ? 'Library/Application Support/cloudhatch' : '.local/share/cloudhatch', `lima-${LIMA.version}`)
 const localLimactl = join(LOCAL_LIMA, 'bin/limactl')
 
 /** The limactl to use, or undefined when Lima isn't installed. */

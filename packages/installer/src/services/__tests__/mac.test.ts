@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { limaTemplate } from '../../utils/lima-template.util'
-import { macNode, vmSize, type MacFacts } from '../../utils/mac-host.util'
+import { LINUX_HEADROOM, linuxNode, macNode, vmSize, type MacFacts } from '../../utils/mac-host.util'
 import { macFacts, startSteps, vmSetupToken, vmStatus, type Run } from '../mac/lima.service'
 
-const mac = (brand: string, macos = '15.1', arm64 = true): MacFacts => ({ brand, arm64, macos, cpus: 10, memoryGb: 32 })
+const mac = (brand: string, macos = '15.1', arm64 = true): MacFacts => ({ brand, arm64, macos, cpus: 10, memoryGb: 32, freeDiskGb: 500 })
 
 /** A fake `run` answering each command from `answers` (keyed by the command's start), recording what ran. */
 const fakeRun = (answers: Record<string, string>) => {
@@ -34,11 +34,26 @@ test('M3 or newer on macOS 15 or newer gets a full node; other Macs run containe
   expect(macNode(mac('VirtualApple @ 2.50GHz processor'))).toMatchObject({ arch: 'aarch64', nested: false })
 })
 
-test('the VM size comes from the flags, else from half the Mac', () => {
-  expect(vmSize(mac('Apple M3'), {})).toEqual({ cpus: 5, memoryGib: 16, diskGib: 100 })
-  expect(vmSize({ ...mac('Apple M1'), cpus: 2, memoryGb: 4 }, {})).toEqual({ cpus: 2, memoryGib: 4, diskGib: 100 })
+test('the VM size comes from the flags, else from as much of the Mac as it can spare', () => {
+  expect(vmSize(mac('Apple M3'), {})).toEqual({ cpus: 10, memoryGib: 24, diskGib: 400 })
+  // 4 GiB of headroom below 16 GiB; never under 2 GiB; a 100 GiB disk at least.
+  expect(vmSize({ ...mac('Apple M1'), cpus: 8, memoryGb: 8, freeDiskGb: 50 }, {})).toEqual({ cpus: 8, memoryGib: 4, diskGib: 100 })
+  expect(vmSize({ ...mac('Apple M1'), memoryGb: 4 }, {}).memoryGib).toBe(2)
   expect(vmSize(mac('Apple M3'), { cpus: '8', memory: '24', disk: '200' })).toEqual({ cpus: 8, memoryGib: 24, diskGib: 200 })
   expect(() => vmSize(mac('Apple M3'), { cpus: 'many' })).toThrow('--cpus must be a whole number above 0.')
+})
+
+test('on a Linux host the VM takes every CPU and the memory less max(2 GiB, 10%), on KVM with the host CPU', () => {
+  const linux = { arm64: false, cpus: 16, memoryGb: 64, freeDiskGb: 1000, kvm: true }
+  expect(vmSize(linux, {}, LINUX_HEADROOM)).toEqual({ cpus: 16, memoryGib: 57, diskGib: 800 })
+  expect(vmSize({ ...linux, memoryGb: 8 }, {}, LINUX_HEADROOM).memoryGib).toBe(6)
+  expect(vmSize(linux, { memory: '32' }, LINUX_HEADROOM).memoryGib).toBe(32)
+  const node = linuxNode(linux)
+  expect(node).toMatchObject({ arch: 'x86_64', nested: true, qemu: true })
+  const template = limaTemplate(node, vmSize(linux, {}, LINUX_HEADROOM), 8080)
+  expect(template).toMatchObject({ vmType: 'qemu', cpus: 16, memory: '57GiB' })
+  expect(template).not.toHaveProperty('nestedVirtualization')
+  expect(linuxNode({ ...linux, kvm: false })).toMatchObject({ nested: false, detail: expect.stringContaining('emulated') })
 })
 
 test('the template runs Debian 13 on vz with nested virtualisation where the chip has it and forwards the console', () => {

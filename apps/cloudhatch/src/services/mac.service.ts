@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
-import { deleteVm, inVm, limactl, macFacts, run, startVm, stopVm, vmSetupToken, vmStatus } from '@cloudhatch/installer/mac/lima'
+import { deleteVm, inVm, limactl, linuxFacts, macFacts, run, startVm, stopVm, vmSetupToken, vmStatus } from '@cloudhatch/installer/mac/lima'
 import { VM_NAME } from '@cloudhatch/installer/consts/lima'
-import { macNode, vmSize } from '@cloudhatch/installer/utils/mac-host'
+import { LINUX_HEADROOM, linuxNode, MAC_HEADROOM, macNode, vmSize } from '@cloudhatch/installer/utils/mac-host'
 import { version } from '../../package.json'
 
 const HELP = `Usage: cloudhatch <command>
@@ -12,7 +12,8 @@ Commands:
   serve [--cpus <n>] [--memory <GiB>] [--disk <GiB>] [--port <port>] [--public]
                         Start the VM (creating it the first time) with cloudhatch installed in it, and keep it running until stopped
                         (brew services start cloudhatch runs this). The size applies when the VM is created:
-                        by default half this Mac's CPUs and memory and a 100 GiB disk, and the console on port 8080.
+                        by default all this Mac's CPUs, its memory less max(4 GiB, 25%), and 80% of the free disk
+                        (at least 100 GiB, a sparse image), and the console on port 8080.
                         With --public (also set at creation), ports 80 and 443 (load balancers and sites) are open to the network
   init --non-interactive …
                         Start the VM and run the first-run setup in it (cloudhatch init --help inside the VM)
@@ -24,8 +25,12 @@ Commands:
   uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete the VM with its instances and data
 `
 
-/** `cloudhatch` on macOS: the same commands as on Linux, acting on the Lima VM that runs the node. Returns the exit code. */
-export async function runMac(argv: string[]) {
+/**
+ * `cloudhatch` on macOS: the same commands as on Linux, acting on the Lima VM that runs the node. Also on a
+ * Linux host with no native packages for the node (`linux` says why), where the VM runs on QEMU and KVM.
+ * Returns the exit code.
+ */
+export async function runMac(argv: string[], linux?: string) {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -42,12 +47,28 @@ export async function runMac(argv: string[]) {
   const [command] = positionals
   const port = Number(values.port ?? 8080)
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a port number.')
-  const facts = await macFacts()
-  const node = macNode(facts)
-  const start = () => startVm(node, vmSize(facts, values as Record<string, string>), { port, publicPorts: values.public === true }, version)
+  if (linux && process.getuid?.() === 0) throw new Error('Run cloudhatch without sudo here: Lima runs the node’s VM as your own user.')
+  const facts = linux ? linuxFacts() : await macFacts()
+  const node = 'kvm' in facts ? linuxNode(facts) : macNode(facts)
+  const service = linux ? 'cloudhatch serve' : 'brew services start cloudhatch'
+  const size = vmSize(facts, values as Record<string, string>, linux ? LINUX_HEADROOM : MAC_HEADROOM)
+  const start = () => {
+    if (linux) {
+      if (!Bun.which(`qemu-system-${node.arch}`))
+        throw new Error(`Install QEMU (qemu-system-${node.arch}) with your package manager: Lima runs the node's VM with it.`)
+      console.log(`${linux}. Distro packages, where they exist, avoid the VM's overhead.`)
+    }
+    console.log(`VM: ${size.cpus} CPUs, ${size.memoryGib} GiB memory, ${size.diskGib} GiB disk (--cpus, --memory and --disk change them when it is created).`)
+    return startVm(node, size, { port, publicPorts: values.public === true }, version)
+  }
   const shell = async (lima: string, args: string[], stdin?: string) => (await run(inVm(lima, args), { inherit: true, stdin })).code
 
   if (command === 'preflight') {
+    if (linux) {
+      const qemu = Bun.which(`qemu-system-${node.arch}`)
+      console.log(`! host: ${linux}`)
+      console.log(`${qemu ? '✓' : '✗'} qemu: ${qemu ?? `install qemu-system-${node.arch} with your package manager`}`)
+    }
     console.log(`${node.nested ? '✓' : '!'} node: ${node.detail}`)
     console.log(`${limactl() ? '✓' : '!'} lima: ${limactl() ?? 'not installed yet; serve installs it'}`)
     return 0
@@ -80,7 +101,7 @@ export async function runMac(argv: string[]) {
     const lima = limactl()
     const status = lima ? await vmStatus(lima) : 'missing'
     console.log(`Node: ${node.detail}`)
-    console.log(`VM ${status === 'missing' ? 'not created yet: brew services start cloudhatch' : status}`)
+    console.log(`VM ${status === 'missing' ? `not created yet: ${service}` : status}`)
     if (!lima || status !== 'Running') return 3
     const code = await shell(lima, ['sudo', 'cloudhatch', 'status'])
     const token = code === 0 ? await vmSetupToken(lima) : undefined
@@ -90,24 +111,25 @@ export async function runMac(argv: string[]) {
   if (command === 'support-bundle') {
     // Made inside the VM, where the node runs, then copied out to this Mac.
     const lima = limactl()
-    if (!lima || (await vmStatus(lima)) !== 'Running') throw new Error('The VM is not running: brew services start cloudhatch')
+    if (!lima || (await vmStatus(lima)) !== 'Running') throw new Error(`The VM is not running: ${service}`)
     const inside = '/tmp/cloudhatch-support.tar.gz'
     const code = await shell(lima, ['sudo', 'cloudhatch', 'support-bundle', inside])
     const out = positionals[1] ?? `cloudhatch-support-${new Date().toISOString().replaceAll(':', '')}.tar.gz`
     return code || (await run([lima, 'copy', `${VM_NAME}:${inside}`, out], { inherit: true })).code
   }
   if (command === 'stop') {
-    console.log((await stopVm()) ? 'Stopped the VM. brew services stop cloudhatch keeps it stopped.' : "The VM isn't running.")
+    console.log((await stopVm()) ? `Stopped the VM.${linux ? '' : ' brew services stop cloudhatch keeps it stopped.'}` : "The VM isn't running.")
     return 0
   }
   if (command === 'uninstall') {
     if (!values.purge) {
-      console.log('Remove cloudhatch with brew uninstall cloudhatch.')
+      console.log(linux ? 'Remove cloudhatch with your package manager.' : 'Remove cloudhatch with brew uninstall cloudhatch.')
       console.log('Then `cloudhatch uninstall --purge` deletes its VM, with every instance, volume and bucket in it.')
       return 0
     }
     const lima = limactl()
-    if (lima && (await vmStatus(lima)) === 'Running') throw new Error('The VM is still running. Stop it first: brew services stop cloudhatch')
+    if (lima && (await vmStatus(lima)) === 'Running')
+      throw new Error(`The VM is still running. Stop it first: ${linux ? 'cloudhatch stop' : 'brew services stop cloudhatch'}`)
     console.log((await deleteVm()) ? 'Deleted the cloudhatch VM and everything in it.' : 'There was no cloudhatch VM to delete.')
     return 0
   }

@@ -73,6 +73,34 @@ if (process.platform === 'darwin') {
   )
 }
 
+/** The commands that act on the node, which run in the VM where the host takes the VM path. */
+const VM_COMMANDS = new Set(['serve', 'init', 'join', 'status', 'preflight', 'support-bundle', 'stop', 'uninstall'])
+
+// On a Linux host where the node's packages can't all be installed natively, the node runs in a Lima VM as
+// on a Mac. An Incus given by CLOUDHATCH_INCUS_SOCKET (such as the tests' fake) keeps it on the host.
+if (process.platform === 'linux' && VM_COMMANDS.has(process.argv[2] ?? '') && !process.env.CLOUDHATCH_INCUS_SOCKET) {
+  const { describePath, hostPath } = await import('@cloudhatch/installer/host-path')
+  const { machineFacts } = await import('@cloudhatch/installer/preflight')
+  const { os, host } = machineFacts()
+  const path = (() => {
+    try {
+      return hostPath(os, host)
+    } catch (error) {
+      console.error((error as Error).message) // NixOS: its configuration installs Incus
+      process.exit(1)
+    }
+  })()
+  if ('vm' in path) {
+    const { runMac } = await import('./services/mac.service')
+    process.exit(
+      await runMac(process.argv.slice(2), describePath(os, path)).catch((error) => {
+        console.error((error as Error).message)
+        return 1
+      }),
+    )
+  }
+}
+
 // A bad option is a message, not a stack trace.
 const { positionals, values } = (() => {
   try {

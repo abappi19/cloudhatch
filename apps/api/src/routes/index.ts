@@ -7,6 +7,7 @@ import { instanceTypesFeature } from '@cloudhatch/feature-instance-types'
 import { keyPairsFeature } from '@cloudhatch/feature-keypairs'
 import { instancesFeature } from '@cloudhatch/feature-instances'
 import { loadBalancersFeature } from '@cloudhatch/feature-load-balancers'
+import { managedServicesFeature } from '@cloudhatch/feature-managed-services'
 import { logsFeature } from '@cloudhatch/feature-logs'
 import { metricsFeature } from '@cloudhatch/feature-metrics'
 import { nodesFeature } from '@cloudhatch/feature-nodes'
@@ -36,3 +37,4 @@ export const routes = new Elysia()
   .use(autoscalingFeature)
   .use(vpcsFeature)
   .use(loadBalancersFeature)
+  .use(managedServicesFeature)

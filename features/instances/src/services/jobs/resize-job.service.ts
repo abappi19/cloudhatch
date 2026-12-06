@@ -9,8 +9,8 @@ import { POLL_MS, onNode, settled } from './steps.service'
 type Usage = { vcpus: number; memoryMb: number; diskGb: number }
 
 /**
- * `instance.resize`: set the stopped instance's CPU and memory limits and grow its root disk (`start`), wait
- * (`wait`), save the type and give back the quota a smaller type frees. When it fails for good, it gives back
+ * `instance.resize`: set the instance's CPU and memory limits and grow its root disk (`start`), wait (`wait`),
+ * save the type and the state it had (stopped, or running for a disk alone) and give back the quota a smaller type frees. When it fails for good, it gives back
  * what its request took for a bigger one.
  */
 export const resizeInstance: Handler = async (job) => {
@@ -31,7 +31,7 @@ export const resizeInstance: Handler = async (job) => {
       // Only the run that moves it out of `resizing` gives quota back, so a rerun after a crash doesn't.
       const [saved] = await db
         .update(instances)
-        .set({ state: 'stopped', instanceType: type.name, rootDiskGb })
+        .set({ state: (job.state.after as 'stopped' | 'running' | undefined) ?? 'stopped', instanceType: type.name, rootDiskGb })
         .where(and(eq(instances.id, instance.id), eq(instances.state, 'resizing')))
         .returning()
       if (saved) await releaseUsage(instance.projectId, { vcpus: -more.vcpus, memoryMb: -more.memoryMb, diskGb: -more.diskGb })

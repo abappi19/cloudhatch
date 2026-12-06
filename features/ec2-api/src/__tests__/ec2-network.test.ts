@@ -13,6 +13,7 @@ import {
   DescribeVolumesCommand,
   DetachVolumeCommand,
   DisassociateAddressCommand,
+  ModifyVolumeCommand,
   ReleaseAddressCommand,
   RevokeSecurityGroupIngressCommand,
   RunInstancesCommand,
@@ -27,7 +28,7 @@ vi.mock('@cloudhatch/feature-nodes', async () => {
   const { incus } = await import('@cloudhatch/incus')
   return { incusFor: (project?: string) => incus({ socket, project }), removalChecks: [] }
 })
-const { client, rest, runJobs } = await ec2Server(socket)
+const { client, fake, rest, runJobs } = await ec2Server(socket)
 const ec2 = await client('editor')
 
 const vpc = await rest('POST', '/vpcs', { name: 'main', cidr: '10.0.0.0/16' })
@@ -108,6 +109,17 @@ test('creates a volume, attaches it to an instance, detaches and deletes it', as
   const [attached] = (await ec2.send(new DescribeVolumesCommand({ VolumeIds: [VolumeId] }))).Volumes!
   expect(attached).toMatchObject({ State: 'in-use', Attachments: [{ InstanceId: instanceId, State: 'attached' }], Tags: [{ Key: 'Name', Value: 'data' }] })
   expect(await errorOf(ec2.send(new DeleteVolumeCommand({ VolumeId })))).toBe('VolumeInUse')
+
+  expect(await ec2.send(new ModifyVolumeCommand({ VolumeId, Size: 30 }))).toMatchObject({ VolumeModification: { TargetSize: 30, OriginalSize: 20 } })
+  await runJobs()
+  expect((await ec2.send(new DescribeVolumesCommand({ VolumeIds: [VolumeId] }))).Volumes![0]!.Size).toBe(30)
+
+  // The root disk is a volume too, by the ID DescribeInstances gives it.
+  const [described] = (await ec2.send(new DescribeInstancesCommand({ InstanceIds: [instanceId] }))).Reservations![0]!.Instances!
+  const root = described!.BlockDeviceMappings![0]!.Ebs!.VolumeId!
+  await ec2.send(new ModifyVolumeCommand({ VolumeId: root, Size: 40 }))
+  await runJobs()
+  expect(fake.instances.get(instanceId)?.devices).toMatchObject({ root: { size: '40GiB' } })
 
   await ec2.send(new DetachVolumeCommand({ VolumeId }))
   await runJobs()

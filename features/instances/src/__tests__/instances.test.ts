@@ -292,3 +292,14 @@ test('an instance is stopped over real HTTP too, where Bun routes and its params
   expect(res.status).toBe(202)
   expect((await call('POST', `/${instance.id}/explode`)).status).toBe(404)
 })
+
+test('grows the root disk of a running instance, never shrinks it, and counts it against the quota', async () => {
+  const { body: instance } = await launch({ kind: 'container' })
+  await runJobs()
+  expect(await call('PATCH', `/${instance.id}`, { rootDiskGb: 10 })).toMatchObject({ status: 400, body: 'The root disk is 20 GB and can only grow' })
+  expect((await call('PATCH', `/${instance.id}`, { rootDiskGb: 50 })).body).toMatchObject({ state: 'resizing' })
+  await runJobs()
+  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'running', rootDiskGb: 50, instanceType: 't-small' })
+  expect(incus.instances.get(instance.id)?.devices).toMatchObject({ root: { size: '50GiB' } })
+  expect((await instancesQuotaUsage(project!.id)).diskGb).toBeGreaterThanOrEqual(50)
+})

@@ -20,24 +20,37 @@ export async function requestAction(projectId: string, id: string, action: Actio
   return true
 }
 
-/** Queues `instance.resize` to `instanceType`. The instance must be stopped. Its disk grows to the new type's, never shrinks. */
-export async function requestResize(projectId: string, id: string, instanceType: string, actor: string) {
+/**
+ * Queues `instance.resize` to another type, a bigger root disk, or both. A new type needs the instance
+ * stopped; a disk alone grows while it runs. The disk grows to at least the new type's, and never shrinks.
+ */
+export async function requestResize(projectId: string, id: string, change: { instanceType?: string; rootDiskGb?: number }, actor: string) {
   const instance = await findInstance(projectId, id)
-  const next = findInstanceType(instanceType)
   if (!instance) return undefined
+  const instanceType = change.instanceType ?? instance.instanceType
+  const next = findInstanceType(instanceType)
   if (!next) return `There is no instance type ${instanceType}`
   const now = findInstanceType(instance.instanceType)!
-  if (instance.state !== 'stopped') return 'Stop the instance before resizing it'
-  const rootDiskGb = Math.max(rootDisk(instance), next.diskGb)
+  if (change.rootDiskGb !== undefined && change.rootDiskGb < rootDisk(instance)) return `The root disk is ${rootDisk(instance)} GB and can only grow`
+  const from = instanceType === instance.instanceType ? (['stopped', 'running'] as const) : (['stopped'] as const)
+  if (!(from as readonly string[]).includes(instance.state)) return 'Stop the instance before resizing it'
+  const rootDiskGb = Math.max(change.rootDiskGb ?? rootDisk(instance), next.diskGb)
   // A bigger type takes the difference from the quota now; the job gives back what a smaller one frees once
   // it's done, or what this took if it fails.
   const more = { vcpus: next.cpus - now.cpus, memoryMb: next.memoryMb - now.memoryMb, diskGb: rootDiskGb - rootDisk(instance) }
   const over = await reserveQuota(projectId, more)
   if (over) return `The project’s ${over} quota is used up`
-  if (!(await moveInstance(projectId, id, ['stopped'], 'resizing'))) {
+  if (!(await moveInstance(projectId, id, from, 'resizing'))) {
     await releaseUsage(projectId, more)
     return 'Stop the instance before resizing it'
   }
-  await enqueue({ kind: 'instance.resize', resourceType: 'instance', resourceId: id, projectId, actor, state: { instanceType, rootDiskGb, more } })
+  await enqueue({
+    kind: 'instance.resize',
+    resourceType: 'instance',
+    resourceId: id,
+    projectId,
+    actor,
+    state: { instanceType, rootDiskGb, more, after: instance.state },
+  })
   return true
 }

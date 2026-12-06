@@ -26,12 +26,18 @@ export const instanceRoute = new Elysia()
   .patch(
     '/:id',
     async ({ projectId, params, body, principal, status }) => {
-      const result = await requestResize(projectId, params.id, body.instanceType, principal!.id)
+      const result = await requestResize(projectId, params.id, body, principal!.id)
       if (result === undefined) return status(404, 'Instance not found')
       if (result !== true) return status(result.startsWith('Stop') ? 409 : 400, result)
       return status(202, await describeInstance((await findInstance(projectId, params.id))!))
     },
-    { body: t.Object({ instanceType: t.String() }), detail: detail('Resize a stopped instance to another type') },
+    {
+      body: t.Object({
+        instanceType: t.Optional(t.String({ description: 'Another type; the instance must be stopped' })),
+        rootDiskGb: t.Optional(t.Integer({ minimum: 1, maximum: 65536, description: 'A bigger root disk, in GB; it grows while the instance runs' })),
+      }),
+      detail: detail('Resize an instance: another type, or a bigger root disk'),
+    },
   )
   .delete(
     '/:id',

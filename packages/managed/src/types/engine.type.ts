@@ -11,8 +11,11 @@ export type VendorManifest = {
 /** The admin user and password the framework makes for each service. */
 export type Credentials = { username: string; password: string }
 
-/** A command run inside the service's instance, with its environment. */
-export type Command = { command: string[]; env?: Record<string, string> }
+/** A command run inside the service's instance, with its environment. `shell: false` for an image without a shell; it then takes no input. */
+export type Command = { command: string[]; env?: Record<string, string>; shell?: false }
+
+/** For an engine whose clients sign in with tokens the API issues (`tokenAuth`): where to get them, and the key that verifies them. */
+export type TokenAuth = { serviceId: string; realm: string; publicKey: string }
 
 /** The service an engine `requires`, once it is available: where it listens and how to sign in. */
 export type Linked = { host: string; port: number; credentials: Credentials }
@@ -23,7 +26,7 @@ export type Linked = { host: string; port: number; credentials: Credentials }
  */
 export type Engine = {
   title: string
-  category: 'database' | 'cache' | 'queue' | 'analytics'
+  category: 'database' | 'cache' | 'queue' | 'analytics' | 'registry'
   /** The versions offered, newest last, each with its vendor manifest. */
   versions: Record<string, VendorManifest>
   /** The port clients connect to. */
@@ -38,6 +41,10 @@ export type Engine = {
   url: (credentials: Credentials, host: string) => string
   /** Another engine this one stores its data in, created with it as `<name>-db`. */
   requires?: { engine: string; version: string }
+  /** Clients sign in with ES256 tokens the API signs (`/v1/registry/token`), granting what their project role allows. */
+  tokenAuth?: boolean
+  /** Files written into the instance before it first starts, by path, such as its config. */
+  files?: (credentials: Credentials, tokenAuth?: TokenAuth) => Record<string, string>
   /** Runs once the service is healthy, through its HTTP API at `base`: sets the generated credentials. */
   setup?: (base: string, credentials: Credentials, fetcher: typeof fetch) => Promise<void>
 }

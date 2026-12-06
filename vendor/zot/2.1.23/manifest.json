@@ -1,0 +1,21 @@
+{
+  "name": "zot",
+  "version": "2.1.23",
+  "licence": "Apache-2.0",
+  "source": {
+    "project": "https://zotregistry.dev",
+    "release": "https://github.com/project-zot/zot/releases/tag/v2.1.23",
+    "image": "https://github.com/project-zot/zot/pkgs/container/zot"
+  },
+  "install": "The OCI image the Zot project publishes (distroless, so it has no shell), run by Incus as an app container and pinned by its index digest. Pushes and pulls sign in with tokens the API issues.",
+  "oci": {
+    "server": "https://ghcr.io",
+    "repository": "project-zot/zot",
+    "tag": "v2.1.23",
+    "digest": "sha256:9d3de83ac2099e6f4843045b4c9b65b7e8baf40f92d28f54906dee9d4d390fd7",
+    "platforms": {
+      "linux/amd64": "sha256:b68f727fe35c1eb45b2ae91519dfb0e33192d69b5104882c3e7809b7146c4a02",
+      "linux/arm64": "sha256:14006bb4ca46e1bc250f3fc227b850fe1f7a9f5a751869af684f3b65cdb2c713"
+    }
+  }
+}

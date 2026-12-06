@@ -1,5 +1,5 @@
 export { engines, type EngineName } from './consts/engines.const'
 export { sizes, type Size } from './consts/sizes.const'
 export { setupUmami, umamiClient } from './services/umami.service'
-export type { Command, Credentials, Engine, Linked, VendorManifest } from './types/engine.type'
+export type { Command, Credentials, Engine, Linked, TokenAuth, VendorManifest } from './types/engine.type'
 export { instanceSpec, limits, newCredentials } from './utils/instance.util'

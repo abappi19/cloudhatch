@@ -4,6 +4,7 @@ import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { buckets } from '@cloudhatch/feature-buckets'
+import { seal } from '@cloudhatch/feature-iam'
 import { runOne } from '@cloudhatch/jobs'
 import { configureSites, deleteProjectSites, siteJobs, sitesFeature, sitesHaproxy } from '..'
 
@@ -12,7 +13,7 @@ const issued: string[] = []
 configureSites({
   issueCertificate: async (hostname) => {
     issued.push(hostname)
-    return { certificate: `CERT ${hostname}`, privateKey: 'KEY', expiresAt: new Date(Date.now() + 90 * 86_400_000) }
+    return { certificate: `CERT ${hostname}`, privateKey: seal('KEY'), expiresAt: new Date(Date.now() + 90 * 86_400_000) }
   },
   ownsZone: async (_projectId, hostname) => hostname.endsWith('.ours.example'),
   resolveTxt: async (name) => txt.get(name) ?? [],

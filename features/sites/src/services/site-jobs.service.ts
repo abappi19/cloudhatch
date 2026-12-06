@@ -1,6 +1,5 @@
 import { and, eq, isNotNull, lt, ne } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
-import { seal } from '@cloudhatch/feature-iam'
 import type { Handler, Handlers } from '@cloudhatch/jobs'
 import { RENEW_DAYS } from '../consts/sites.const'
 import { type Site, sites } from '../db/sites.schema'
@@ -31,7 +30,8 @@ export const siteJobs = ({ applyHaproxy }: { applyHaproxy: () => Promise<void> }
         // Served over plain HTTP first, so the CA's HTTP-01 challenge for the hostname reaches the control plane.
         await applyHaproxy()
         const issued = await deps().issueCertificate(site.hostname)
-        await settle(site.id, { certificate: issued.certificate, privateKey: seal(issued.privateKey), certificateExpiresAt: issued.expiresAt })
+        // The key comes sealed, and is unsealed only to render the edge config.
+        await settle(site.id, { certificate: issued.certificate, privateKey: issued.privateKey, certificateExpiresAt: issued.expiresAt })
       }
       return apply(job)
     },

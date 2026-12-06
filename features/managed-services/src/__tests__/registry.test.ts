@@ -1,7 +1,7 @@
 import { verify } from 'node:crypto'
 import { expect, test } from 'vitest'
-import { managedServicesFeature } from '..'
-import { call, drain, execs, fake } from './fixtures'
+import { managedServicesFeature, registryHaproxy } from '..'
+import { call, drain, edge, execs, fake, serviceBuckets } from './fixtures'
 
 const { body: registry } = await call('POST', '/managed-services', { name: 'images', engine: 'zot', version: '2', size: 'small', subnetId: 'subnet-1' })
 await drain()
@@ -16,6 +16,8 @@ const token = (query: string, password?: string) =>
 test('starts Zot with its config and the public key that checks tokens, then checks it without a shell', async () => {
   expect((await call('GET', `/managed-services/${registry.id}`)).body).toMatchObject({ status: 'available', port: 5000 })
   const config = JSON.parse(fake.files.get(`${registry.id}:/etc/zot/config.json`)!)
+  expect(config.storage.storageDriver).toMatchObject({ name: 's3', bucket: `cloudhatch-svc-${registry.id}`, accesskey: 'AK', forcepathstyle: true })
+  expect(serviceBuckets.has(registry.id)).toBe(true)
   expect(config.http.auth.bearer).toEqual({ realm: 'http://localhost/v1/registry/token', service: registry.id, cert: '/etc/zot/token.pem' })
   expect(fake.files.get(`${registry.id}:/etc/zot/token.pem`)).toContain('BEGIN PUBLIC KEY')
   expect(execs.some((e) => e.instance === registry.id && e.script.startsWith('/usr/bin/zot healthcheck'))).toBe(true)
@@ -40,4 +42,27 @@ test('refuses a caller without a valid API token, and a service that is not a re
   expect((await token(`service=${registry.id}`)).status).toBe(401)
   expect((await token(`service=${registry.id}`, 'wrong-token')).status).toBe(401)
   expect((await token('service=ms-none', 'test-admin-token')).status).toBe(404)
+})
+
+test('publishes the registry at a hostname in a project zone, with an ACME certificate on the edge', async () => {
+  expect((await call('PUT', `/managed-services/${registry.id}/hostname`, { hostname: 'registry.other.org' })).status).toBe(403)
+  const before = edge.applied
+  expect((await call('PUT', `/managed-services/${registry.id}/hostname`, { hostname: 'registry.example.com' })).status).toBe(202)
+  await drain()
+  expect(edge.applied).toBe(before + 2) // HTTP for the challenge, then with the certificate
+  const service = (await call('GET', `/managed-services/${registry.id}`)).body
+  expect(service).toMatchObject({ hostname: 'registry.example.com' })
+  expect(service.privateKey).toBeUndefined()
+  const { config, certificates, hostnames } = await registryHaproxy()
+  expect(hostnames).toEqual(['registry.example.com'])
+  expect(Object.values(certificates)).toEqual(['CERT registry.example.com\nKEY'])
+  expect(config).toContain(`use_backend ${registry.id} if { ssl_fc_sni -i registry.example.com }`)
+  expect(config).toContain(`server zot ${service.endpoint}:5000`)
+})
+
+test('deleting the registry drops its bucket and key', async () => {
+  await call('DELETE', `/managed-services/${registry.id}`)
+  await drain()
+  expect(serviceBuckets.has(registry.id)).toBe(false)
+  expect((await registryHaproxy()).hostnames).toEqual([])
 })

@@ -2,6 +2,7 @@ import type { Handler } from '@cloudhatch/jobs'
 import type { Size } from '@cloudhatch/managed'
 import { giveQuota, usageOf } from '../quota.service'
 import { removeSecret } from '@cloudhatch/feature-secrets'
+import { deps } from '../deps.service'
 import { removeTokenKey } from '../registry/token.service'
 import { loadService, passwordSecret, queueJob, updateService } from '../services.service'
 import { takeBackup } from './backup.service'
@@ -26,6 +27,9 @@ export const deleteJob: Handler = async (job) => {
       await updateService(service.id, { status: 'deleted' })
       await removeSecret(service.projectId, passwordSecret(service))
       if (engine.tokenAuth) await removeTokenKey(service)
+      // A project bucket stays for the project's other services, and goes with the project.
+      if (engine.objectStorage === true) await deps().serviceBucket.revoke(service.projectId, service.id)
+      if (service.hostname) await deps().applyEdge()
       await giveQuota(service.projectId, usageOf(service.size as Size, service.storageGb))
       if (service.linkedId) {
         const linked = await loadService(service.linkedId)

@@ -10,14 +10,19 @@ import { incus } from '@cloudhatch/incus'
 import { runOne } from '@cloudhatch/jobs'
 import { engines } from '@cloudhatch/managed'
 import { and, eq, lte } from 'drizzle-orm'
+import { seal } from '@cloudhatch/feature-iam'
 import { configureManaged, managedJobs, managedServicesFeature } from '..'
 
 // The fake Incus knows each engine's image by the alias the framework asks for.
-const images = Object.values(engines).flatMap((engine) => Object.values(engine.versions).map(({ oci }) => `${oci.repository}@${oci.digest}`))
+export const images = Object.values(engines).flatMap((engine) => Object.values(engine.versions).map(({ oci }) => `${oci.repository}@${oci.digest}`))
 const socket = join(tmpdir(), `cloudhatch-managed-${process.pid}.sock`)
 
 /** Every script run in an instance, with its environment. */
 export const execs: { instance: string; script: string; env: Record<string, string> }[] = []
+/** How many times the edge config was rewritten. */
+export const edge = { applied: 0 }
+/** The services that have a bucket of their own. */
+export const serviceBuckets = new Set<string>()
 /** The project's backup storage. */
 export const stored = new Map<string, string>()
 /** The exit code the health checks get. */
@@ -50,6 +55,20 @@ export const restored = (instance: string) => Buffer.from(fake.files.get(`${inst
 configureManaged({
   incus: () => incus({ socket }),
   nic: async (_, subnetId) => ({ type: 'nic', network: `net-${subnetId}` }),
+  applyEdge: async () => {
+    edge.applied++
+  },
+  issueCertificate: async (hostname) => ({ certificate: `CERT ${hostname}`, privateKey: seal('KEY'), expiresAt: new Date(Date.now() + 90 * 86_400_000) }),
+  ownsZone: async (_, hostname) => hostname.endsWith('.example.com'),
+  serviceBucket: {
+    grant: async (_, name) => {
+      serviceBuckets.add(name)
+      return { endpoint: 'http://10.0.0.1:8333', region: 'us-east-1', bucket: `cloudhatch-svc-${name}`, accessKeyId: 'AK', secretAccessKey: 'SK' }
+    },
+    revoke: async (_, name) => {
+      serviceBuckets.delete(name)
+    },
+  },
   storage: {
     put: async (projectId, key, body) => {
       stored.set(`${projectId}/${key}`, await new Response(body).text())

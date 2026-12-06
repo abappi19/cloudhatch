@@ -5,7 +5,7 @@ import type { Principal } from '@cloudhatch/core/middlewares/guard'
 import { record } from '@cloudhatch/feature-iam'
 import { putSecret, secretValue } from '@cloudhatch/feature-secrets'
 import { enqueue } from '@cloudhatch/jobs'
-import { engines, newCredentials, type EngineName, type Size } from '@cloudhatch/managed'
+import { engines, newCredentials, type EngineName, type RestoreFrom, type Size } from '@cloudhatch/managed'
 import { managedServices, type serviceStatuses } from '../db/managed-services.schema'
 import { giveQuota, takeQuota, usageOf } from './quota.service'
 import { makeTokenKey } from './registry/token.service'
@@ -13,10 +13,10 @@ import { makeTokenKey } from './registry/token.service'
 export type Service = typeof managedServices.$inferSelect
 type Status = (typeof serviceStatuses)[number]
 
-const { password: _, ...shown } = getTableColumns(managedServices)
+const { password: _, privateKey: _key, certificate: _certificate, ...shown } = getTableColumns(managedServices)
 const live = ne(managedServices.status, 'deleted')
 
-type Shown = Omit<Service, 'password'>
+type Shown = Omit<Service, 'password' | 'privateKey' | 'certificate'>
 /** What the API shows: the row without its password, with the port clients connect to. */
 const present = <T extends Shown | undefined>(service: T) => service && { ...service, port: engines[service.engine as EngineName].port }
 
@@ -107,9 +107,10 @@ const taken = async (projectId: string, name: string) =>
  * PostgreSQL) gets that one too, as `<name>-db`, created first. Returns 'version' for a version the engine
  * doesn't offer, 'taken' when the project has the name and 'quota' when the project's quotas can't fit it.
  */
-export async function createService(projectId: string, input: Input, actor: string, apiUrl: string) {
+export async function createService(projectId: string, input: Input, actor: string, apiUrl: string, restoreFrom?: RestoreFrom) {
   const engine = engines[input.engine]
-  if (!engine.versions[input.version]) return 'version'
+  // A version of our own image that isn't published yet has no digest to run.
+  if (!engine.versions[input.version]?.oci.digest) return 'version'
   const dbName = `${input.name}-db`
   if ((await taken(projectId, input.name)) || (engine.requires && (await taken(projectId, dbName)))) return 'taken'
   if (!(await takeQuota(projectId, usageOf(input.size, input.storageGb)))) return 'quota'
@@ -124,7 +125,7 @@ export async function createService(projectId: string, input: Input, actor: stri
   }
   const service = await insert(projectId, input, linked?.id)
   if (engine.tokenAuth) await makeTokenKey(service)
-  await queueJob(service, 'create', actor, engine.tokenAuth ? { realm: `${apiUrl}/v1/registry/token` } : {})
+  await queueJob(service, 'create', actor, { ...(engine.tokenAuth ? { realm: `${apiUrl}/v1/registry/token` } : {}), ...(restoreFrom ? { restoreFrom } : {}) })
   return present(service)
 }
 

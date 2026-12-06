@@ -22,6 +22,8 @@ export const Service = t.Object({
   linkedId: t.Nullable(t.String({ description: 'The service this one keeps its data in' })),
   nodeId: t.Nullable(t.String({ description: 'The node it runs on, once placed' })),
   keepBackups: t.Integer({ description: 'How many of the newest daily backups are kept' }),
+  hostname: t.Nullable(t.String({ description: 'Where a registry is published over HTTPS, once it has a certificate' })),
+  certificateExpiresAt: t.Nullable(t.Date()),
   keepDays: t.Nullable(t.Integer({ description: 'Daily backups younger than this many days are kept too' })),
   createdAt: t.Date(),
 })

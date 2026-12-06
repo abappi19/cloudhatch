@@ -9,6 +9,7 @@ import { registryTokenRoute } from './routes/registry/token.route'
 import { managedNetworkUser } from './services/network-user.service'
 import { managedNodeUsage } from './services/placement.service'
 import { managedProjectHooks } from './services/project-hooks.service'
+import { renewRegistryCertificates } from './services/registry/publish.service'
 
 networkUsers.push(managedNetworkUser)
 nodeUsageSources.push(managedNodeUsage)
@@ -28,6 +29,19 @@ export type { ManagedDeps } from './types/deps.type'
 export const managedServicesFeature = new Elysia({ name: 'feature-managed-services' })
   .use(new Elysia({ prefix: '/v1/projects/:project' }).use(managedServicesRoute).use(sitesRoute))
   .use(registryTokenRoute)
+  .onStart(() => {
+    renewing = setInterval(
+      () => renewRegistryCertificates().catch((error) => console.error(`Registry certificate renewal failed: ${(error as Error).message}`)),
+      86_400_000,
+    )
+  })
+  .onStop(() => clearInterval(renewing))
+
+let renewing: Timer | undefined
+
+// For the edge config (features/load-balancers): the registries' HAProxy part and where it listens.
+export { registryHaproxy } from './services/registry/publish.service'
+export { REGISTRY_HTTPS_BIND } from './utils/haproxy-registries.util'
 
 // For scheduled jobs (features/schedules): a command in an instance, and a message to a queue.
 export { run as runInInstance } from './services/jobs/exec.service'

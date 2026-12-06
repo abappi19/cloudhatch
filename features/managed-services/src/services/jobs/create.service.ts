@@ -1,5 +1,6 @@
 import type { Handler } from '@cloudhatch/jobs'
-import { engines, instanceSpec, type EngineName, type Size } from '@cloudhatch/managed'
+import { engines, instanceSpec, type EngineContext, type EngineName, type RestoreFrom, type Size } from '@cloudhatch/managed'
+import { bucketName } from '../bucket.service'
 import { chooseNode } from '../placement.service'
 import { deps } from '../deps.service'
 import { credentialsOf, loadService, updateService } from '../services.service'
@@ -31,6 +32,13 @@ export const createJob: Handler = async (job) => {
       return { next: 'launch' }
     }
     case 'launch': {
+      // What the engine asks for: the token service's key, its own bucket.
+      const contextOf = async (): Promise<EngineContext> => ({
+        serviceId: service.id,
+        tokenAuth: engine.tokenAuth ? await tokenAuthOf(service, job.state.realm as string) : undefined,
+        s3: engine.objectStorage ? await deps().serviceBucket.grant(service.projectId, bucketName(service, engine)) : undefined,
+        restoreFrom: job.state.restoreFrom as RestoreFrom | undefined,
+      })
       const instance = await unlessMissing(() => incus.instances.get(service.id))
       if (!instance) {
         const linked = service.linkedId ? await loadService(service.linkedId) : undefined
@@ -42,13 +50,14 @@ export const createJob: Handler = async (job) => {
           nic: await deps().nic(service.projectId, service.subnetId),
           credentials: await credentialsOf(service),
           linked: linked && { host: linked.endpoint!, port: engines[linked.engine as EngineName].port, credentials: await credentialsOf(linked) },
+          context: await contextOf(),
         })
         // An engine with files starts once they are in.
         await incus.operations.wait((await incus.instances.create({ ...spec, start: !engine.files })).id)
       }
       if (engine.files && instance?.status !== 'Running') {
-        const auth = engine.tokenAuth ? await tokenAuthOf(service, job.state.realm as string) : undefined
-        for (const [path, content] of Object.entries(engine.files(await credentialsOf(service), auth))) await incus.instances.push(service.id, path, content)
+        for (const [path, content] of Object.entries(engine.files(await credentialsOf(service), await contextOf())))
+          await incus.instances.push(service.id, path, content)
         await incus.operations.wait((await incus.instances.setState(service.id, { action: 'start' })).id)
       }
       return { next: 'health', state: { since: Date.now() } }
@@ -66,6 +75,10 @@ export const createJob: Handler = async (job) => {
       return { next: 'setup' }
     }
     case 'setup': {
+      for (const command of engine.afterStart?.(await credentialsOf(service)) ?? []) {
+        const { exitCode } = await run(incus, service.id, command)
+        if (exitCode !== 0) throw new Error(`${command.command.slice(0, 4).join(' ')} exited with ${exitCode}`)
+      }
       if (engine.setup) await engine.setup(engine.url(await credentialsOf(service), service.endpoint!), await credentialsOf(service), deps().fetch ?? fetch)
       await updateService(service.id, { status: 'available' })
       if (engine.backup) await scheduleBackup(service)

@@ -4,6 +4,7 @@ import { db } from '@cloudhatch/db'
 import type { Size } from '@cloudhatch/managed'
 import { managedServices } from '../../db/managed-services.schema'
 import { giveQuota, resizeDelta, usageOf } from '../quota.service'
+import { publishJob } from '../registry/publish.service'
 import { backupJob } from './backup.service'
 import { createJob } from './create.service'
 import { deleteJob } from './delete.service'
@@ -39,4 +40,5 @@ export const managedJobs: Handlers = {
   'managed.restore': failing(restoreJob),
   'managed.delete': failing(deleteJob),
   'managed.backup': backupJob,
+  'managed.publish': publishJob,
 }

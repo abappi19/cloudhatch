@@ -9,6 +9,8 @@ import { queuesRoute } from './queues'
 import { topicsRoute } from './topics'
 import { usersRoute } from './users'
 import { credentialsRoute } from './credentials.route'
+import { hostnameRoute } from './hostname.route'
+import { restoreToTimeRoute } from './restore-to-time.route'
 import { resizeRoute } from './resize.route'
 import { startRoute } from './start.route'
 import { stopRoute } from './stop.route'
@@ -53,6 +55,8 @@ export const serviceRoute = new Elysia({ prefix: '/:service' })
   .use(stopRoute)
   .use(resizeRoute)
   .use(credentialsRoute)
+  .use(hostnameRoute)
+  .use(restoreToTimeRoute)
   .use(backupsRoute)
   .use(databasesRoute)
   .use(usersRoute)

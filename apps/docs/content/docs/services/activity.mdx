@@ -1,0 +1,47 @@
+---
+title: Activity log
+description: Who changed which resource, when, and how it ended.
+---
+
+Every change to a resource writes a line to its project's activity log: creating a key pair, a job that launches an instance and how it ended, an alarm changing state. The console's timeline on each resource reads it, and it doubles as the project's audit trail.
+
+Each line has:
+
+| Field                        | Example                                                        |
+| ---------------------------- | -------------------------------------------------------------- |
+| `action`                     | `instance.create.done`, `alarm.state.alarm`, `key-pair.delete` |
+| `actor`                      | A user ID, or `system` for changes cloudhatch makes itself     |
+| `resourceType`, `resourceId` | `instance`, `i-0f3a1b2c3d4e5f607`                              |
+| `jobId`                      | The job that made the change, when one did                     |
+| `message`                    | Why a job failed, or what changed                              |
+| `createdAt`                  | When                                                           |
+
+## Read it
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:8080/v1/projects/$PROJECT/activity?resourceId=i-0f3a1b2c3d4e5f607&limit=50"
+```
+
+Filter by `resourceId`, `resourceType`, `action` or `actor`, and by time with `since` and `until`. Lines come newest first, 50 at a time by default and at most 500. When there are more, the answer's `next` is a cursor: pass it as `before` to read the next page.
+
+```json
+{
+  "items": [
+    {
+      "id": 42,
+      "action": "instance.create.done",
+      "actor": "usr-…",
+      "resourceType": "instance",
+      "resourceId": "i-…",
+      "jobId": "job-…",
+      "message": null,
+      "projectId": "prj-…",
+      "createdAt": "…"
+    }
+  ],
+  "next": 41
+}
+```
+
+The fields are in the [Activity API reference](/docs/reference/api/activity).

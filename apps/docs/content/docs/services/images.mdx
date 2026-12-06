@@ -1,0 +1,25 @@
+---
+title: Images
+description: The operating systems instances start from, and images made from your own instances.
+---
+
+`GET /v1/projects/<id>/images` lists the public images and the project's own.
+
+The public images come from the [Incus image server](https://images.linuxcontainers.org), in their cloud-init variants, so `userData` and key pairs work:
+
+| ID             | System           |
+| -------------- | ---------------- |
+| `ubuntu-24.04` | Ubuntu 24.04 LTS |
+| `ubuntu-22.04` | Ubuntu 22.04 LTS |
+| `debian-13`    | Debian 13        |
+| `debian-12`    | Debian 12        |
+| `rockylinux-9` | Rocky Linux 9    |
+| `almalinux-9`  | AlmaLinux 9      |
+| `fedora-42`    | Fedora 42        |
+| `alpine-3.22`  | Alpine 3.22      |
+
+## Your own images
+
+`POST …/instances/<id>/create-image` makes an image (`img-…`) from a stopped instance. It is `pending` while it's made, then `available`, or `failed`. An image is for VMs or for containers, whichever its instance was, and lives on the node that made it. Delete one with `DELETE …/images/<id>`.
+
+The fields are in the [Compute API reference](/docs/reference/api/compute).

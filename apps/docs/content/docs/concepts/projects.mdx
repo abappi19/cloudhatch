@@ -1,0 +1,51 @@
+---
+title: Projects and roles
+description: Orgs, projects, who may do what in them, service accounts and quotas.
+---
+
+Every resource lives in a project, and projects belong to an org. Setup makes an org and a project, both named `default`. Names are lower-case letters, digits and `-`, up to 63 characters, starting with a letter or digit.
+
+IDs look like the public clouds' IDs: a type prefix and 17 hex characters, such as `prj-0f3a1b2c3d4e5f607` for a project or `i-…` for an instance. API paths take the ID: `/v1/projects/prj-…/instances`.
+
+## Cluster admins
+
+A cluster admin may do anything. The first user is one, and `CLOUDHATCH_ADMIN_TOKEN` signs in as one. Only cluster admins add users, create and delete orgs and projects, and manage [nodes](/docs/concepts/nodes).
+
+## Project roles
+
+Everyone else needs a role on a project to see or change anything in it:
+
+| Role     | May                                                                     |
+| -------- | ----------------------------------------------------------------------- |
+| `viewer` | List and read everything in the project                                 |
+| `editor` | Also create, change and delete resources                                |
+| `admin`  | Also rename the project, set members' roles and manage service accounts |
+
+```sh
+# give a user a role, or change it
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/members/usr-… -d '{ "role": "editor" }'
+```
+
+Without the role a request gets `403`, and a project that doesn't exist or was deleted gets `404`. `GET /v1/projects` lists the projects you have a role on, and `GET /v1/projects/<id>` includes your role.
+
+## Service accounts
+
+A service account is a user that belongs to one project, for programs rather than people. It can't sign in with a password. A project admin creates it with a role, then makes [API tokens or access keys](/docs/services/iam) for it under `/v1/projects/<id>/service-accounts/<account>/`.
+
+## Quotas
+
+A project can have a limit on each of `instances`, `vcpus`, `memoryMb`, `diskGb`, `buckets` and `publicIps`. There is no limit until a cluster admin sets one:
+
+```sh
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/quotas/diskGb -d '{ "limit": 500 }'
+```
+
+A request that would go over a limit gets `403`. A limit below what the project already uses blocks new use and leaves the rest alone. `POST /v1/projects/<id>/quotas/reconcile` recounts the use.
+
+<Callout type="warn">
+  Volumes, buckets, elastic IPs and managed services count against quotas. Launching an instance doesn't check the instance, vCPU or memory quotas yet.
+</Callout>
+
+Deleting a project runs as a job that deletes what's in it. The endpoints are in the [Projects API reference](/docs/reference/api/projects).

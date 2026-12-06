@@ -1,0 +1,55 @@
+---
+title: Auto-scaling
+description: Groups of identical instances that grow and shrink to keep a metric near a target.
+---
+
+<Callout type="warn">
+  You can create, change and delete auto-scaling groups, but the API doesn't run their scaling job yet: it waits for target groups to look up instance
+  addresses. Until then a group keeps the sizes you set and launches nothing.
+</Callout>
+
+An auto-scaling group launches instances from a launch template and keeps their number between `minSize` and `maxSize`. Its target-tracking policy moves `desiredCapacity` to keep a metric, averaged over the group's instances, near `targetValue`.
+
+## Create a group
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/autoscaling-groups -d '{
+    "name": "web",
+    "launchTemplate": { "instanceType": "t-small", "image": "debian/12", "keyPairId": "key-…", "subnetId": "subnet-…" },
+    "minSize": 2,
+    "maxSize": 10,
+    "targetMetric": "cpu",
+    "targetValue": 50,
+    "targetGroupId": "tg-…"
+  }'
+```
+
+| Field                     | Default   | What it does                                                                                               |
+| ------------------------- | --------- | ---------------------------------------------------------------------------------------------------------- |
+| `launchTemplate`          |           | The instance type, image, key pair, cloud-init `userData` and subnet of every instance the group launches  |
+| `minSize`, `maxSize`      |           | From 0 to 100                                                                                              |
+| `desiredCapacity`         | `minSize` | How many instances to run now                                                                              |
+| `targetMetric`            | `cpu`     | One of the [metrics](/docs/services/monitoring)                                                            |
+| `targetValue`             |           | The average to keep the metric near, such as 50 (% CPU)                                                    |
+| `scaleOutCooldownSeconds` | 60        | Wait after a change before scaling out again                                                               |
+| `scaleInCooldownSeconds`  | 300       | Wait after a change before scaling in                                                                      |
+| `healthCheckGraceSeconds` | 300       | How long a new instance has to start before it's checked                                                   |
+| `targetGroupId`           | none      | A [load balancer target group](/docs/services/load-balancers) for the instances. It can't be changed later |
+
+`minSize ≤ desiredCapacity ≤ maxSize` must hold, or the API answers `400`. `PATCH` changes any field except the name and the target group.
+
+## How it scales
+
+Every minute the group's job does this:
+
+1. An instance past its grace period that isn't running is terminated, and a new one takes its place. One that is running goes into service and joins the target group.
+2. It averages the target metric over the instances in service and works out `ceil(instances in service × metric ÷ target)`, kept between min and max.
+3. If that is higher, desired capacity jumps straight to it once the scale-out cooldown has passed. If it is lower, desired capacity drops by one instance, and only after the scale-in cooldown.
+4. It launches instances until there are as many as desired, or terminates the oldest ones down to it.
+
+With no metric data, desired capacity stays where it is.
+
+Deleting a group answers `202`. Its job terminates the instances, then removes the group.
+
+Every launch, termination and change of desired capacity, with the metric and target behind it, is in the group's [activity](/docs/services/activity). The fields are in the [Compute API reference](/docs/reference/api/compute).

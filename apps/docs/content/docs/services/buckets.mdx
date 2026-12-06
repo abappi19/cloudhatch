@@ -1,0 +1,51 @@
+---
+title: Buckets
+description: S3-compatible object storage, reached with access keys and the usual S3 tools.
+---
+
+Buckets are stored in [SeaweedFS](https://github.com/seaweedfs/seaweedfs), which serves the S3 API on port 8333 of the node. You manage buckets through the cloudhatch API, and read and write objects through the S3 endpoint with any S3 client.
+
+<Callout type="warn">
+  cloudhatch doesn't start SeaweedFS yet. Run it with `vendor/seaweedfs/4.56/run.sh`, and give the control plane its admin key in `CLOUDHATCH_S3_ADMIN_KEY` and
+  `CLOUDHATCH_S3_ADMIN_SECRET` ([Environment variables](/docs/reference/environment)). Without them, bucket requests fail.
+</Callout>
+
+## Create a bucket
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/buckets -d '{
+    "name": "photos-acme",
+    "public": false,
+    "expireDays": 30,
+    "cors": [{ "allowedOrigins": ["https://acme.example"], "allowedMethods": ["GET", "PUT"] }]
+  }'
+```
+
+| Field        | Notes                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`       | 3 to 63 lower-case letters, digits and `-`, unique in the whole cluster. Names starting with `cloudhatch-` are reserved                           |
+| `public`     | Anyone may read its objects, without listing them                                                                                                 |
+| `cors`       | Up to 100 rules: `allowedOrigins`, `allowedMethods` (`GET`, `PUT`, `POST`, `DELETE`, `HEAD`), and optionally `allowedHeaders` and `maxAgeSeconds` |
+| `expireDays` | Delete objects this many days after they were written, 1 to 36500. `null` turns it off                                                            |
+
+The bucket is `creating`, then `available`. `PATCH` changes the last three fields. Delete a bucket once it's empty (`409` otherwise). Buckets count against the project's `buckets` [quota](/docs/concepts/projects#quotas).
+
+## Access keys
+
+S3 requests are signed with an [access key](/docs/services/iam#access-keys). Give a key access to a bucket:
+
+```sh
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/buckets/photos-acme/grants/CHAK… -d '{ "access": "read-write" }'
+```
+
+`access` is `read` or `read-write`; `DELETE` on the same path takes it away. Then use the bucket from the [AWS CLI](/docs/aws/aws-cli#s3) or an SDK.
+
+## Presigned URLs and usage
+
+`POST …/buckets/<name>/presign` with `{ "key": "cat.jpg", "method": "GET", "expiresIn": 3600 }` returns a URL anyone can use to read (`GET`) or upload (`PUT`) that one object until it expires, at most 7 days later. The URL's host is `CLOUDHATCH_S3_PUBLIC_URL`.
+
+`GET …/buckets/<name>/usage` counts the bucket's objects and their size.
+
+The fields are in the [Buckets API reference](/docs/reference/api/buckets).

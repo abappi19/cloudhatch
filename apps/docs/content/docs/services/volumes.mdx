@@ -1,0 +1,32 @@
+---
+title: Volumes and snapshots
+description: Block disks you attach to instances, and point-in-time snapshots of them.
+---
+
+A volume is a block disk on one node, made in that node's storage pool. It attaches to one VM at a time, and only to a VM on the same node. To make a volume for a given instance, pass its `instanceId` when you create the volume, and cloudhatch puts it on that instance's node.
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/volumes \
+  -d '{ "name": "data", "sizeGib": 50, "instanceId": "i-…", "readLimit": "500iops", "writeLimit": "100MB" }'
+```
+
+| Field                     | Notes                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `sizeGib`                 | 1 to 65536                                                                                   |
+| `readLimit`, `writeLimit` | Optional caps, in IOPS (`500iops`) or bytes per second (`100MB`, `1GiB`). `null` removes one |
+
+A volume goes `creating`, then `available`. `POST …/volumes/<id>/attach` with an `instanceId` makes it `in-use`, and `POST …/volumes/<id>/detach` makes it `available` again. `PATCH` grows it or changes its limits; it can't shrink (`400`). Delete a volume only when it's detached (`409` otherwise). Each of these is a [job](/docs/concepts/jobs) and answers `202`. A volume counts against the project's `diskGb` [quota](/docs/concepts/projects#quotas).
+
+## Snapshots
+
+A snapshot keeps a volume's contents as they were when it was taken:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/snapshots -d '{ "volumeId": "vol-…", "name": "before-upgrade" }'
+```
+
+Names are unique per volume. `GET …/snapshots?volumeId=vol-…` lists one volume's snapshots. `POST …/snapshots/<id>/restore` rolls the volume back to the snapshot, size included; detach the volume first. Deleting a volume deletes its snapshots.
+
+The fields are in the [Volumes](/docs/reference/api/volumes) and [Snapshots](/docs/reference/api/snapshots) API references.

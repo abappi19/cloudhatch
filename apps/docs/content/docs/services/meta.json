@@ -1,0 +1,19 @@
+{
+  "pages": [
+    "instances",
+    "images",
+    "key-pairs",
+    "volumes",
+    "buckets",
+    "vpcs",
+    "load-balancers",
+    "managed-services",
+    "analytics",
+    "monitoring",
+    "alarms",
+    "auto-scaling",
+    "activity",
+    "iam",
+    "cluster-operations"
+  ]
+}

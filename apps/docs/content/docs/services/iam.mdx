@@ -1,0 +1,55 @@
+---
+title: IAM
+description: Users, signing in, two-step codes, API tokens and access keys.
+---
+
+## Users
+
+Cluster admins add users:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/iam/users -d '{ "username": "bob", "password": "a long password", "admin": false }'
+```
+
+Usernames are lower-case letters, digits, `.`, `_` and `-`. Passwords are 12 to 1024 characters. A user sees nothing until a project admin gives them a [role on a project](/docs/concepts/projects#project-roles). `PUT /v1/iam/me/password` changes your own password, and a cluster admin resets anyone's with `PUT /v1/iam/users/<id>/password`.
+
+## Ways to sign in
+
+| Way                      | Used by               | How                                                                     |
+| ------------------------ | --------------------- | ----------------------------------------------------------------------- |
+| Session                  | The console           | `POST /v1/iam/sessions` sets a `cloudhatch_session` cookie for 12 hours |
+| API token                | Scripts and the API   | `Authorization: Bearer cht_…`                                           |
+| Access key               | S3, EC2 and AWS tools | A SigV4 signature ([AWS CLI and SDKs](/docs/aws/aws-cli))               |
+| `CLOUDHATCH_ADMIN_TOKEN` | Automation            | `Authorization: Bearer <token>`, as a cluster admin                     |
+
+Five failed sign-ins in a row for a username from one address lock it out for 15 minutes (`429`).
+
+## API tokens
+
+Sign in once, then make a token:
+
+```sh
+curl -c cookies -H 'content-type: application/json' \
+  http://localhost:8080/v1/iam/sessions -d '{ "username": "alice", "password": "a long password" }'
+curl -b cookies -H 'content-type: application/json' \
+  http://localhost:8080/v1/iam/tokens -d '{ "name": "laptop", "expiresInDays": 90 }'
+```
+
+The answer's `token` (`cht_…`) is shown only this once; cloudhatch keeps a hash of it. Without `expiresInDays` it doesn't expire. `DELETE /v1/iam/tokens/<id>` revokes one.
+
+## Access keys
+
+```sh
+curl -b cookies -H 'content-type: application/json' http://localhost:8080/v1/iam/access-keys -d '{ "name": "backup-script" }'
+```
+
+The answer has the key's `id` (20 characters starting with `CHAK`, the access key ID) and its `secret`, shown only this once. Signed requests may be up to 15 minutes off the server's clock. A key reaches only the buckets it has been [granted](/docs/services/buckets#access-keys), and in EC2 does what its user's project role allows.
+
+API tokens and access keys belong to users. For a program, make a [service account](/docs/concepts/projects#service-accounts) and give it its own.
+
+## Two-step codes (TOTP)
+
+`POST /v1/iam/totp` returns a secret and an `otpauth://` URI for an authenticator app. Confirm with a current code at `POST /v1/iam/totp/confirm` with `{ "code": "123456" }`. From then on, signing in without `code` answers `401` with `{ "totp": true }`; send the password again with the code. `DELETE /v1/iam/totp` with a current code turns it off.
+
+The fields are in the [IAM API reference](/docs/reference/api/iam).

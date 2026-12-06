@@ -1,0 +1,20 @@
+---
+title: Introduction
+description: What cloudhatch is, and how far along it is.
+---
+
+cloudhatch is a self-hosted cloud. You install it on a Linux machine, or on a Mac where it runs inside a Linux VM, and that machine becomes a node of your own cluster. You then launch instances, networks, load balancers, buckets and managed databases through an HTTP API laid out like the big public clouds' APIs, and through a web console.
+
+Under the hood, [Incus](https://linuxcontainers.org/incus/) runs the VMs and containers, SeaweedFS stores objects, HAProxy and OVN carry the traffic, and VictoriaMetrics and VictoriaLogs keep metrics and logs. cloudhatch drives each of them over its own API, and pins the version it installs under `vendor/` in the repository.
+
+<Callout type="warn" title="Early development">
+  cloudhatch is not ready for real workloads. The code is tested against a fake Incus, and has not yet run end to end on a real node or a Mac. There are no
+  packages yet: you build it from source. Pages say where a part is built but not connected yet.
+</Callout>
+
+## Where to start
+
+- [Install on Linux](/docs/getting-started/linux), or [on a Mac](/docs/getting-started/macos), then do the [first-run setup](/docs/getting-started/first-run-setup).
+- [Projects and roles](/docs/concepts/projects) and [Nodes](/docs/concepts/nodes) explain the pieces every service uses.
+- Each service has its own page, and the [API reference](/docs/reference/api/compute) lists every endpoint.
+- The [AWS CLI and SDKs](/docs/aws/aws-cli) work against the S3 and EC2 endpoints.

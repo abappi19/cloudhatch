@@ -1,0 +1,100 @@
+---
+title: Install on Linux
+description: Build cloudhatch from source and run the control plane on a Linux machine.
+---
+
+<Callout type="warn">
+  No release has been published yet, so the install script has nothing to download. Until there is one, [build from source](#build-from-source). None of this
+  has been run end to end on a real machine yet.
+</Callout>
+
+## What the machine needs
+
+`cloudhatch preflight` checks these and prints one line per check, `✓` when it passes, `✗` when a required check fails and `!` when an optional one does. It exits 1 if a required check failed.
+
+| Check                | Needs                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `root`               | Run as root (with `sudo`)                                                                                          |
+| `distro`             | Debian 12 or 13, Ubuntu 22.04 or 24.04, or Fedora                                                                  |
+| `arch`               | amd64 or arm64                                                                                                     |
+| `cgroup2`            | The unified cgroup hierarchy                                                                                       |
+| `disk`               | 20 GB free under `/var/lib`                                                                                        |
+| `memory`             | 2 GB                                                                                                               |
+| `kvm` (optional)     | `/dev/kvm`. Without it the node runs containers only                                                               |
+| `storage` (optional) | Picks the storage driver: ZFS when its module is loaded, else LVM when `lvcreate` is there, else a plain directory |
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/abappi19/cloudhatch/main/packaging/install.sh | sh
+```
+
+On Debian, Ubuntu and Fedora the script installs the `.deb` or `.rpm`, which starts the `cloudhatch` systemd service. On other distributions it installs the plain binary in `/usr/local/bin`. It checks every download against the release's `SHA256SUMS` and stops if one doesn't match. Running it again upgrades.
+
+| Option                | What it does                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `--join <token>`      | Join an existing cluster after installing ([Add more machines](#add-more-machines)) |
+| `--version <version>` | Install that release instead of the latest                                          |
+| `--dry-run`           | Print what it would do, and do nothing                                              |
+
+The service runs `cloudhatch serve` with the database at `/var/lib/cloudhatch/cloudhatch.db`. Put other settings, such as `CLOUDHATCH_PORT=9090`, in `/etc/cloudhatch/cloudhatch.env`; see [Environment variables](/docs/reference/environment).
+
+## Build from source
+
+You need [Bun](https://bun.sh).
+
+```sh
+git clone https://github.com/abappi19/cloudhatch.git
+cd cloudhatch
+bun install
+bun run --cwd apps/cloudhatch build   # writes apps/cloudhatch/dist/cloudhatch
+sudo install apps/cloudhatch/dist/cloudhatch /usr/local/bin/
+```
+
+## Run the control plane
+
+The packages start it as a service. Built from source, start it yourself:
+
+```sh
+sudo cloudhatch preflight
+sudo cloudhatch serve
+```
+
+`serve` migrates the database, then listens on port 8080 (`CLOUDHATCH_PORT` changes it) and prints `Listening on http://localhost:8080`. Until the [first-run setup](/docs/getting-started/first-run-setup) is done, it also prints a one-time setup token. Once setup gives this machine the `compute` role, `serve` installs and sets up Incus (when it runs as root) and starts this machine's node agent.
+
+Incus comes from the packages its maintainers publish (the Zabbly repository), pinned to the version in `vendor/incus/`. The installer checks the repository key's checksum before trusting it.
+
+Started by hand, the database is a SQLite file, `data/cloudhatch.db` under the directory you start from; set `CLOUDHATCH_DB` to put it elsewhere. All the settings are on [Environment variables](/docs/reference/environment).
+
+`cloudhatch status` says whether the control plane answers, the cluster's name or that setup is waiting, and whether Incus is installed and set up. It exits 0 when the control plane is up and 3 when it isn't.
+
+<Callout>
+  The web console isn't served by the control plane yet. Use the API, or run the console from source with `bun run --cwd apps/console dev` (it listens on port
+  5180 and forwards `/v1` to the API).
+</Callout>
+
+## Add more machines
+
+On the control plane, make a join token (cluster admins only). It works once, for an hour:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" http://localhost:8080/v1/nodes/join-tokens
+```
+
+On the new machine, install and join in one step:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/abappi19/cloudhatch/main/packaging/install.sh | sh -s -- --join <token>
+```
+
+or, with cloudhatch already installed:
+
+```sh
+sudo cloudhatch join <token> --name node-2
+```
+
+`join` runs the preflight checks, installs Incus, joins the cluster, saves the node's settings in `/etc/cloudhatch/node.json` and runs the agent in the foreground. See [Nodes](/docs/concepts/nodes).
+
+## Remove it
+
+`cloudhatch uninstall` says how to remove the package. `cloudhatch uninstall --purge` deletes the database and the node settings; it refuses while cloudhatch is still running here. Incus and its instances stay.

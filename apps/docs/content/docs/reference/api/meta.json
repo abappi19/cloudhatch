@@ -1,0 +1,23 @@
+{
+  "title": "API",
+  "pages": [
+    "activity",
+    "analytics",
+    "buckets",
+    "compute",
+    "elastic-ips",
+    "health",
+    "iam",
+    "load-balancers",
+    "managed-services",
+    "monitoring",
+    "nodes",
+    "operations",
+    "projects",
+    "security-groups",
+    "setup",
+    "snapshots",
+    "vpcs",
+    "volumes"
+  ]
+}

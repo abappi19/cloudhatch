@@ -1,0 +1,63 @@
+---
+title: VPCs and networking
+description: Private networks, subnets, firewall rules and public addresses for instances.
+---
+
+A VPC is a private network for a project's instances, split into subnets. Security groups are its firewall rules, and an elastic IP brings traffic from a public address to an address inside it.
+
+## Network modes
+
+A VPC is made in one of two modes, chosen when you create it, and keeps it:
+
+| Mode   | When                               | Built on                                 |
+| ------ | ---------------------------------- | ---------------------------------------- |
+| `lite` | The cluster has one node           | Incus bridge networks on that node       |
+| `ovn`  | The cluster has more than one node | OVN, through Incus, so a VPC spans nodes |
+
+<Callout type="warn">The `ovn` mode needs OVN set up on the cluster, with an Incus network named `UPLINK`. The installer doesn't set up OVN yet.</Callout>
+
+## VPCs and subnets
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/vpcs -d '{ "name": "main", "cidr": "10.0.0.0/16" }'
+
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/vpcs/vpc-…/subnets -d '{ "name": "web", "cidr": "10.0.1.0/24", "nat": true }'
+```
+
+A VPC's block is a private range from /16 to /28, and each subnet's is inside it. With `nat` (the default), instances in the subnet reach the internet through the node. A subnet is `pending` until it is `available`. Launch an instance into one with its `subnetId`. Delete a VPC once it has no subnets or security groups left.
+
+## Security groups
+
+A security group belongs to a VPC and holds `ingress` and `egress` rules. With no rules, nothing comes in, and everything may go out.
+
+```json
+{
+  "vpcId": "vpc-…",
+  "name": "web",
+  "ingress": [
+    { "protocol": "tcp", "ports": "443", "cidr": "0.0.0.0/0", "description": "HTTPS" },
+    { "protocol": "tcp", "ports": "8000-8100", "cidr": "10.0.0.0/16" }
+  ]
+}
+```
+
+`protocol` is `tcp`, `udp`, `icmp` or `all`, and `ports` (TCP and UDP only) is one port or a range. `PUT …/security-groups/<id>` replaces all of a group's rules. A group still used by an instance can't be deleted.
+
+## Elastic IPs
+
+There is no pool of public addresses. You allocate an IPv4 address the node already answers on (its own, or one routed to it), then point it at an address in a subnet:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/elastic-ips -d '{ "address": "203.0.113.10" }'
+
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/elastic-ips/eipalloc-…/association \
+  -d '{ "subnetId": "subnet-…", "privateAddress": "10.0.1.5", "instanceId": "i-…" }'
+```
+
+`DELETE …/association` disassociates it, and only then can it be released. Elastic IPs count against the `publicIps` [quota](/docs/concepts/projects#quotas).
+
+The fields are in the [VPCs](/docs/reference/api/vpcs), [Security groups](/docs/reference/api/security-groups) and [Elastic IPs](/docs/reference/api/elastic-ips) API references.

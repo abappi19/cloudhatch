@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "index",
+    "---Get started---",
+    "...getting-started",
+    "---Concepts---",
+    "...concepts",
+    "---Services---",
+    "...services",
+    "---AWS tools---",
+    "...aws",
+    "---Reference---",
+    "...reference"
+  ]
+}

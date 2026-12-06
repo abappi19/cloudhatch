@@ -1,0 +1,38 @@
+---
+title: Nodes
+description: The machines in a cluster, their roles, and how one joins.
+---
+
+A node is a machine in the cluster. The first one runs the control plane: the API, the database and the job worker. Every node runs Incus and a node agent that keeps a websocket open to the control plane.
+
+## Roles
+
+| Role      | What it does                                                                           |
+| --------- | -------------------------------------------------------------------------------------- |
+| `control` | Runs the control plane                                                                 |
+| `compute` | Runs instances                                                                         |
+| `storage` | Holds volumes and object storage                                                       |
+| `edge`    | Runs the shared HAProxy for load balancers. When no node has it, every ready node does |
+
+The first node gets its roles at [setup](/docs/getting-started/first-run-setup). A join token can name the roles of the node that uses it.
+
+## Status
+
+| Status     | When                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `joining`  | It has joined, and its agent hasn't said hello yet                                                                        |
+| `ready`    | Its agent is connected                                                                                                    |
+| `offline`  | It missed three heartbeats in a row                                                                                       |
+| `draining` | An admin drained it: nothing new is placed on it. What runs there stays, and it stays draining after its agent reconnects |
+
+## Add a node
+
+Cluster admins make a join token with `POST /v1/nodes/join-tokens`. A token works once and expires after an hour. The answer includes the command to run on the new machine:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/abappi19/cloudhatch/main/packaging/install.sh | sh -s -- --join <token>
+```
+
+The new machine installs cloudhatch and Incus, joins the control plane's Incus cluster and starts its agent. Its settings are saved in `/etc/cloudhatch/node.json`; from then on `cloudhatch serve` on that machine runs only the agent. See [Install on Linux](/docs/getting-started/linux#add-more-machines).
+
+`GET /v1/nodes` lists the nodes, and `POST /v1/nodes/<id>/drain` drains one. The endpoints are in the [Nodes API reference](/docs/reference/api/nodes).

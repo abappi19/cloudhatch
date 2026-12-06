@@ -1,0 +1,29 @@
+---
+title: Environment variables
+description: The settings the control plane, the node agent and the command line read.
+---
+
+The control plane checks its settings when it starts, and stops with `The environment is not right:` and a line for each bad one. With the packages, put them in `/etc/cloudhatch/cloudhatch.env`.
+
+## Control plane
+
+| Variable                                                | Default                                                                    | What it does                                                          |
+| ------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `CLOUDHATCH_PORT`                                       | `8080`                                                                     | The port the API listens on                                           |
+| `CLOUDHATCH_DB`                                         | `data/cloudhatch.db` (`/var/lib/cloudhatch/cloudhatch.db` in the packages) | The SQLite database file                                              |
+| `CLOUDHATCH_ADMIN_TOKEN`                                | not set                                                                    | A bearer token, 16 characters or more, that acts as a cluster admin   |
+| `CLOUDHATCH_BACKUP_DIR`                                 | `backups/` next to the database                                            | Where [database backups](/docs/services/cluster-operations) go        |
+| `CLOUDHATCH_VICTORIAMETRICS_URL`                        | not set                                                                    | VictoriaMetrics, for [metrics](/docs/services/monitoring)             |
+| `CLOUDHATCH_VICTORIALOGS_URL`                           | not set                                                                    | VictoriaLogs, for [logs](/docs/services/monitoring#logs)              |
+| `CLOUDHATCH_S3_URL`                                     | `http://127.0.0.1:8333`                                                    | The object store's S3 endpoint, for [buckets](/docs/services/buckets) |
+| `CLOUDHATCH_S3_PUBLIC_URL`                              | `CLOUDHATCH_S3_URL`                                                        | The S3 address put in presigned URLs, as clients reach it             |
+| `CLOUDHATCH_S3_FILER_URL`                               | `http://127.0.0.1:8888`                                                    | The object store's filer, which bucket usage reads                    |
+| `CLOUDHATCH_S3_ADMIN_KEY`, `CLOUDHATCH_S3_ADMIN_SECRET` | not set                                                                    | The object store's admin key. Bucket requests fail without them       |
+
+## Command line and nodes
+
+| Variable                    | Default                       | What it does                                                          |
+| --------------------------- | ----------------------------- | --------------------------------------------------------------------- |
+| `CLOUDHATCH_ADMIN_PASSWORD` |                               | The first admin's password for `cloudhatch init --non-interactive`    |
+| `CLOUDHATCH_NODE_CONFIG`    | `/etc/cloudhatch/node.json`   | Where a joined node keeps its settings                                |
+| `CLOUDHATCH_NODE_ADDRESS`   | the machine's private address | The address this node's Incus uses to talk to the rest of the cluster |

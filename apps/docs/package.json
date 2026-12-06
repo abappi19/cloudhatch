@@ -7,10 +7,10 @@
   "scripts": {
     "dev": "react-router dev",
     "gen": "bun scripts/gen.ts",
-    "gen:check": "bun scripts/gen.ts --check",
     "build": "bun scripts/gen.ts && react-router build",
     "typecheck": "react-router typegen && tsc --noEmit",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "test": "bun scripts/gen.ts --check"
   },
   "dependencies": {
     "@react-router/node": "8.5.2",

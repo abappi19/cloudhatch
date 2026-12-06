@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { db } from '@cloudhatch/db'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { runOne } from '@cloudhatch/jobs'
-import { backupStore, bucketJobs, bucketsFeature, configureBuckets, uploadBackup } from '..'
+import { backupStore, bucketJobs, bucketsFeature, configureBuckets, serviceBucket, uploadBackup } from '..'
 
 // Against a running object store (vendor/seaweedfs/<version>/run.sh), with CLOUDHATCH_S3_URL,
 // CLOUDHATCH_S3_FILER_URL, CLOUDHATCH_S3_ADMIN_KEY and CLOUDHATCH_S3_ADMIN_SECRET set to it and
@@ -82,6 +82,26 @@ describe.skipIf(process.env.CLOUDHATCH_TEST_SEAWEEDFS !== '1')('a running Seawee
       secretAccessKey: process.env.CLOUDHATCH_S3_ADMIN_SECRET,
     })
     expect((await admin.list()).contents?.some((o) => o.size === 3 * 1024 * 1024)).toBe(true)
+
+    const service = await serviceBucket.grant(project.id, 'wal')
+    const scoped = new Bun.S3Client({
+      endpoint: url,
+      bucket: service.bucket,
+      region: service.region,
+      accessKeyId: service.accessKeyId,
+      secretAccessKey: service.secretAccessKey,
+    })
+    await eventually(() => scoped.write('0001.wal', 'wal'))
+    await expect(
+      new Bun.S3Client({
+        endpoint: url,
+        bucket: name,
+        region: service.region,
+        accessKeyId: service.accessKeyId,
+        secretAccessKey: service.secretAccessKey,
+      }).write('x', 'x'),
+    ).rejects.toThrow()
+    await serviceBucket.revoke(project.id, 'wal')
 
     await as(writer).delete('hello.txt')
     await as(writer).delete('up.txt')

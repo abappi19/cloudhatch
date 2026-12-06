@@ -4,7 +4,7 @@ import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { runOne } from '@cloudhatch/jobs'
-import { backupStore, bucketJobs, bucketsFeature, configureBuckets, deleteProjectBuckets, uploadBackup } from '..'
+import { backupStore, bucketJobs, bucketsFeature, configureBuckets, deleteProjectBuckets, serviceBucket, uploadBackup } from '..'
 import { startFakeObjectStore } from './fake-object-store'
 
 const store = startFakeObjectStore()
@@ -127,6 +127,23 @@ test("a deleted project's buckets are emptied and deleted, and its backups with 
   expect(store.buckets.has('leftover')).toBe(false)
   expect(store.buckets.has(`cloudhatch-backups-${project!.id}`)).toBe(false)
   expect((await call('GET', `/${bucket.id}`)).status).toBe(404)
+})
+
+test('a service bucket comes with a key for it alone, the same each time, and goes with its revoke', async () => {
+  const first = await serviceBucket.grant(project!.id, 'registry')
+  expect(await serviceBucket.grant(project!.id, 'registry')).toEqual(first)
+  expect(first).toMatchObject({ endpoint: store.url, region: 'us-east-1', bucket: `cloudhatch-svc-${project!.id}-registry` })
+  expect(store.identities.get(first.accessKeyId)).toMatchObject({
+    credentials: [{ access_key: first.accessKeyId, secret_key: first.secretAccessKey }],
+    actions: [`Read:${first.bucket}`, `List:${first.bucket}`, `Write:${first.bucket}`],
+  })
+  expect((await serviceBucket.grant(project!.id, 'wal')).accessKeyId).not.toBe(first.accessKeyId)
+  store.buckets.get(first.bucket)!.objects.set('blob', { body: new Uint8Array(1), modified: new Date() })
+  await serviceBucket.revoke(project!.id, 'registry')
+  await serviceBucket.revoke(project!.id, 'registry')
+  expect(store.identities.has(first.accessKeyId)).toBe(false)
+  expect(store.buckets.has(first.bucket)).toBe(false)
+  await expect(serviceBucket.grant(project!.id, 'Bad Name')).rejects.toThrow()
 })
 
 test('answers 404 for a project that does not exist, and 401 without a token', async () => {

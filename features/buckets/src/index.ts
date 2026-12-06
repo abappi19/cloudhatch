@@ -8,6 +8,7 @@ export const bucketsFeature = new Elysia({ name: 'feature-buckets' }).use(bucket
 
 export { bucketJobs } from './services/bucket-jobs.service'
 export { backupStore, uploadBackup } from './services/backup-store.service'
+export { serviceBucket } from './services/service-bucket.service'
 export { configureBuckets, type BucketDeps } from './services/deps.service'
 export { deleteProjectBuckets } from './services/project-hooks.service'
 export { buckets, bucketGrants, type Bucket } from './db/buckets.schema'

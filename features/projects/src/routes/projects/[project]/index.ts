@@ -1,33 +1,36 @@
 import { Elysia, t } from 'elysia'
 import { Name } from '../../../consts/name.const'
-import { guard } from '@cloudhatch/core/middlewares/guard'
+import { guard, isClusterAdmin } from '@cloudhatch/core/middlewares/guard'
 import { record } from '@cloudhatch/feature-iam'
-import { can, roleOn } from '../../../services/access.service'
-import { getProject, renameProject } from '../../../services/projects.service'
+import { projectScope } from '../../../middlewares/project-scope.middleware'
+import { roleOn } from '../../../services/access.service'
+import { deleteProject, getProject, renameProject } from '../../../services/projects.service'
 import { membersRoutes } from './members'
 
 export const projectRoutes = new Elysia({ prefix: '/:project' })
   .use(guard)
-  .get(
-    '',
-    async ({ principal, params, status }) => {
-      const project = await getProject(params.project)
-      if (!project) return status(404, { message: 'No such project.' })
-      if (!(await can(principal, project.id, 'project.read'))) return status(403, { message: 'You have no role on this project.' })
-      return { ...project, role: (await roleOn(principal, project.id)) ?? null }
-    },
-    { detail: { summary: 'Get a project', description: 'With your role on it (null for a cluster admin without one).' } },
-  )
+  .use(projectScope('project'))
+  .get('', async ({ principal, projectId }) => ({ ...(await getProject(projectId))!, role: (await roleOn(principal, projectId)) ?? null }), {
+    detail: { summary: 'Get a project', description: 'With your role on it (null for a cluster admin without one).' },
+  })
   .patch(
     '',
-    async ({ principal, params, body, status }) => {
-      if (!(await getProject(params.project))) return status(404, { message: 'No such project.' })
-      if (!(await can(principal, params.project, 'project.update'))) return status(403, { message: 'Renaming a project needs the admin role.' })
-      const project = await renameProject(params.project, body.name)
+    async ({ principal, projectId, body, status }) => {
+      const project = await renameProject(projectId, body.name)
       if (project === 'taken') return status(409, { message: `This org already has a project called ${body.name}.` })
-      await record(principal, { resourceType: 'project', resourceId: params.project, projectId: params.project, action: 'project.update', message: body.name })
+      await record(principal, { resourceType: 'project', resourceId: projectId, projectId, action: 'project.update', message: body.name })
       return project
     },
     { body: t.Object({ name: Name }), detail: { summary: 'Rename a project' } },
+  )
+  .delete(
+    '',
+    async ({ principal, projectId, status }) => {
+      if (!isClusterAdmin(principal)) return status(403, { message: 'Only a cluster admin can delete projects.' })
+      await deleteProject(projectId)
+      await record(principal, { resourceType: 'project', resourceId: projectId, projectId, action: 'project.delete' })
+      return { ok: true }
+    },
+    { detail: { summary: 'Delete a project', description: 'It leaves every list and takes no new resources. Its name stays taken in its org.' } },
   )
   .use(membersRoutes)

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { projects } from '@cloudhatch/db/schema/orgs.schema'
 import { isClusterAdmin, type Principal } from '@cloudhatch/core/middlewares/guard'
@@ -11,6 +11,7 @@ export const listProjects = (principal: Principal | null, orgId?: string) =>
     .from(projects)
     .where(
       and(
+        isNull(projects.deletedAt),
         orgId ? eq(projects.orgId, orgId) : undefined,
         isClusterAdmin(principal)
           ? undefined
@@ -25,7 +26,24 @@ export const listProjects = (principal: Principal | null, orgId?: string) =>
     )
     .orderBy(projects.name)
 
-export const getProject = async (id: string) => (await db.select().from(projects).where(eq(projects.id, id)))[0]
+/** A project that isn't deleted. */
+export const getProject = async (id: string) =>
+  (
+    await db
+      .select()
+      .from(projects)
+      .where(and(eq(projects.id, id), isNull(projects.deletedAt)))
+  )[0]
+
+/** Soft-deletes a project: it leaves every list and takes no new resources. Its name stays taken in its org. */
+export const deleteProject = async (id: string) =>
+  (
+    await db
+      .update(projects)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(projects.id, id), isNull(projects.deletedAt)))
+      .returning({ id: projects.id })
+  ).length > 0
 
 /** Creates a project in an org, or returns undefined when the org already has one by that name. */
 export const createProject = async (orgId: string, name: string) => (await db.insert(projects).values({ orgId, name }).onConflictDoNothing().returning())[0]

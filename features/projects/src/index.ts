@@ -4,4 +4,6 @@ import { routes } from './routes'
 export const projects = new Elysia({ name: 'feature-projects' }).use(routes)
 
 export { minRole, permissions } from './consts/permissions.const'
+export { projectScope } from './middlewares/project-scope.middleware'
 export { can, roleOn } from './services/access.service'
+export { getProject } from './services/projects.service'

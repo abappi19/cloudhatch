@@ -15,6 +15,13 @@
       "when": 1796561587567,
       "tag": "0001_whole_spacker_dave",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796561842975,
+      "tag": "0002_violet_gertrude_yorkes",
+      "breakpoints": true
     }
   ]
 }

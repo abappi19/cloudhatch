@@ -46,15 +46,30 @@ export const unixTransport =
 
 /**
  * A client for one Incus, in Incus project `project`, reached through `transport` (the local unix socket, or
- * a node's agent from the control plane) or `socket` as a shortcut for the unix one. Calls that change
- * something return their operation: wait on it with `operations.wait`, or, from a job step, return `delayMs`
- * and check it on the next run.
+ * a node's agent from the control plane) or `socket` as a shortcut for the unix one. With `target` (a cluster
+ * member's name), every call is about that member: lists show its objects only, and creations land on it.
+ * Calls that change something return their operation: wait on it with `operations.wait`, or, from a job
+ * step, return `delayMs` and check it on the next run.
  */
-export function incus({ socket, transport = unixTransport(socket!), project = 'default' }: { socket?: string; transport?: IncusTransport; project?: string }) {
-  async function call<T>(method: string, path: string, body?: unknown): Promise<IncusResponse<T>> {
+export function incus({
+  socket,
+  transport = unixTransport(socket!),
+  project = 'default',
+  target,
+}: {
+  socket?: string
+  transport?: IncusTransport
+  project?: string
+  target?: string
+}) {
+  const scoped = (path: string) => {
     const url = new URL(path, 'http://incus')
     if (!url.searchParams.has('project')) url.searchParams.set('project', project)
-    const answer = (await transport(method, url.pathname + url.search, body)).body as IncusResponse<T>
+    if (target && !url.searchParams.has('target')) url.searchParams.set('target', target)
+    return url.pathname + url.search
+  }
+  async function call<T>(method: string, path: string, body?: unknown): Promise<IncusResponse<T>> {
+    const answer = (await transport(method, scoped(path), body)).body as IncusResponse<T>
     if (answer.type === 'error') throw new IncusError(answer.error, answer.error_code)
     return answer
   }
@@ -71,7 +86,7 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
   const name = (instance: string) => `/1.0/instances/${encodeURIComponent(instance)}`
   // A raw answer, such as a console log, is text; an error is still Incus's JSON.
   const text = async (path: string) => {
-    const { body } = await transport('GET', `${path}${path.includes('?') ? '&' : '?'}project=${encodeURIComponent(project)}`)
+    const { body } = await transport('GET', scoped(path))
     if (typeof body === 'string') return body
     const answer = body as IncusResponse<never>
     throw new IncusError(answer.type === 'error' ? answer.error : `Expected text from GET ${path}`, answer.type === 'error' ? answer.error_code : 500)
@@ -142,6 +157,18 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
           }),
         },
       }
+    },
+    cluster: {
+      /**
+       * A join token for a new member named `name`, as `incus cluster add` prints it: the base64 of the
+       * operation's join details, which the new member's preseed takes as `cluster_token`.
+       */
+      async joinToken(name: string) {
+        const operation = await async_('POST', '/1.0/cluster/members', { server_name: name })
+        const m = operation.metadata as { serverName: string; secret: string; fingerprint: string; addresses: string[]; expiresAt: string }
+        const token = { server_name: m.serverName, fingerprint: m.fingerprint, addresses: m.addresses, secret: m.secret, expires_at: m.expiresAt }
+        return Buffer.from(JSON.stringify(token)).toString('base64')
+      },
     },
     operations: {
       get: (id: string) => sync<Operation>('GET', `/1.0/operations/${id}`),

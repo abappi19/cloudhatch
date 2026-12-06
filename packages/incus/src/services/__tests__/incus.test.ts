@@ -88,3 +88,22 @@ test('copies an image to another Incus with a one-time secret', async () => {
   expect(await other.images.get(fingerprint)).toMatchObject({ fingerprint })
   await otherFake.stop()
 })
+
+test('a client for one cluster member sends target with every call', async () => {
+  const paths: string[] = []
+  const member = incus({
+    project: 'prj-a',
+    target: 'node-1',
+    transport: async (_method, path) => {
+      paths.push(path)
+      return { status: 200, body: { type: 'sync', status: 'Success', status_code: 200, metadata: [] } }
+    },
+  })
+  await member.instances.list()
+  expect(paths).toEqual(['/1.0/instances?recursion=1&project=prj-a&target=node-1'])
+})
+
+test('a cluster join token carries what the new member needs, as Incus encodes it', async () => {
+  const token = JSON.parse(Buffer.from(await client.cluster.joinToken('node-2'), 'base64').toString())
+  expect(token).toMatchObject({ server_name: 'node-2', secret: 'fake-secret', fingerprint: 'fake-fingerprint', addresses: [expect.stringContaining(':8443')] })
+})

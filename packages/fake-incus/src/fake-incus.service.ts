@@ -85,6 +85,16 @@ export function startFakeIncus(
         environment: { server_version: '6.0-fake', architectures: ['x86_64'], addresses: [address], certificate: 'fake-certificate' },
       })
     if (area === 'operations' && id && operations.has(id)) return sync(operations.get(id))
+    if (area === 'cluster' && id === 'members' && !sub && req.method === 'POST') {
+      const expiresAt = new Date(Date.now() + 3 * 3600_000).toISOString()
+      return operation(`/1.0/cluster/members/${body.server_name}`, '', {
+        serverName: body.server_name,
+        secret: 'fake-secret',
+        fingerprint: 'fake-fingerprint',
+        addresses: [address],
+        expiresAt,
+      })
+    }
     const networkAnswer = network.handle(req.method, parts, body, (code, metadata) =>
       code < 300 ? sync(metadata) : error(code, String(metadata ?? 'Not allowed')),
     )

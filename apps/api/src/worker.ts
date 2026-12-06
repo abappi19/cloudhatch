@@ -2,6 +2,7 @@ import { Elysia } from 'elysia'
 import { env } from '@cloudhatch/core/consts/env'
 import { alarmHandlers } from '@cloudhatch/feature-alarms'
 import { scheduleHandlers } from '@cloudhatch/feature-schedules'
+import { stackHandlers } from '@cloudhatch/feature-stacks'
 import { autoscalingHandlers } from '@cloudhatch/feature-autoscaling'
 import { bucketJobs, uploadBackup } from '@cloudhatch/feature-buckets'
 import { dnsZoneJobs, powerdns } from '@cloudhatch/feature-dns-zones'
@@ -32,6 +33,7 @@ export const handlers = combineHandlers(
   projectJobs,
   alarmHandlers(),
   scheduleHandlers(),
+  stackHandlers,
   operationsHandlers({ upload: uploadBackup }),
   autoscalingHandlers({ instances: instancesApi, targetGroups: targetGroupsApi(resolveAddress) }),
   volumeJobs(incusFor),

@@ -43,6 +43,7 @@
         "@cloudhatch/feature-setup": "workspace:*",
         "@cloudhatch/feature-sites": "workspace:*",
         "@cloudhatch/feature-snapshots": "workspace:*",
+        "@cloudhatch/feature-stacks": "workspace:*",
         "@cloudhatch/feature-volumes": "workspace:*",
         "@cloudhatch/feature-vpcs": "workspace:*",
         "@cloudhatch/jobs": "workspace:*",

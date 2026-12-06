@@ -42,9 +42,9 @@ export const findService = (kind: string) => SERVICES.find((s) => s.kind === kin
 
 /**
  * The services that are built and pass their own tests, but haven't run yet on a real host with the service
- * they drive (ACME on the edge, VictoriaMetrics). The console marks them Preview. One list.
+ * they drive (ACME on the edge). The console marks them Preview. One list.
  */
-export const PREVIEW = new Set(['sites', 'alarms'])
+export const PREVIEW = new Set(['sites'])
 
 /** Each category's tile colour in the services menu. */
 export const CATEGORY_TONE: Record<Category, string> = {

@@ -1,6 +1,6 @@
 import { stripVTControlCharacters as strip } from 'node:util'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { logo, type LogoVariant } from '../logo.util'
+import { logo } from '../logo.util'
 import { finalCard } from '../screens.util'
 import { card, plan, endTasks, setPlain, step } from '../tui.util'
 
@@ -22,27 +22,27 @@ afterEach(() => {
   setPlain(false)
 })
 
-test('every line of every logo variant has the same visible width, in colour and plain, wide and narrow', () => {
+test('the logo is one line that fits the terminal, with the same text in colour and plain', () => {
   for (const columns of [120, 80, 50]) {
-    for (const variant of ['a', 'b', 'c'] as LogoVariant[]) {
-      for (const colour of [true, false]) {
-        if (colour) terminal(columns)
-        else setPlain()
-        const rows = logo('v0.1.0', variant, columns).map((l) => strip(l).length)
-        expect(new Set(rows).size, `${variant} at ${columns}, colour ${colour}`).toBe(1)
-        expect(rows[0]).toBeLessThanOrEqual(columns)
-        vi.unstubAllGlobals()
-        vi.unstubAllEnvs()
-      }
-    }
+    terminal(columns)
+    const coloured = logo('v0.1.0', columns)
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    setPlain()
+    const plainLine = logo('v0.1.0', columns)
+    setPlain(false)
+    expect(coloured).toHaveLength(1)
+    expect(strip(coloured[0]!)).toBe(plainLine[0])
+    expect(plainLine[0]).toMatch(/^\/˙▪▄  cloudhatch  v0\.1\.0/)
+    expect(plainLine[0]!.length).toBeLessThanOrEqual(columns)
   }
 })
 
-test('the logo is coloured in truecolor and has no escape codes in plain mode', () => {
+test('the logo is coloured in truecolor, its slash bold, and has no escape codes in plain mode', () => {
   terminal(100)
-  expect(logo('v1', 'a', 100).join('')).toContain('\x1b[38;2;')
+  expect(logo('v1', 100).join('')).toContain('\x1b[1m\x1b[38;2;34;211;238m/')
   setPlain()
-  expect(logo('v1', 'a', 100).join('')).not.toContain('\x1b')
+  expect(logo('v1', 100).join('')).not.toContain('\x1b')
 })
 
 test('a card is as wide on every line, whatever colours and lengths its lines have', () => {

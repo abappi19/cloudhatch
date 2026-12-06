@@ -8,11 +8,14 @@ import { checkCidr, contains, formatCidr, overlaps, parseCidr } from '../../util
 import { firstUser } from './users.service'
 import { getVpc } from './vpc.service'
 
-export const listSubnets = (projectId: string, vpcId: string) =>
-  db
+/** A VPC's subnets; 404 when the project has no such VPC. */
+export async function listSubnets(projectId: string, vpcId: string) {
+  await getVpc(projectId, vpcId)
+  return db
     .select()
     .from(subnets)
     .where(and(eq(subnets.projectId, projectId), eq(subnets.vpcId, vpcId)))
+}
 
 export async function getSubnet(projectId: string, id: string) {
   const [subnet] = await db

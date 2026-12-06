@@ -48,6 +48,7 @@ test('refuses bad, outside and overlapping blocks, and unknown projects', async 
   expect(await call('POST', subnets, { name: 'one', cidr: '10.20.0.0/24' })).toMatchObject({ status: 202 })
   expect(await call('POST', subnets, { name: 'two', cidr: '10.20.0.128/25' })).toMatchObject({ status: 409 })
   expect(await call('GET', '/v1/projects/prj-missing/vpcs')).toMatchObject({ status: 404 })
+  expect(await call('GET', `${base}/vpc-missing/subnets`)).toMatchObject({ status: 404 })
 })
 
 test('with more than one node, subnets are OVN networks on the uplink', async () => {

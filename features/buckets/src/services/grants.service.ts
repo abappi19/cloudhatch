@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { status } from 'elysia'
 import { db } from '@cloudhatch/db'
 import { type bucketAccess, bucketGrants, buckets } from '../db/buckets.schema'
@@ -33,10 +33,17 @@ export async function removeGrant(projectId: string, bucketId: string, accessKey
   await queueBucketJob(bucket, 'bucket.grant', actor, { accessKeyId })
 }
 
-/** Takes deleted access keys' grants away, and their identities off the object store. */
-export async function revokeAccessKeys(ids: string[]) {
+/**
+ * Takes access keys' grants away, and so their access on the object store: every grant of a deleted key, or
+ * only those on project `projectId`'s buckets when the key's user leaves that project.
+ */
+export async function revokeAccessKeys(ids: string[], projectId?: string) {
+  const inProject = projectId && db.select({ id: buckets.id }).from(buckets).where(eq(buckets.projectId, projectId))
   for (const accessKeyId of ids) {
-    const [grant] = await db.delete(bucketGrants).where(eq(bucketGrants.accessKeyId, accessKeyId)).returning()
+    const [grant] = await db
+      .delete(bucketGrants)
+      .where(and(eq(bucketGrants.accessKeyId, accessKeyId), inProject ? inArray(bucketGrants.bucketId, inProject) : undefined))
+      .returning()
     const bucket = grant && (await db.select().from(buckets).where(eq(buckets.id, grant.bucketId)).get())
     if (bucket) await queueBucketJob(bucket, 'bucket.grant', 'system', { accessKeyId })
   }

@@ -1,7 +1,7 @@
 import { CreateBucketCommand, DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { describe, expect, test } from 'vitest'
 import { S3, seaweedfsEnabled, startSeaweedfs } from '../seaweedfs'
-import { signedIn, startStack, until } from './stack'
+import { call, signedIn, startStack, until } from './stack'
 
 describe.skipIf(!seaweedfsEnabled)('S3 against SeaweedFS (set CLOUDHATCH_TEST_SEAWEEDFS=1 and CLOUDHATCH_SEAWEEDFS_BIN to run)', async () => {
   if (seaweedfsEnabled) await startSeaweedfs()
@@ -72,6 +72,29 @@ describe.skipIf(!seaweedfsEnabled)('S3 against SeaweedFS (set CLOUDHATCH_TEST_SE
     await until(works, 'the grant')
     expect((await api('DELETE', `/v1/iam/access-keys/${key.id}`)).status).toBe(200)
     await until(async () => !(await works()), 'the deleted key to lose its access')
+    expect((await inProject('GET', `/buckets/${bucket.id}/grants`)).body).toEqual([])
+  })
+
+  test('a user removed from the project loses their access key on its buckets', { timeout: 120_000 }, async () => {
+    const { api, inProject, waitFor } = session!
+    const bob = { username: `bob${Date.now()}`, password: 'a-long-enough-password' }
+    const user = (await api('POST', '/v1/iam/users', bob)).body
+    await inProject('PUT', `/members/${user.id}`, { role: 'editor' })
+    const cookie = (await call(stack!, 'POST', '/v1/iam/sessions', { body: bob })).headers.get('set-cookie')!.split(';')[0]!
+    const key = (await call(stack!, 'POST', '/v1/iam/access-keys', { cookie, body: { name: 'bob' } })).body
+    const name = `e2e-left-${Date.now()}`
+    const bucket = (await inProject('POST', '/buckets', { name })).body
+    await waitFor(`/buckets/${bucket.id}`, (b) => b.status === 'available', 'the bucket')
+    await inProject('PUT', `/buckets/${bucket.id}/grants/${key.id}`, { access: 'read' })
+    const s3 = new S3Client({ region: 'us-east-1', endpoint: S3, forcePathStyle: true, credentials: { accessKeyId: key.id, secretAccessKey: key.secret } })
+    const works = () =>
+      s3.send(new ListObjectsV2Command({ Bucket: name })).then(
+        () => true,
+        () => false,
+      )
+    await until(works, 'the grant')
+    expect((await inProject('DELETE', `/members/${user.id}`)).status).toBe(200)
+    await until(async () => !(await works()), 'the removed member to lose access')
     expect((await inProject('GET', `/buckets/${bucket.id}/grants`)).body).toEqual([])
   })
 })

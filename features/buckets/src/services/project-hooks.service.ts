@@ -1,9 +1,10 @@
 import { and, count, eq, ne } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
-import { registerProjectHooks } from '@cloudhatch/feature-projects'
+import { memberLeft, registerProjectHooks } from '@cloudhatch/feature-projects'
 import { enqueue } from '@cloudhatch/jobs'
 import { buckets } from '../db/buckets.schema'
 import { queueBucketJob } from './buckets.service'
+import { revokeAccessKeys } from './grants.service'
 
 /** Deletes every bucket of a deleted project, objects and all, and its backups, each by a job. Safe to run twice. */
 export async function deleteProjectBuckets(projectId: string) {
@@ -26,3 +27,6 @@ registerProjectHooks({
     return { buckets: row?.n ?? 0 }
   },
 })
+
+// A user who leaves a project loses their access keys' grants on its buckets.
+memberLeft.push((projectId, keys) => revokeAccessKeys(keys, projectId))

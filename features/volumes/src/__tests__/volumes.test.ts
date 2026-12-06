@@ -192,3 +192,14 @@ test('a container takes a filesystem volume, at a path, and not a block one', as
   await call('DELETE', `/${block.body.id}`)
   await runJobs()
 })
+
+test('on nodes without KVM, a filesystem volume is placed and a block volume is not', async () => {
+  await db.update(nodes).set({ kvm: false })
+  expect((await call('POST', '', { name: 'no-kvm-block', sizeGib: 1 })).status).toBe(409)
+  const fs = await call('POST', '', { name: 'no-kvm-fs', sizeGib: 1, format: 'filesystem' })
+  expect(fs.status).toBe(202)
+  await runJobs()
+  await call('DELETE', `/${fs.body.id}`)
+  await runJobs()
+  await db.update(nodes).set({ kvm: true })
+})

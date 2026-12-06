@@ -39,7 +39,7 @@ export async function createVolume(
     .where(and(eq(volumes.projectId, projectId), eq(volumes.name, name)))
     .get()
   if (taken) throw status(409, `A volume named ${name} already exists`)
-  const nodeId = await volumeNode(projectId, sizeGib, instanceId)
+  const nodeId = await volumeNode(projectId, sizeGib, instanceId, rest.format)
   if (!(await checkQuota(projectId, 'diskGb', sizeGib))) throw status(403, `${sizeGib} GiB more would pass the project's disk quota`)
   const [volume] = await db
     .insert(volumes)

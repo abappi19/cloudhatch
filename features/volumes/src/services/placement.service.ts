@@ -26,10 +26,10 @@ export async function placedInstance(projectId: string, instanceId: string) {
 
 /**
  * The node a new volume goes on: its instance's, when it is made for one, else one the scheduler picks among
- * the compute nodes that run VMs (block volumes attach to VMs), from what each has left after everything
+ * the compute nodes (only those that run VMs, for a block volume, which attaches to VMs), from what each has left after everything
  * already placed on it.
  */
-export async function volumeNode(projectId: string, sizeGib: number, instanceId?: string) {
+export async function volumeNode(projectId: string, sizeGib: number, instanceId?: string, format: 'block' | 'filesystem' = 'block') {
   if (instanceId) return (await placedInstance(projectId, instanceId)).nodeId
   const used = await nodeUsage()
   const candidates = (await db.select().from(nodes)).map((node) => {
@@ -43,7 +43,7 @@ export async function volumeNode(projectId: string, sizeGib: number, instanceId?
       },
     }
   })
-  const node = place({ cpus: 0, memoryMb: 0, diskGb: sizeGib, vm: true }, candidates)
+  const node = place({ cpus: 0, memoryMb: 0, diskGb: sizeGib, vm: format === 'block' }, candidates)
   if (!node) throw status(409, 'No node has room for the volume')
   return node.id
 }

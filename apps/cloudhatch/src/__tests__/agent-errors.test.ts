@@ -48,3 +48,13 @@ test('a call that throws on the node is answered with the error, and the agent c
   expect((await callAgent(config.nodeId, 'GET', '/1.0')).status).toBe(200)
   agent.stop()
 })
+
+test('an agent that cannot reach its control plane says so once, not every retry', async () => {
+  const said = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const agent = runAgent({ url: 'wss://localhost:9', nodeId: 'node-lost', secret: 's', key: '', certificate: '', ca: '' }, { socket })
+  for (let i = 0; i < 50 && !said.mock.calls.length; i++) await Bun.sleep(100)
+  await Bun.sleep(1500) // a retry after the first second
+  agent.stop()
+  expect(said.mock.calls.map(([line]) => line)).toEqual([expect.stringContaining("This node's agent can't reach the control plane at wss://localhost:9")])
+  said.mockRestore()
+})

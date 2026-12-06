@@ -60,6 +60,8 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
   let retry: ReturnType<typeof setTimeout> | undefined
   let delay = 1000
   let stopped = false
+  let opened = false // since the last failure was logged, so a control plane out of reach is said once
+  let unreachable = false
   const send = (frame: AgentFrame) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify(frame))
 
   // Bodies arriving from the control plane as `chunk` frames, by call id.
@@ -128,6 +130,9 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
     ws = connectAgent(url, nodeId, secret, { ca, cert: certificate, key })
     ws.onopen = () => {
       delay = 1000
+      opened = true
+      console.log(`Node ${nodeId}'s agent is connected to the control plane at ${url}.`)
+      unreachable = false
       // A request left unanswered by the last connection is asked again; nothing counts before `hello`.
       renewing = undefined
       Promise.all([incusReadiness(local), vmSupport(local)]).then(([incus, vms]) => {
@@ -170,7 +175,12 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
     ws.onclose = (event) => {
       clearInterval(beat)
       events?.close()
-      if (event.reason) console.error(`The control plane closed the connection: ${event.reason}`)
+      // A connection that never opened is said once, until one opens: it is retried every few seconds.
+      if (!opened && !unreachable) {
+        unreachable = true
+        console.error(`This node's agent can't reach the control plane at ${url}; it keeps trying. ${event.reason || `Close code ${event.code}.`}`)
+      } else if (opened && event.reason) console.error(`The control plane closed the connection: ${event.reason}`)
+      opened = false
       if (stopped) return
       retry = setTimeout(connect, delay)
       delay = Math.min(delay * 2, MAX_RETRY_MS)

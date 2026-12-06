@@ -1,3 +1,5 @@
+import { env } from '@cloudhatch/core/consts/env'
+
 // A stand-in for the node's object store in the tests: the S3 calls the buckets feature makes (path style,
 // signatures not checked) and the filer's identity files, in memory, on one port.
 
@@ -73,9 +75,13 @@ export function startFakeObjectStore() {
 
   const server = Bun.serve({ port: 0, fetch: handle })
   const url = `http://127.0.0.1:${server.port}`
-  process.env.CLOUDHATCH_S3_URL = url
-  process.env.CLOUDHATCH_S3_FILER_URL = url
-  process.env.CLOUDHATCH_S3_ADMIN_KEY = 'CONTROLKEY'
-  process.env.CLOUDHATCH_S3_ADMIN_SECRET = 'control-secret'
+  // The environment was read when core loaded, before this port was known.
+  Object.assign(env, {
+    CLOUDHATCH_S3_URL: url,
+    CLOUDHATCH_S3_PUBLIC_URL: url,
+    CLOUDHATCH_S3_FILER_URL: url,
+    CLOUDHATCH_S3_ADMIN_KEY: 'CONTROLKEY',
+    CLOUDHATCH_S3_ADMIN_SECRET: 'control-secret',
+  })
   return { buckets, identities, url, stop: () => server.stop(true) }
 }

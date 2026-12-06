@@ -119,12 +119,18 @@ export function InstanceScreen({ id }: { id: string }) {
                 ))}
                 {!attached.length && (
                   <tr className="border-t border-line">
-                    <td colSpan={3} className="px-4 py-4 text-center text-muted">
-                      No volumes attached. Attach one from{' '}
-                      <Link href="/volumes" className="text-accent hover:underline">
-                        Volumes
-                      </Link>
-                      .
+                    <td colSpan={3} className={volumes.error ? 'px-4 py-4 text-center text-danger' : 'px-4 py-4 text-center text-muted'}>
+                      {volumes.error ? (
+                        volumes.error.message
+                      ) : (
+                        <>
+                          No volumes attached. Attach one from{' '}
+                          <Link href="/volumes" className="text-accent hover:underline">
+                            Volumes
+                          </Link>
+                          .
+                        </>
+                      )}
                     </td>
                   </tr>
                 )}

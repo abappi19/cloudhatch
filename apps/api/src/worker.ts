@@ -1,13 +1,14 @@
 import { Elysia } from 'elysia'
 import { alarmHandlers } from '@cloudhatch/feature-alarms'
 import { autoscalingHandlers } from '@cloudhatch/feature-autoscaling'
-import { bucketJobs } from '@cloudhatch/feature-buckets'
+import { bucketJobs, uploadBackup } from '@cloudhatch/feature-buckets'
 import { exposureJobs } from '@cloudhatch/feature-exposure'
 import { imageJobs } from '@cloudhatch/feature-images'
 import { instanceJobs, instancesApi, resolveAddress } from '@cloudhatch/feature-instances'
 import { haproxyOnEdgeNodes, loadBalancerJobs, targetGroupsApi } from '@cloudhatch/feature-load-balancers'
 import { managedJobs } from '@cloudhatch/feature-managed-services'
 import { incusFor } from '@cloudhatch/feature-nodes'
+import { operationsHandlers, scheduleBackups } from '@cloudhatch/feature-operations'
 import { projectJobs } from '@cloudhatch/feature-projects'
 import { instanceSnapshotJobs, snapshotJobs } from '@cloudhatch/feature-snapshots'
 import { volumeJobs } from '@cloudhatch/feature-volumes'
@@ -26,6 +27,7 @@ export const handlers = combineHandlers(
   managedJobs,
   projectJobs,
   alarmHandlers(),
+  operationsHandlers({ upload: uploadBackup }),
   autoscalingHandlers({ instances: instancesApi, targetGroups: targetGroupsApi(resolveAddress) }),
   volumeJobs(incusFor),
   snapshotJobs(incusFor),
@@ -42,5 +44,7 @@ export const worker = new Elysia({ name: 'worker' })
   .onStart(() => {
     stopping = new AbortController()
     runWorker(handlers, { signal: stopping.signal })
+    // The daily database backup: queued once, then it queues itself.
+    scheduleBackups().catch((error) => console.error(`Scheduling the database backups failed: ${(error as Error).message}`))
   })
   .onStop(() => stopping?.abort())

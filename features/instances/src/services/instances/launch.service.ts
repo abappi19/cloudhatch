@@ -1,0 +1,37 @@
+import { db } from '@cloudhatch/db'
+import { imageSource } from '@cloudhatch/feature-images'
+import { findInstanceType } from '@cloudhatch/feature-instance-types'
+import { findKeyPair } from '@cloudhatch/feature-keypairs'
+import { enqueue } from '@cloudhatch/jobs'
+import { instances } from '../../db/instances.schema'
+
+export type Launch = {
+  name: string
+  kind: 'vm' | 'container'
+  instanceType: string
+  imageId: string
+  keyPairId?: string
+  userData?: string
+  subnetId?: string
+}
+
+/**
+ * Checks the request and saves the instance as `pending`, then queues `instance.create`, which places it and
+ * makes it in Incus. Returns the instance, or the reason it can't launch.
+ */
+export async function launchInstance(projectId: string, launch: Launch, actor: string) {
+  if (!findInstanceType(launch.instanceType)) return { error: `There is no instance type ${launch.instanceType}` }
+  const image = await imageSource(projectId, launch.imageId)
+  if (!image) return { error: `Image ${launch.imageId} is not available` }
+  if (image.vm !== undefined && image.vm !== (launch.kind === 'vm')) return { error: `Image ${launch.imageId} is for ${image.vm ? 'VMs' : 'containers'}` }
+  const keyPair = launch.keyPairId ? await findKeyPair(projectId, launch.keyPairId) : undefined
+  if (launch.keyPairId && !keyPair) return { error: `There is no key pair ${launch.keyPairId}` }
+
+  const [instance] = await db
+    .insert(instances)
+    .values({ projectId, ...launch })
+    .returning()
+  // The key goes in the job's state, so deleting the key pair before the instance is made changes nothing.
+  await enqueue({ kind: 'instance.create', resourceType: 'instance', resourceId: instance!.id, projectId, actor, state: { publicKey: keyPair?.publicKey } })
+  return { instance: instance! }
+}

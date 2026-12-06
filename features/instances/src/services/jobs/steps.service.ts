@@ -1,0 +1,43 @@
+import { incusOn } from '@cloudhatch/feature-nodes'
+import { type Incus, IncusError } from '@cloudhatch/incus'
+import type { Job, Step } from '@cloudhatch/jobs'
+import { type Instance, getInstance, setInstance } from '../instances/instances.service'
+
+/** Polls a running operation again after this long, without holding the job. */
+export const POLL_MS = 2000
+
+/** Whether the Incus operation the last step saved in `state.operation` has ended (true when there was none). Throws if it failed. */
+export const settled = async (incus: Incus, job: Job) =>
+  !job.state.operation || (await incus.operations.wait(String(job.state.operation), 20)).status !== 'Running'
+
+/** The Incus instance, or undefined when Incus has none by that name. */
+export async function incusInstance(incus: Incus, id: string) {
+  try {
+    return await incus.instances.get(id)
+  } catch (error) {
+    if (error instanceof IncusError && error.code === 404) return undefined
+    throw error
+  }
+}
+
+/**
+ * Runs a step of the job on the instance's node. When it throws on the job's last attempt, the instance
+ * takes the state Incus reports (running or stopped), or `failed` when that can't be read either.
+ */
+export async function onNode(job: Job, step: (instance: Instance & { nodeId: string }, incus: Incus) => Promise<Step>): Promise<Step> {
+  const instance = await getInstance(job.resourceId)
+  if (!instance?.nodeId) return { done: true }
+  const incus = incusOn(instance.nodeId)
+  try {
+    return await step({ ...instance, nodeId: instance.nodeId }, incus)
+  } catch (error) {
+    if (job.attempts + 1 >= job.maxAttempts) {
+      const status = await incusInstance(incus, instance.id).then(
+        (i) => i?.status,
+        () => undefined,
+      )
+      await setInstance(instance.id, { state: status === 'Running' ? 'running' : status === 'Stopped' ? 'stopped' : 'failed' })
+    }
+    throw error
+  }
+}

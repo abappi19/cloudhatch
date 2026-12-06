@@ -1,0 +1,131 @@
+import { eq } from 'drizzle-orm'
+import { afterEach, expect, test, vi } from 'vitest'
+import { db } from '@cloudhatch/db'
+import { activity } from '@cloudhatch/db/schema/activity.schema'
+import { jobs } from '@cloudhatch/db/schema/jobs.schema'
+import { nodes } from '@cloudhatch/db/schema/nodes.schema'
+import { LEASE_MS, claim, runOne } from '@cloudhatch/jobs'
+import { instanceJobs } from '..'
+import { call, fake, insertKey, node, runJobs } from './fixtures'
+
+const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-instances-${process.pid}.sock`)
+vi.mock('@cloudhatch/feature-nodes', async () => ({ incusOn: (await import('@cloudhatch/incus')).incus.bind(null, { socket }) }))
+const incus = fake(socket)
+afterEach(() => vi.useRealTimers())
+
+const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN4v0+U2BcZDn8NXRm15BMV1B6/++insHvnPbJGXj0oX'
+const launch = (body: Record<string, unknown> = {}) => call('POST', '', { name: 'web', instanceType: 't-small', imageId: 'debian-12', ...body })
+
+test('launches an instance on a node with its type, user data and key', async () => {
+  const keyPairId = await insertKey(KEY)
+  const res = await launch({ keyPairId, userData: '#cloud-config\npackages: [nginx]\n' })
+  expect(res.status).toBe(202)
+  expect(res.body).toMatchObject({ name: 'web', kind: 'vm', state: 'pending', nodeId: null })
+
+  await runJobs()
+  expect((await call('GET', `/${res.body.id}`)).body).toMatchObject({ state: 'running', nodeId: node!.id })
+  expect(incus.instances.get(res.body.id)).toMatchObject({
+    type: 'virtual-machine',
+    status: 'Running',
+    config: {
+      'limits.cpu': '1',
+      'limits.memory': '2048MiB',
+      'cloud-init.user-data': '#cloud-config\npackages: [nginx]\n',
+      'cloud-init.vendor-data': `#cloud-config\nssh_authorized_keys:\n  - ${KEY}\n`,
+    },
+    devices: { root: { type: 'disk', path: '/', pool: 'default', size: '20GiB' } },
+  })
+})
+
+test('refuses an unknown type, image or key pair', async () => {
+  expect(await launch({ instanceType: 't-huge' })).toMatchObject({ status: 400, body: 'There is no instance type t-huge' })
+  expect(await launch({ imageId: 'img-none' })).toMatchObject({ status: 400, body: 'Image img-none is not available' })
+  expect(await launch({ keyPairId: 'key-none' })).toMatchObject({ status: 400, body: 'There is no key pair key-none' })
+  expect((await call('GET', '/i-none')).status).toBe(404)
+})
+
+test('stops, starts, reboots, resizes and reads the console of an instance', async () => {
+  const { body: instance } = await launch({ kind: 'container' })
+  await runJobs()
+  expect((await call('POST', `/${instance.id}/start`)).status).toBe(409)
+  expect((await call('PATCH', `/${instance.id}`, { instanceType: 't-medium' })).status).toBe(409)
+
+  expect((await call('POST', `/${instance.id}/stop`)).body).toMatchObject({ state: 'stopping' })
+  await runJobs()
+  expect(incus.instances.get(instance.id)?.status).toBe('Stopped')
+  expect((await call('PATCH', `/${instance.id}`, { instanceType: 't-nano' })).status).toBe(400) // its disk would shrink
+  expect((await call('PATCH', `/${instance.id}`, { instanceType: 't-medium' })).body).toMatchObject({ state: 'resizing' })
+  await runJobs()
+  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'stopped', instanceType: 't-medium' })
+  expect(incus.instances.get(instance.id)).toMatchObject({ config: { 'limits.cpu': '2', 'limits.memory': '4096MiB' }, devices: { root: { size: '40GiB' } } })
+
+  await call('POST', `/${instance.id}/start`)
+  await runJobs()
+  expect((await call('POST', `/${instance.id}/reboot`)).body).toMatchObject({ state: 'rebooting' })
+  await runJobs()
+  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'running' })
+  expect((await call('GET', `/${instance.id}/console-log`)).body).toBe(`${instance.id} login: `)
+
+  const done = await db.select({ action: activity.action }).from(activity).where(eq(activity.resourceId, instance.id))
+  expect(done.map((a) => a.action)).toEqual([
+    'instance.create.done',
+    'instance.stop.done',
+    'instance.resize.done',
+    'instance.start.done',
+    'instance.reboot.done',
+  ])
+})
+
+test('makes an image from a stopped instance and launches from it on the same node', async () => {
+  const { body: source } = await launch({ kind: 'container' })
+  await runJobs()
+  expect((await call('POST', `/${source.id}/create-image`, { name: 'golden' })).status).toBe(409)
+  await call('POST', `/${source.id}/stop`)
+  await runJobs()
+  const { status, body: image } = await call('POST', `/${source.id}/create-image`, { name: 'golden' })
+  expect(status).toBe(202)
+  await runJobs()
+
+  expect(await launch({ imageId: image.id })).toMatchObject({ status: 400, body: `Image ${image.id} is for containers` })
+  const { body: copy } = await launch({ imageId: image.id, kind: 'container' })
+  await runJobs()
+  expect((await call('GET', `/${copy.id}`)).body).toMatchObject({ state: 'running', nodeId: node!.id })
+})
+
+test('terminates an instance and deletes it from Incus', async () => {
+  const { body: instance } = await launch({ kind: 'container' })
+  await runJobs()
+  expect((await call('DELETE', `/${instance.id}`)).body).toMatchObject({ state: 'shutting-down' })
+  await runJobs()
+  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'terminated' })
+  expect(incus.instances.has(instance.id)).toBe(false)
+  expect((await call('DELETE', `/${instance.id}`)).status).toBe(409)
+})
+
+test('fails an instance no node has room for', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  await db.update(nodes).set({ cpus: 4 }).where(eq(nodes.id, node!.id))
+  const { body: instance } = await launch({ instanceType: 't-2xlarge' })
+  await runJobs(6)
+  await db.update(nodes).set({ cpus: 64 }).where(eq(nodes.id, node!.id))
+  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'failed', nodeId: null })
+  const [job] = await db.select().from(jobs).where(eq(jobs.resourceId, instance.id))
+  expect(job).toMatchObject({ status: 'failed', error: 'No node has room for a t-2xlarge vm' })
+})
+
+test('resumes a create that crashed after Incus made the instance, without making it twice', async () => {
+  const { body: instance } = await launch({ kind: 'container' })
+  // A worker places it and makes it in Incus, then dies before the engine saves the step.
+  const job = (await claim('dead-worker'))!
+  const placed = await instanceJobs['instance.create']!(job)
+  expect(placed).toEqual({ next: 'create' })
+  await instanceJobs['instance.create']!({ ...job, step: 'create' })
+  expect(incus.instances.has(instance.id)).toBe(true)
+
+  // Its lease runs out, another worker takes the job from the step it saved and finishes it.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(Date.now() + LEASE_MS + 1000)
+  expect(await runOne(instanceJobs, 'worker-2')).toBe(true)
+  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'running' })
+  expect([...incus.instances.keys()].filter((name) => name === instance.id)).toHaveLength(1)
+})

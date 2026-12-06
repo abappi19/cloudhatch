@@ -30,11 +30,8 @@ export async function findImage(projectId: string, id: string) {
 
 /**
  * Where an instance launched from image `id` gets it: the Incus `source`, and for a project's own image the
- * node that holds it, its arch and whether it's a VM's. Undefined when there's no such image or it isn't
- * available yet.
- *
- * ponytail: a project's image stays on the node it was made on, so its instances launch there; copy it to
- * other nodes when one fills up.
+ * node that holds it (an instance placed elsewhere copies it from there), its arch and whether it's a VM's.
+ * Undefined when there's no such image or it isn't available yet.
  */
 export async function imageSource(projectId: string, id: string) {
   const image = publicImages.find((i) => i.id === id)

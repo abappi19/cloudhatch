@@ -20,6 +20,7 @@
         "@cloudhatch/feature-alarms": "workspace:*",
         "@cloudhatch/feature-autoscaling": "workspace:*",
         "@cloudhatch/feature-buckets": "workspace:*",
+        "@cloudhatch/feature-dns-zones": "workspace:*",
         "@cloudhatch/feature-ec2-api": "workspace:*",
         "@cloudhatch/feature-exposure": "workspace:*",
         "@cloudhatch/feature-iam": "workspace:*",

@@ -1,7 +1,9 @@
 import { Elysia } from 'elysia'
+import { env } from '@cloudhatch/core/consts/env'
 import { alarmHandlers } from '@cloudhatch/feature-alarms'
 import { autoscalingHandlers } from '@cloudhatch/feature-autoscaling'
 import { bucketJobs, uploadBackup } from '@cloudhatch/feature-buckets'
+import { dnsZoneJobs, powerdns } from '@cloudhatch/feature-dns-zones'
 import { exposureJobs } from '@cloudhatch/feature-exposure'
 import { imageJobs } from '@cloudhatch/feature-images'
 import { instanceJobs, instancesApi, resolveAddress } from '@cloudhatch/feature-instances'
@@ -34,6 +36,7 @@ export const handlers = combineHandlers(
   instanceSnapshotJobs(incusFor),
   bucketJobs,
   vpcJobs(incusFor()),
+  dnsZoneJobs(powerdns({ url: env.CLOUDHATCH_POWERDNS_URL, apiKey: env.CLOUDHATCH_POWERDNS_API_KEY }), env.CLOUDHATCH_DNS_NAMESERVERS),
   loadBalancerJobs({ incus: incusFor(), haproxy: haproxyOnEdgeNodes }),
 )
 

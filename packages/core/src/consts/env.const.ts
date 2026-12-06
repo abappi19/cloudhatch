@@ -38,6 +38,18 @@ const s3 = {
   CLOUDHATCH_S3_ADMIN_SECRET: process.env.CLOUDHATCH_S3_ADMIN_SECRET ?? '',
 }
 
+// The cluster's PowerDNS (features/dns-zones, vendor/powerdns/<version>/): its API on this machine unless set,
+// the API key the installer makes (zones wait without it), and the name servers every zone lists.
+const dns = {
+  CLOUDHATCH_POWERDNS_URL: url('CLOUDHATCH_POWERDNS_URL') ?? 'http://127.0.0.1:8081',
+  CLOUDHATCH_POWERDNS_API_KEY: process.env.CLOUDHATCH_POWERDNS_API_KEY ?? '',
+  CLOUDHATCH_DNS_NAMESERVERS: (process.env.CLOUDHATCH_DNS_NAMESERVERS ?? '')
+    .split(',')
+    .map((n) => n.trim())
+    .filter(Boolean)
+    .map((n) => (n.endsWith('.') ? n : `${n}.`)),
+}
+
 if (problems.length) throw new Error(`The environment is not right:\n${problems.join('\n')}`)
 
 export const env = {
@@ -53,4 +65,6 @@ export const env = {
   CLOUDHATCH_VICTORIALOGS_URL: victoriaLogs,
   /** The object store's S3 and filer URLs and the control plane's key on it; buckets fail without the key. */
   ...s3,
+  /** PowerDNS's API URL and key, and the name servers (with trailing dots) its zones list. */
+  ...dns,
 }

@@ -1,0 +1,23 @@
+{
+  "name": "@cloudhatch/activity-log",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Writes the activity log: one line per change to a resource, for features below features/activity",
+  "type": "module",
+  "exports": {
+    ".": "./src/services/record.service.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "@cloudhatch/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2"
+  }
+}

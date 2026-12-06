@@ -1,5 +1,5 @@
 import type { Principal } from '@cloudhatch/core/middlewares/guard'
-import { recordActivity } from '@cloudhatch/feature-activity'
+import { recordActivity } from '@cloudhatch/activity-log'
 
 export type Change = { resourceType: string; resourceId: string; action: string; projectId?: string; jobId?: string; message?: string }
 

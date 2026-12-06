@@ -1,8 +1,6 @@
-import { eq } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
-import { db } from '@cloudhatch/db'
-import { projects } from '@cloudhatch/db/schema/orgs.schema'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { listActivity } from '../services/list.service'
 
 const entry = t.Object({
@@ -20,11 +18,7 @@ const entry = t.Object({
 // /v1/projects/:project/activity
 export const activityRoute = new Elysia()
   .use(guard)
-  // ponytail: each project-scoped feature checks the project itself until features/projects exports a resolver.
-  .onBeforeHandle(async ({ params, status }) => {
-    const project = (params as { project: string }).project
-    if (!(await db.select({ id: projects.id }).from(projects).where(eq(projects.id, project)).get())) return status(404, 'Project not found')
-  })
+  .use(projectScope('activity'))
   .get('/', ({ params, query }) => listActivity(params.project, query), {
     params: t.Object({ project: t.String() }),
     query: t.Object({

@@ -8,12 +8,13 @@ import { dnsZoneJobs, powerdns } from '@cloudhatch/feature-dns-zones'
 import { exposureJobs } from '@cloudhatch/feature-exposure'
 import { imageJobs } from '@cloudhatch/feature-images'
 import { instanceJobs, instancesApi, resolveAddress } from '@cloudhatch/feature-instances'
-import { haproxyOnEdgeNodes, loadBalancerJobs, targetGroupsApi } from '@cloudhatch/feature-load-balancers'
+import { applyEdgeConfig, loadBalancerJobs, targetGroupsApi } from '@cloudhatch/feature-load-balancers'
 import { managedJobs } from '@cloudhatch/feature-managed-services'
 import { incusFor } from '@cloudhatch/feature-nodes'
 import { operationsHandlers, scheduleBackups } from '@cloudhatch/feature-operations'
 import { projectJobs } from '@cloudhatch/feature-projects'
 import { instanceSnapshotJobs, snapshotJobs } from '@cloudhatch/feature-snapshots'
+import { siteJobs } from '@cloudhatch/feature-sites'
 import { volumeJobs } from '@cloudhatch/feature-volumes'
 import { vpcJobs } from '@cloudhatch/feature-vpcs'
 import { combineHandlers, runWorker } from '@cloudhatch/jobs'
@@ -39,7 +40,8 @@ export const handlers = combineHandlers(
   bucketJobs,
   vpcJobs(incusFor()),
   dnsZoneJobs(powerdns({ url: env.CLOUDHATCH_POWERDNS_URL, apiKey: env.CLOUDHATCH_POWERDNS_API_KEY }), env.CLOUDHATCH_DNS_NAMESERVERS),
-  loadBalancerJobs({ incus: incusFor(), haproxy: haproxyOnEdgeNodes }),
+  loadBalancerJobs({ incus: incusFor(), applyEdge: applyEdgeConfig }),
+  siteJobs({ applyHaproxy: applyEdgeConfig }),
 )
 
 let stopping: AbortController | undefined

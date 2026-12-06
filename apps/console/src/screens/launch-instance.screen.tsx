@@ -117,7 +117,15 @@ export function LaunchInstanceScreen() {
         <>
           <Field label="VPC" hint="Leave it empty to use the project's default network.">
             {(a) => (
-              <Select {...a} {...register('vpc', { onChange: () => (setValue('subnetId', ''), setValue('securityGroupIds', [])) })}>
+              <Select
+                {...a}
+                {...register('vpc', {
+                  onChange: () => {
+                    setValue('subnetId', '')
+                    setValue('securityGroupIds', [])
+                  },
+                })}
+              >
                 <option value="">Default network</option>
                 {vpcs.data?.map((v) => (
                   <option key={v.id} value={v.id}>

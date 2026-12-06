@@ -19,6 +19,7 @@
     "activity",
     "iam",
     "exposure",
+    "public-mode-checklist",
     "cluster-operations"
   ]
 }

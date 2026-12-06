@@ -1,0 +1,36 @@
+---
+title: Public mode hardening checklist
+description: What to check before a cluster faces the internet, and what public mode turns on.
+---
+
+Go through this list before you point a public domain at cloudhatch.
+
+## Before you expose it
+
+- [ ] Every cluster admin has [two-step codes](/docs/services/iam#two-step-codes-totp) turned on. You need it on your own account to turn public mode on.
+- [ ] `CLOUDHATCH_ADMIN_TOKEN` is unset, or you're ready for it to stop working: public mode refuses it.
+- [ ] Users have their own accounts and the [least project role](/docs/concepts/projects#project-roles) they need; programs use [service accounts](/docs/concepts/projects#service-accounts) with their own tokens and keys.
+- [ ] API tokens have an expiry, and unused tokens and access keys are deleted.
+- [ ] A [domain](/docs/services/exposure) is set and its certificate was issued, so the console and API are served over HTTPS.
+- [ ] Port 80 is open for Let's Encrypt's checks and the redirect to HTTPS.
+- [ ] The host firewall leaves open only what you serve: the HTTPS port, port 80, the S3 endpoint if buckets are used from outside, port 53 (UDP and TCP) if the cluster serves [DNS zones](/docs/services/dns), and UDP 51820 between nodes. VictoriaMetrics, VictoriaLogs, PowerDNS's API and the object store's admin ports listen on 127.0.0.1 only; keep them there.
+- [ ] [Database backups](/docs/services/cluster-operations) run and are copied off the machine, and you have tried a restore.
+- [ ] cloudhatch runs as the packaged systemd service, which runs it with `NoNewPrivileges`, a private `/tmp`, no access to `/home`, a `077` umask, and SUID, personality and clock changes locked.
+
+## What public mode turns on
+
+Turn it on with `PUT /v1/exposure` and `{ "public": true }`. While it's on:
+
+- The admin token from the environment is refused.
+- A cluster admin without two-step codes can only see who they are, set up TOTP and sign out.
+
+## What is on all the time
+
+- Security headers on every answer, including a same-origin `Content-Security-Policy`, `X-Frame-Options: DENY` and, over HTTPS, `Strict-Transport-Security`.
+- Rate limits of 600 requests a minute per address and 1200 per signed-in user or key.
+- Five failed sign-ins in a row lock a username out for 15 minutes from that address.
+- Sign-in sessions are cookies that scripts can't read, marked `Secure` over HTTPS, and sign-in from another site is refused.
+- Secrets, access key secrets and certificates are stored sealed with the control plane's key.
+- Calls cloudhatch makes to URLs users give it (alarm webhooks, scheduled jobs) refuse private, loopback, link-local and metadata addresses.
+
+To report a vulnerability, see `SECURITY.md` in the repository.

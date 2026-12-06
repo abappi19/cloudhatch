@@ -6,8 +6,10 @@ import { CreateDnsZoneScreen } from './create-dns-zone.screen'
 import { CreateElasticIpScreen } from './create-elastic-ip.screen'
 import { CreateLoadBalancerScreen } from './create-load-balancer.screen'
 import { CreateManagedServiceScreen } from './create-managed-service.screen'
+import { CreateScheduleScreen } from './create-schedule.screen'
 import { CreateSecretScreen } from './create-secret.screen'
 import { CreateSecurityGroupScreen } from './create-security-group.screen'
+import { CreateSiteScreen } from './create-site.screen'
 import { CreateSnapshotScreen } from './create-snapshot.screen'
 import { CreateSubnetScreen } from './create-subnet.screen'
 import { CreateTargetGroupScreen } from './create-target-group.screen'
@@ -33,6 +35,9 @@ const CREATE: Record<string, ComponentType> = {
   'instance-snapshots': () => <CreateSnapshotScreen kind="instance-snapshots" />,
   'dns-zones': CreateDnsZoneScreen,
   secrets: CreateSecretScreen,
+  schedules: CreateScheduleScreen,
+  sites: CreateSiteScreen,
+  registries: () => <CreateManagedServiceScreen kind="registries" />,
   'access-keys': CreateAccessKeyScreen,
 }
 

@@ -109,6 +109,8 @@ async function answer(method: string, path: string, query: URLSearchParams, body
     state.draining = method === 'POST' ? Date.now() : 0
     return json({ id: drain[1], status: state.node })
   }
+  if (path === '/v1/iam/tokens' && method === 'POST')
+    return json({ id: mockId('tok'), name: body.name, createdAt: new Date().toISOString(), token: 'chtk_mock0123456789' }, 201)
   if (path === '/v1/iam/access-keys' && method === 'POST') {
     const key = {
       id: `CHAK${mockId('x').slice(2, 18).toUpperCase()}`,
@@ -161,6 +163,48 @@ async function answer(method: string, path: string, query: URLSearchParams, body
     return json(row, 201)
   }
   const [kind, id, action] = rest.split('/') as [string, string?, string?]
+  if (kind === 'schedules' && id && action === 'runs') {
+    const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString()
+    return json([
+      { id: mockId('run'), scheduleId: id, scheduledFor: at(21), startedAt: at(21), finishedAt: at(20.999), status: 'succeeded', detail: 'HTTP 200' },
+      {
+        id: mockId('run'),
+        scheduleId: id,
+        scheduledFor: at(45),
+        startedAt: at(45),
+        finishedAt: at(44.99),
+        status: 'failed',
+        detail: 'HTTP 503 Service Unavailable',
+      },
+    ])
+  }
+  if (kind === 'sites' && id && (action === 'verify' || action === 'purge')) {
+    const site = data.sites!.find((s) => s.id === id)
+    if (!site) return fail(404, 'Site not found')
+    if (action === 'purge') return json({ ok: true }, 202)
+    Object.assign(site, { verifiedAt: new Date().toISOString(), status: 'provisioning' })
+    setTimeout(() => Object.assign(site, { status: 'available', certificateExpiresAt: new Date(Date.now() + 90 * 86_400_000).toISOString() }), 1500)
+    return json({ verified: true })
+  }
+  if (kind === 'sites' && method === 'POST' && !id) {
+    const host = String(body.hostname)
+    const site = {
+      id: mockId('site'),
+      name: host,
+      createdAt: new Date().toISOString(),
+      ...body,
+      status: 'unverified',
+      verifiedAt: null,
+      certificateExpiresAt: null,
+      verification: { name: `_cloudhatch-verify.${host}`, value: 'cloudhatch-site-verification=7b21d0' },
+    } as unknown as Resource
+    data.sites!.unshift(site)
+    return json(site, 201)
+  }
+  if ((kind === 'schedules' || kind === 'sites') && id && method === 'PATCH') {
+    const row = data[kind]!.find((s) => s.id === id)
+    return row ? json(Object.assign(row, body), 202) : fail(404, 'Not found')
+  }
   // A new secret keeps its value apart and starts at version 1, as in the API.
   if (kind === 'secrets' && method === 'POST' && !id) {
     const { value, ...meta } = body

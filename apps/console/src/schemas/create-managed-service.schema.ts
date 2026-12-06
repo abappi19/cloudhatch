@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const ENGINES = ['postgresql', 'valkey', 'nats', 'umami'] as const
+export const ENGINES = ['postgresql', 'valkey', 'nats', 'umami', 'zot'] as const
 export const SIZES = ['small', 'medium', 'large'] as const
 
 export const createManagedServiceSchema = z.object({

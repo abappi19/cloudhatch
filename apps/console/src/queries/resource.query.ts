@@ -36,6 +36,10 @@ const LIST: Record<string, (project: string) => Promise<unknown[]>> = {
   queues: managed('nats'),
   'analytics-sites': (p) => ok(inProject(p).analytics.sites.get()),
   alarms: (p) => ok(inProject(p).alarms.get()),
+  schedules: (p) => ok(inProject(p).schedules.get()),
+  // Sites have no name; the console's tables show the hostname as the name.
+  sites: async (p) => (await ok(inProject(p).sites.get())).map((s) => ({ ...s, name: s.hostname })),
+  registries: managed('zot'),
   // Users have no name field; the console's tables show their username as the name.
   users: async () => (await ok(api.v1.iam.users.get())).map((u) => ({ ...u, name: u.username })),
   'access-keys': () => ok(api.v1.iam['access-keys'].get()),

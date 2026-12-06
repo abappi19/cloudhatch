@@ -12,6 +12,7 @@ const ENGINE = {
   postgres: { engine: 'postgresql', name: 'Postgres database', version: '17' },
   valkey: { engine: 'valkey', name: 'Valkey store', version: '8.1' },
   queues: { engine: 'nats', name: 'queue server', version: '2.11' },
+  registries: { engine: 'zot', name: 'container registry', version: '2' },
 } as const
 
 const SIZE_TEXT = { small: '1 vCPU, 1 GB memory', medium: '2 vCPU, 4 GB memory', large: '4 vCPU, 8 GB memory' }

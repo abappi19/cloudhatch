@@ -91,7 +91,41 @@ export function seed(): Record<string, Resource[]> {
     'managed-services': [
       r('db', 'app-db', 60 * 24 * 12, { engine: 'postgresql', version: '17', size: 'small', storageGb: 20, subnetId: subnetA.id, status: 'available' }),
       r('db', 'sessions', 60 * 24 * 12, { engine: 'valkey', version: '8.1', size: 'small', storageGb: 10, subnetId: subnetA.id, status: 'available' }),
+      r('db', 'images', 60 * 24 * 3, {
+        engine: 'zot',
+        version: '2',
+        size: 'small',
+        storageGb: 10,
+        subnetId: subnetA.id,
+        status: 'available',
+        hostname: 'images.registry.example.org',
+      }),
       r('db', 'events', 60 * 24 * 7, { engine: 'nats', version: '2.11', size: 'small', storageGb: 10, subnetId: subnetA.id, status: 'available' }),
+    ],
+    schedules: [
+      r('sched', 'nightly-report', 60 * 24 * 4, {
+        expression: '0 3 * * *',
+        timeZone: 'UTC',
+        enabled: true,
+        nextRunAt: new Date(Date.now() + 5 * 3600_000).toISOString(),
+        target: { type: 'https', url: 'https://example.org/cron/report', method: 'POST' },
+      }),
+    ],
+    sites: [
+      r('site', 'www.example.org', 60 * 24 * 2, {
+        hostname: 'www.example.org',
+        bucketId: 'bkt-assets',
+        prefix: '',
+        indexDocument: 'index.html',
+        errorDocument: '404.html',
+        spa: false,
+        cacheMb: 64,
+        cacheTtlSeconds: 300,
+        status: 'unverified',
+        verifiedAt: null,
+        certificateExpiresAt: null,
+        verification: { name: '_cloudhatch-verify.www.example.org', value: 'cloudhatch-site-verification=0f3a9c' },
+      }),
     ],
     'analytics/sites': [r('site', 'blog', 60 * 24 * 30, { domain: 'example.org', status: 'active' })],
     alarms: [

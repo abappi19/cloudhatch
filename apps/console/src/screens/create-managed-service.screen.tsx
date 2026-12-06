@@ -10,8 +10,8 @@ import { createManagedService } from '../services/managed-service.service'
 // Each console kind is one engine, with the version a new one starts on.
 const ENGINE = {
   postgres: { engine: 'postgresql', name: 'Postgres database', version: '17' },
-  valkey: { engine: 'valkey', name: 'Valkey store', version: '8.1' },
-  queues: { engine: 'nats', name: 'queue server', version: '2.11' },
+  valkey: { engine: 'valkey', name: 'Valkey store', version: '9' },
+  queues: { engine: 'nats', name: 'queue server', version: '2' },
   registries: { engine: 'zot', name: 'container registry', version: '2' },
 } as const
 

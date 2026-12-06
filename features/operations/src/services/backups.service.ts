@@ -38,8 +38,14 @@ export const operationsHandlers = ({
     try {
       if (dbPath === ':memory:') throw new Error('The database is in memory, with no file to back up')
       const path = backup(dbPath, dir, { keep: BACKUPS_KEPT })
-      if (upload) await upload({ name: basename(path), path })
-      await log('cluster.backup.done', `${basename(path)}${upload ? ', uploaded' : ''}`)
+      // The local copy counts as done even when the upload fails; the message says which.
+      const uploaded =
+        upload &&
+        (await upload({ name: basename(path), path }).then(
+          () => ', uploaded',
+          (error: Error) => `, not uploaded: ${error.message}`,
+        ))
+      await log('cluster.backup.done', `${basename(path)}${uploaded ?? ''}`)
     } catch (error) {
       await log('cluster.backup.failed', (error as Error).message)
     }

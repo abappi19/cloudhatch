@@ -2,7 +2,7 @@ import { Database } from 'bun:sqlite'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { eq } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { afterAll, expect, test } from 'vitest'
 import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
@@ -45,7 +45,14 @@ test('backing up now makes the waiting job due', async () => {
   expect(job!.runAt.getTime()).toBeLessThanOrEqual(Date.now())
 })
 
+test('a failed upload keeps the local backup and says so', async () => {
+  await runOne(operationsHandlers({ dbPath, dir: join(dir, 'backups'), upload: () => Promise.reject(new Error('no bucket')) }), 'test')
+  const [entry] = await db.select().from(activity).orderBy(desc(activity.id)).limit(1)
+  expect(entry).toMatchObject({ action: 'cluster.backup.done', message: expect.stringContaining(', not uploaded: no bucket') })
+})
+
 test('a failed backup is logged and the job goes on', async () => {
+  await scheduleBackups({ now: true })
   await runOne(operationsHandlers({ dbPath: ':memory:' }), 'test')
   const actions = (await db.select().from(activity)).map((a) => a.action)
   expect(actions.at(-1)).toBe('cluster.backup.failed')

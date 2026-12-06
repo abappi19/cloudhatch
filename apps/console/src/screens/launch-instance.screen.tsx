@@ -5,6 +5,7 @@ import { ChoiceList } from '../components/choice-list.component'
 import { CreateWizard, type WizardStep } from '../components/resource/create-wizard.component'
 import { Field, Input, Select, Textarea } from '../components/ui/field.ui'
 import { KeyValues } from '../components/ui/panel.ui'
+import { useClusterHealth } from '../hooks/use-cluster'
 import { useInstanceTypes, useLaunchInstance } from '../hooks/use-instances'
 import { useResources } from '../hooks/use-resources'
 import { type LaunchValues, launchSchema } from '../schemas/launch-instance.schema'
@@ -20,6 +21,10 @@ export function LaunchInstanceScreen() {
   const subnets = useResources('subnets')
   const groups = useResources('security-groups')
   const types = useInstanceTypes()
+  const nodes = useClusterHealth().data?.nodes
+  // Every launch here is a VM, which needs /dev/kvm on a node: say so before the 409.
+  const noKvm = nodes?.length ? nodes.find((n) => !n.kvm)?.kvmReason || 'no node has /dev/kvm' : undefined
+  const kvmMissing = !!nodes?.length && !nodes.some((n) => n.kvm)
   const launch = useLaunchInstance()
   const form = useForm<LaunchValues>({
     resolver: zodResolver(launchSchema),
@@ -61,24 +66,31 @@ export function LaunchInstanceScreen() {
       title: 'Instance type',
       fields: ['instanceType'],
       content: (
-        <Controller
-          control={control}
-          name="instanceType"
-          render={({ field }) => (
-            <ChoiceList
-              name="instanceType"
-              label="Size"
-              value={field.value}
-              onChange={field.onChange}
-              error={errors.instanceType?.message}
-              options={(types.data ?? []).map((t) => ({
-                value: t.name,
-                title: t.name,
-                detail: `${t.cpus} vCPU, ${formatField('memoryMb', t.memoryMb)} memory, ${t.diskGb} GB disk`,
-              }))}
-            />
+        <>
+          {kvmMissing && (
+            <p role="note" className="text-xs text-danger">
+              VMs can't start here: {noKvm}
+            </p>
           )}
-        />
+          <Controller
+            control={control}
+            name="instanceType"
+            render={({ field }) => (
+              <ChoiceList
+                name="instanceType"
+                label="Size"
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.instanceType?.message}
+                options={(types.data ?? []).map((t) => ({
+                  value: t.name,
+                  title: t.name,
+                  detail: `${t.cpus} vCPU, ${formatField('memoryMb', t.memoryMb)} memory, ${t.diskGb} GB disk`,
+                }))}
+              />
+            )}
+          />
+        </>
       ),
     },
     {

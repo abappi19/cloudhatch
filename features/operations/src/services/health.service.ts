@@ -20,7 +20,18 @@ const up = (url: string) =>
 export async function clusterHealth(dir = BACKUP_DIR) {
   const since = new Date(Date.now() - DAY)
   const [nodeRows, queue, failedRecently, services] = await Promise.all([
-    db.select({ id: nodes.id, name: nodes.name, status: nodes.status, roles: nodes.roles, lastSeenAt: nodes.lastSeenAt }).from(nodes).orderBy(nodes.name),
+    db
+      .select({
+        id: nodes.id,
+        name: nodes.name,
+        status: nodes.status,
+        roles: nodes.roles,
+        kvm: nodes.kvm,
+        kvmReason: nodes.kvmReason,
+        lastSeenAt: nodes.lastSeenAt,
+      })
+      .from(nodes)
+      .orderBy(nodes.name),
     db.select({ status: jobs.status, count: count() }).from(jobs).groupBy(jobs.status),
     db
       .select({ id: jobs.id, kind: jobs.kind, resourceId: jobs.resourceId, error: jobs.error, failedAt: jobs.updatedAt })

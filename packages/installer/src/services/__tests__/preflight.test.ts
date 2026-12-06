@@ -32,7 +32,11 @@ test('parses /etc/os-release', () => {
 
 test('a supported machine passes, and a machine without KVM still passes as containers only', () => {
   expect(failed(node)).toEqual([])
-  expect(preflight({ ...node, kvm: false }).find((c) => c.name === 'kvm')).toMatchObject({ ok: false, required: false, detail: 'no /dev/kvm: containers only' })
+  expect(preflight({ ...node, kvm: false }).find((c) => c.name === 'kvm')).toMatchObject({
+    ok: false,
+    required: false,
+    detail: 'no usable /dev/kvm (VT-x/AMD-V off in the BIOS, no nested virtualisation, or the kvm module not loaded): this node will run containers only',
+  })
 })
 
 test('each missing requirement is named', () => {

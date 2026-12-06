@@ -60,7 +60,14 @@ export function preflight(facts: MachineFacts): Check[] {
     { name: 'cgroup2', ok: facts.cgroup2, required: true, detail: facts.cgroup2 ? 'cgroups v2' : 'cgroups v2 is needed (systemd.unified_cgroup_hierarchy=1)' },
     { name: 'disk', ok: facts.freeDiskGb >= MIN_DISK_GB, required: true, detail: `${facts.freeDiskGb} GB free under /var/lib, ${MIN_DISK_GB} GB needed` },
     { name: 'memory', ok: facts.memoryGb >= MIN_MEMORY_GB, required: true, detail: `${facts.memoryGb} GB, ${MIN_MEMORY_GB} GB needed` },
-    { name: 'kvm', ok: facts.kvm, required: false, detail: facts.kvm ? '/dev/kvm is there: VMs and containers' : 'no /dev/kvm: containers only' },
+    {
+      name: 'kvm',
+      ok: facts.kvm,
+      required: false,
+      detail: facts.kvm
+        ? '/dev/kvm is there: VMs and containers'
+        : 'no usable /dev/kvm (VT-x/AMD-V off in the BIOS, no nested virtualisation, or the kvm module not loaded): this node will run containers only',
+    },
     { name: 'storage', ok: true, required: false, detail: `storage pool driver: ${storageDriver(facts)}` },
   ]
 }

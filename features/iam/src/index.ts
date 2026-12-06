@@ -1,0 +1,19 @@
+import { Elysia } from 'elysia'
+import { authenticators, openRoutes } from '@cloudhatch/core/middlewares/guard'
+import { routes } from './routes'
+import { authenticateSigV4, keepSignedBody } from './services/auth/sigv4.service'
+import { authenticateToken } from './services/auth/token.service'
+
+// Plugs users into the guard: sessions and API tokens, then SigV4 access keys. An external identity
+// provider (OIDC) would be one more authenticator here, mapping its subject to a user.
+authenticators.push(authenticateToken, authenticateSigV4)
+openRoutes.add('POST /v1/iam/sessions')
+
+export const iam = new Elysia({ name: 'feature-iam' }).onRequest(keepSignedBody).use(routes)
+
+export { projectMembers, roles, users, type Role } from './db/iam.schema'
+export { Password, Username } from './consts/auth.const'
+export { record, type Change } from './services/activity.service'
+export { seal, unseal } from './services/seal.service'
+export { createUser } from './services/users.service'
+export { isAdmin } from './utils/principal.util'

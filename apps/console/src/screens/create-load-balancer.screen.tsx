@@ -35,14 +35,14 @@ export function CreateLoadBalancerScreen() {
               <fieldset className="grid gap-1.5">
                 <legend className="mb-1 font-medium">Type</legend>
                 <label className="flex items-start gap-2">
-                  <input type="radio" value="application" className="mt-1" {...register('type')} />
+                  <input type="radio" value="application" className="mt-1" {...register('type', { onChange: () => form.setValue('protocol', 'http') })} />
                   <span>
                     Application (HTTP and HTTPS)
                     <span className="block text-xs text-muted">Routes by host and path, and can end TLS with your certificate.</span>
                   </span>
                 </label>
                 <label className="flex items-start gap-2">
-                  <input type="radio" value="network" className="mt-1" {...register('type')} />
+                  <input type="radio" value="network" className="mt-1" {...register('type', { onChange: () => form.setValue('protocol', 'tcp') })} />
                   <span>
                     Network (TCP)
                     <span className="block text-xs text-muted">Passes connections through as they are.</span>

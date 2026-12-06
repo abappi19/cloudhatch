@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'wouter'
 import { ActivityTable } from '../components/activity-table.component'
+import { AddressChanges, StorageChanges } from '../components/instance-changes.component'
 import { InstanceActions } from '../components/instance-actions.component'
 import { MonitoringTab } from '../components/monitoring-tab.component'
 import { DetailPage } from '../components/resource/detail-page.component'
@@ -31,6 +32,7 @@ export function InstanceScreen({ id }: { id: string }) {
   if (!i) return <p className="text-danger">{error?.message}</p>
   const type = types.data?.find((t) => t.name === i.instanceType)
   const attached = volumes.data?.filter((v) => v.instanceId === i.id) ?? []
+  const rootDiskGb = i.rootDiskGb ?? type?.diskGb ?? 0
   return (
     <DetailPage
       name={i.name}
@@ -76,12 +78,21 @@ export function InstanceScreen({ id }: { id: string }) {
         ),
         Networking: () => (
           <Panel title="Networking">
-            <KeyValues items={[['Subnet', link('subnets', i.subnetId)]]} />
+            <KeyValues
+              items={[
+                ['Subnet', link('subnets', i.subnetId)],
+                ['Private IP', i.privateIp ?? '–'],
+                ['Public IP', i.publicIp ?? '–'],
+                ['Security groups', i.securityGroupIds.length ? i.securityGroupIds.join(', ') : 'None'],
+              ]}
+            />
+            <AddressChanges instance={i} />
           </Panel>
         ),
         Storage: () => (
           <Panel title="Storage">
-            <KeyValues items={[['Root disk', type ? `${type.diskGb} GB, from the ${type.name} type` : '–']]} />
+            <KeyValues items={[['Root disk', `${rootDiskGb} GB`]]} />
+            <StorageChanges instance={i} rootDiskGb={rootDiskGb} />
             <table className="w-full border-t border-line">
               <thead>
                 <tr className="text-left text-xs text-muted">

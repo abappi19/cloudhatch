@@ -18,6 +18,10 @@ export type Instance = Resource & {
   subnetId: string | null
   nodeId: string | null
   state: InstanceState
+  securityGroupIds: string[]
+  rootDiskGb: number | null
+  privateIp: string | null
+  publicIp: string | null
 }
 
 /** Who is signed in. The admin token from the environment shows as a user named admin. */

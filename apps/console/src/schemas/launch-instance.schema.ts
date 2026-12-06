@@ -13,6 +13,8 @@ export const launchSchema = z.object({
   // The VPC only narrows the subnets; the API takes the subnet.
   vpc: z.string(),
   subnetId: z.string(),
+  // Firewalls for its network interface, from the subnet's VPC.
+  securityGroupIds: z.array(z.string()),
   userData: z.string().max(16384, 'User data is limited to 16 KB.'),
 })
 

@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { QUERY_KEYS } from '../consts/query-key.const'
 import { listInstanceTypes } from '../queries/instance-type.query'
-import { type InstanceAction, launchInstance, runInstanceAction } from '../services/instance.service'
+import { type InstanceAction, associateElasticIp, attachVolume, growRootDisk, launchInstance, runInstanceAction } from '../services/instance.service'
 import type { LaunchValues } from '../schemas/launch-instance.schema'
 import { useInvalidate, useProject } from './use-resources'
 
@@ -21,4 +21,21 @@ export function useInstanceAction() {
     mutationFn: ({ ids, action }: { ids: string[]; action: InstanceAction }) => Promise.all(ids.map((id) => runInstanceAction(project, id, action))),
     onSettled: invalidate,
   })
+}
+
+/** Changes to one instance from its page: grow its root disk, attach a volume, give it an elastic IP. */
+export function useInstanceChanges(id: string) {
+  const project = useProject()
+  const instances = useInvalidate('instances')
+  const volumes = useInvalidate('volumes')
+  const eips = useInvalidate('elastic-ips')
+  return {
+    grow: useMutation({ mutationFn: (gb: number) => growRootDisk(project, id, gb), onSettled: instances }),
+    attach: useMutation({ mutationFn: (volume: string) => attachVolume(project, volume, id), onSettled: volumes }),
+    associate: useMutation({
+      mutationFn: ({ eip, instance }: { eip: string; instance: { id: string; subnetId: string; privateIp: string } }) =>
+        associateElasticIp(project, eip, instance),
+      onSettled: () => Promise.all([eips(), instances()]),
+    }),
+  }
 }

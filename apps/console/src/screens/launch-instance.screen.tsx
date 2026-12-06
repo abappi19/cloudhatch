@@ -18,11 +18,12 @@ export function LaunchInstanceScreen() {
   const keyPairs = useResources('key-pairs')
   const vpcs = useResources('vpcs')
   const subnets = useResources('subnets')
+  const groups = useResources('security-groups')
   const types = useInstanceTypes()
   const launch = useLaunchInstance()
   const form = useForm<LaunchValues>({
     resolver: zodResolver(launchSchema),
-    defaultValues: { name: '', imageId: '', instanceType: 't-small', keyPairId: '', vpc: '', subnetId: '', userData: '' },
+    defaultValues: { name: '', imageId: '', instanceType: 't-small', keyPairId: '', vpc: '', subnetId: '', securityGroupIds: [], userData: '' },
   })
   const { register, control, setValue, formState } = form
   const errors = formState.errors
@@ -111,12 +112,12 @@ export function LaunchInstanceScreen() {
     },
     {
       title: 'Network',
-      fields: ['vpc', 'subnetId'],
+      fields: ['vpc', 'subnetId', 'securityGroupIds'],
       content: (
         <>
           <Field label="VPC" hint="Leave it empty to use the project's default network.">
             {(a) => (
-              <Select {...a} {...register('vpc', { onChange: () => setValue('subnetId', '') })}>
+              <Select {...a} {...register('vpc', { onChange: () => (setValue('subnetId', ''), setValue('securityGroupIds', [])) })}>
                 <option value="">Default network</option>
                 {vpcs.data?.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -140,6 +141,19 @@ export function LaunchInstanceScreen() {
               </Select>
             )}
           </Field>
+          {values.vpc && (
+            <fieldset className="space-y-1">
+              <legend className="text-sm font-medium">Security groups</legend>
+              {groups.data
+                ?.filter((g) => g.vpcId === values.vpc)
+                .map((g) => (
+                  <label key={g.id} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" value={g.id} {...register('securityGroupIds')} />
+                    {g.name}
+                  </label>
+                ))}
+            </fieldset>
+          )}
         </>
       ),
     },

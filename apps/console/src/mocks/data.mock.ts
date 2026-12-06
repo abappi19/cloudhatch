@@ -47,6 +47,10 @@ export function seed(): Record<string, Resource[]> {
     userData: '#cloud-config\npackages:\n  - nginx',
     subnetId: subnetA.id,
     nodeId: 'node-5f1c0a7e2b9d84c63',
+    securityGroupIds: [],
+    rootDiskGb: 20,
+    privateIp: '10.0.1.12',
+    publicIp: null,
     state,
     ...extra,
   })

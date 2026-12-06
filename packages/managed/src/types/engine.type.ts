@@ -28,6 +28,23 @@ export type RestoreFrom = { serviceId: string; time: string }
 /** What the framework gives an engine besides its credentials, as the engine asks for it. */
 export type EngineContext = { serviceId: string; tokenAuth?: TokenAuth; s3?: S3Target; restoreFrom?: RestoreFrom }
 
+/**
+ * How the databases and users API talks to an SQL engine: its client command for one statement, how its
+ * rows split, and each statement. Names were checked by the API (letters, digits, underscores), and
+ * passwords reach the engine only as hashes.
+ */
+export type SqlDialect = {
+  client: (credentials: Credentials, statement: string) => Command
+  separator: string
+  listDatabases: string
+  createDatabase: (name: string, owner?: string) => string
+  dropDatabase: (name: string) => string
+  listUsers: string
+  createUser: (name: string, password: string) => string
+  setPassword: (name: string, password: string) => string
+  dropUser: (name: string) => string
+}
+
 /** The service an engine `requires`, once it is available: where it listens and how to sign in. */
 export type Linked = { host: string; port: number; credentials: Credentials }
 
@@ -64,6 +81,8 @@ export type Engine = {
   objectStorage?: boolean | 'project'
   /** Commands run once after the first health check passes, such as setting up its backup repository. */
   afterStart?: (credentials: Credentials) => Command[]
+  /** It has databases and users the API manages. */
+  sql?: SqlDialect
   /** A new service can be made from this one's backups at any point in time since (`context.restoreFrom`). */
   pointInTime?: boolean
   /** Files written into the instance before it first starts, by path, such as its config. */

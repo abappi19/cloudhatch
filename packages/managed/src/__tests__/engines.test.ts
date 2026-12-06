@@ -4,15 +4,16 @@ import { engines } from '../consts/engines.const'
 import { instanceSpec, newCredentials } from '../utils/instance.util'
 
 const vendor = new URL('../../../../vendor/', import.meta.url)
-const permissive = ['PostgreSQL', 'BSD-3-Clause', 'Apache-2.0', 'MIT']
+// Copyleft engines run unmodified as their own image; nothing of theirs is copied into this repo.
+const allowed = ['PostgreSQL', 'BSD-3-Clause', 'Apache-2.0', 'MIT', 'GPL-2.0-only']
 
-test.each(Object.entries(engines))('%s pins each version to a vendor manifest by digest, under a permissive licence', (name, engine) => {
+test.each(Object.entries(engines))('%s pins each version to a vendor manifest by digest, under a licence we can run', (name, engine) => {
   expect(Object.keys(engine.versions).length).toBeGreaterThan(0)
   for (const manifest of Object.values(engine.versions)) {
     // The manifest the engine imports is the one in vendor/<name>/<version>/ (a variant such as -pitr shares its folder).
     expect(readdirSync(new URL(`${manifest.name}/`, vendor))).toContain(manifest.version)
     expect(name.startsWith(manifest.name)).toBe(true)
-    expect(permissive).toContain(manifest.licence)
+    expect(allowed).toContain(manifest.licence)
     // Our own image is built from its Containerfile; it has a digest once published.
     if (manifest.build) {
       expect(readFileSync(new URL(`${manifest.name}/${manifest.version}/pitr/${manifest.build}`, vendor), 'utf8')).toContain('@sha256:')

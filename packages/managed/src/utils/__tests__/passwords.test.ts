@@ -1,5 +1,6 @@
 import { createHash, createHmac } from 'node:crypto'
 import { expect, test } from 'vitest'
+import { mysqlPasswordHash } from '../mysql-password.util'
 import { scramVerifier } from '../scram.util'
 
 // The exchange in RFC 7677 section 3: user `user`, password `pencil`.
@@ -24,4 +25,9 @@ test('a new verifier has a fresh salt and no quote to break out of SQL', () => {
   const [a, b] = [scramVerifier('x'), scramVerifier('x')]
   expect(a).not.toBe(b)
   expect(a).not.toContain("'")
+})
+
+test("MariaDB's native password hash", () => {
+  // MySQL's documented PASSWORD('mypass').
+  expect(mysqlPasswordHash('mypass')).toBe('*6C8989366EAF75BB670AD8EA7A7FC1176A95CEF4')
 })

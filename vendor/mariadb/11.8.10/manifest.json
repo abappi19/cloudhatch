@@ -1,0 +1,21 @@
+{
+  "name": "mariadb",
+  "version": "11.8.10",
+  "licence": "GPL-2.0-only",
+  "source": {
+    "project": "https://mariadb.org",
+    "release": "https://mariadb.com/kb/en/mariadb-11-8-10-release-notes/",
+    "image": "https://github.com/MariaDB/mariadb-docker (the Docker official image)"
+  },
+  "install": "The OCI image, run unmodified by Incus as an app container and pinned by its index digest. GPL-2.0: it runs as a separate process; none of its code is copied here. 11.8 is a long-term support series.",
+  "oci": {
+    "server": "https://docker.io",
+    "repository": "library/mariadb",
+    "tag": "11.8.10",
+    "digest": "sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24",
+    "platforms": {
+      "linux/amd64": "sha256:18a884978dccdcf201eafc7a38d0ca86fec6d37000abf68da951337e1abb4529",
+      "linux/arm64": "sha256:84449b541683ad2a9a5c79000aa7b83cc72b075fd8216f6aef18b8622430ef3d"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { Elysia, t } from 'elysia'
-import { projectScope } from '../middlewares/project.middleware'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { instanceKinds } from '../db/instances.schema'
 import { launchInstance } from '../services/instances/launch.service'
 import { listInstances } from '../services/instances/instances.service'
@@ -8,7 +8,7 @@ import { instanceRoute } from './[id]'
 
 export const instancesRoute = new Elysia({ prefix: '/v1/projects/:project/instances' })
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('instance'))
   .get('/', ({ projectId }) => listInstances(projectId), { detail: { tags: ['Compute'], summary: 'List the instances' } })
   .post(
     '/',

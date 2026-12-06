@@ -1,13 +1,13 @@
 import { Elysia } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
-import { projectScope } from '../middlewares/project.middleware'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { deleteImage, findImage, listImages } from '../services/images.service'
 
 const detail = (summary: string) => ({ tags: ['Compute'], summary })
 
 export const imagesRoute = new Elysia({ prefix: '/v1/projects/:project/images' })
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('image'))
   .get('/', ({ projectId }) => listImages(projectId), { detail: detail('List the public images and the project’s own') })
   .get('/:id', async ({ projectId, params, status }) => (await findImage(projectId, params.id)) ?? status(404, 'Image not found'), {
     detail: detail('Get an image'),

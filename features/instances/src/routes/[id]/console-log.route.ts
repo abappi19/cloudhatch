@@ -1,12 +1,12 @@
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { Elysia } from 'elysia'
 import { incusFor } from '@cloudhatch/feature-nodes'
-import { projectScope } from '../../middlewares/project.middleware'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { findInstance } from '../../services/instances/instances.service'
 
 export const consoleLogRoute = new Elysia()
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('instance'))
   .get(
     '/:id/console-log',
     async ({ projectId, params, status }) => {

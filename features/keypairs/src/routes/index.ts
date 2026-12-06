@@ -1,13 +1,13 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
-import { projectScope } from '../middlewares/project.middleware'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { createKeyPair, deleteKeyPair, findKeyPair, listKeyPairs } from '../services/key-pairs.service'
 
 const detail = (summary: string) => ({ tags: ['Compute'], summary })
 
 export const keyPairsRoute = new Elysia({ prefix: '/v1/projects/:project/key-pairs' })
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('key-pair'))
   .get('/', ({ projectId }) => listKeyPairs(projectId), { detail: detail('List the key pairs') })
   .post(
     '/',

@@ -1,12 +1,12 @@
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { Elysia, t } from 'elysia'
-import { projectScope } from '../../middlewares/project.middleware'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { actions, requestAction } from '../../services/instances/actions.service'
 import { findInstance } from '../../services/instances/instances.service'
 
 export const actionRoute = new Elysia()
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('instance'))
   .post(
     '/:id/:action',
     async ({ projectId, params, principal, status }) => {

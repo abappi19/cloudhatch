@@ -14,7 +14,7 @@ const signedRegion = (authorization: string | undefined) => authorization?.match
 
 /**
  * The EC2 query API: one POST of form-encoded `Action=…&Version=2016-11-15&…`, signed with an access key
- * (SigV4), answered in EC2's XML. Describe actions need `compute.read` on the project, the rest `compute.change`.
+ * (SigV4), answered in EC2's XML. Describe actions need `instance.read` on the project, the rest `instance.change`.
  */
 export const ec2Route = new Elysia({ prefix: '/ec2' }).use(guard).post(
   '/',
@@ -25,7 +25,7 @@ export const ec2Route = new Elysia({ prefix: '/ec2' }).use(guard).post(
       if (!action) throw new Ec2Error('InvalidAction', `The action ${params.Action} is not valid for this web service`)
       const projectId = signedRegion(headers.authorization)
       if (!projectId) throw new Ec2Error('AuthFailure', 'Sign the request with an access key, for the project as its region', 401)
-      if (!(await can(principal ?? null, projectId, params.Action!.startsWith('Describe') ? 'compute.read' : 'compute.change')))
+      if (!(await can(principal ?? null, projectId, params.Action!.startsWith('Describe') ? 'instance.read' : 'instance.change')))
         throw new Ec2Error('UnauthorizedOperation', `You are not allowed to ${params.Action} in ${projectId}`, 403)
       return ec2Response(params.Action!, await action({ projectId, actor: principal!.id }, params))
     } catch (error) {

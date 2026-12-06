@@ -49,10 +49,10 @@ test('deletes a key pair and logs every change', async () => {
   ])
 })
 
-test('answers 403 for a project the caller has no role on (or that does not exist), and 401 without a token', async () => {
+test('answers 404 for a project that does not exist, and 401 without a token', async () => {
   const res = await keyPairsFeature.handle(
     new Request('http://localhost/v1/projects/prj-none/key-pairs', { headers: { authorization: 'Bearer test-admin-token' } }),
   )
-  expect(res.status).toBe(403)
+  expect(res.status).toBe(404)
   expect((await keyPairsFeature.handle(new Request(base))).status).toBe(401)
 })

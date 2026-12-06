@@ -1,6 +1,6 @@
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { Elysia, t } from 'elysia'
-import { projectScope } from '../../middlewares/project.middleware'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { requestAction, requestResize } from '../../services/instances/actions.service'
 import { findInstance } from '../../services/instances/instances.service'
 import { actionRoute } from './[action].route'
@@ -11,7 +11,7 @@ const detail = (summary: string) => ({ tags: ['Compute'], summary })
 
 export const instanceRoute = new Elysia()
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('instance'))
   .get('/:id', async ({ projectId, params, status }) => (await findInstance(projectId, params.id)) ?? status(404, 'Instance not found'), {
     detail: detail('Get an instance'),
   })

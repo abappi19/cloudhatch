@@ -4,6 +4,7 @@ import { projectScope } from '@cloudhatch/feature-projects'
 import { ScheduleSettings } from '../consts/schemas.const'
 import { createSchedule, listSchedules } from '../services/schedules.service'
 import { scheduleRoutes } from './[schedule]'
+import { previewRoute } from './preview.route'
 
 export const schedulesRoutes = new Elysia({ prefix: '/v1/projects/:project/schedules', tags: ['Schedules'] })
   .use(guard)
@@ -24,4 +25,5 @@ export const schedulesRoutes = new Elysia({ prefix: '/v1/projects/:project/sched
       detail: { summary: 'Create a schedule' },
     },
   )
+  .use(previewRoute)
   .use(scheduleRoutes)

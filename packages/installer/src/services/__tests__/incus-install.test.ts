@@ -48,3 +48,11 @@ test('a download is used only when its checksum matches', async () => {
   expect(new TextDecoder().decode(await fetchChecked(url, good))).toBe('key material')
   await expect(fetchChecked(url, '0'.repeat(64))).rejects.toThrow('Not installing it.')
 })
+
+test('on an Ubuntu derivative such as Linux Mint 21 it uses the base release’s suite', () => {
+  const mint = parseOsRelease(
+    'NAME="Linux Mint"\nVERSION="21.3 (Virginia)"\nID=linuxmint\nID_LIKE="ubuntu debian"\nVERSION_ID="21.3"\nVERSION_CODENAME=virginia\nUBUNTU_CODENAME=jammy\n',
+  )
+  expect(incusInstallSteps(mint)[1]).toMatchObject({ content: expect.stringContaining('Suites: jammy\n') })
+  expect(() => incusInstallSteps(parseOsRelease('ID=linuxmint\nID_LIKE=ubuntu\nVERSION_ID=20\nUBUNTU_CODENAME=focal\n'))).toThrow('linuxmint-20')
+})

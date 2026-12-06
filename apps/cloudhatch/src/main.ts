@@ -11,7 +11,7 @@ import { status } from './services/status.service'
 import { dataFiles, purge } from './services/uninstall.service'
 import { nodeName } from './utils/node-name.util'
 import { banner, finalCard } from './utils/screens.util'
-import { endTasks, header, plan, setPlain, step, summary } from './utils/tui.util'
+import { endTasks, header, plan, setPlain, step, stop, summary } from './utils/tui.util'
 
 const HELP = `Usage: cloudhatch <command>
 
@@ -185,7 +185,13 @@ try {
       console.log('Open the console to set up cloudhatch: the service prints its address and a one-time setup token (journalctl -u cloudhatch).')
       console.log('For automation: cloudhatch init --non-interactive (see cloudhatch --help).')
     } else {
-      const { initCluster, initInput } = await import('./services/init.service')
+      // Loading the init service opens the database and its master key, which only root can read: say so, with the checks.
+      const { initCluster, initInput } = await import('./services/init.service').catch(async (error) => {
+        if (process.getuid?.() === 0) throw error
+        banner((await import('../package.json')).version)
+        printPreflight()
+        throw stop('`cloudhatch init` needs root.', 'Run it again with sudo.')
+      })
       const input = initInput(values)
       const started = Date.now()
       const { version } = await import('../package.json')

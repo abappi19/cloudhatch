@@ -10,7 +10,7 @@ export const isOpen = (method: string, path: string) =>
   openRoutes.has(`${method} ${path}`) || (method === 'GET' && (path === '/health' || path === '/openapi' || path.startsWith('/openapi/')))
 
 const sha256 = (text: string) => new Bun.CryptoHasher('sha256').update(text).digest()
-const admin = sha256(env.CLOUDHATCH_ADMIN_TOKEN)
+const admin = env.CLOUDHATCH_ADMIN_TOKEN ? sha256(env.CLOUDHATCH_ADMIN_TOKEN) : undefined
 
 /**
  * Who is calling: the admin token from the environment, or a user signed in through a session cookie, an
@@ -32,7 +32,7 @@ export const authenticators: Authenticate[] = []
 export const guard = new Elysia({ name: 'guard' }).derive({ as: 'scoped' }, async ({ request, headers, status }) => {
   if (isOpen(request.method, new URL(request.url).pathname)) return { principal: null }
   const token = headers.authorization?.match(/^Bearer (.+)$/)?.[1]
-  if (token && timingSafeEqual(sha256(token), admin)) return { principal: { kind: 'admin', id: 'admin' } as Principal }
+  if (token && admin && timingSafeEqual(sha256(token), admin)) return { principal: { kind: 'admin', id: 'admin' } as Principal }
   for (const authenticate of authenticators) {
     const principal = await authenticate(request)
     if (principal) return { principal }

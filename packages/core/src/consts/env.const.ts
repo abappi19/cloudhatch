@@ -10,7 +10,8 @@ const read = (name: string, fallback?: string) => {
 
 const port = Number(read('CLOUDHATCH_PORT', '8080'))
 if (!Number.isInteger(port) || port < 1 || port > 65535) problems.push('CLOUDHATCH_PORT must be a port number.')
-const adminToken = read('CLOUDHATCH_ADMIN_TOKEN')
+// Optional: people sign in as the users the first-run setup makes. Set, it signs in as a cluster admin, for automation.
+const adminToken = process.env.CLOUDHATCH_ADMIN_TOKEN ?? ''
 if (adminToken && adminToken.length < 16) problems.push('CLOUDHATCH_ADMIN_TOKEN must be at least 16 characters.')
 read('CLOUDHATCH_DB', 'data/cloudhatch.db')
 
@@ -19,6 +20,6 @@ if (problems.length) throw new Error(`The environment is not right:\n${problems.
 export const env = {
   /** The port the API and console listen on. */
   CLOUDHATCH_PORT: port,
-  /** The bearer token that signs in as the admin, until users and access keys exist (M8). */
+  /** A bearer token that signs in as a cluster admin, for automation; empty when not set. */
   CLOUDHATCH_ADMIN_TOKEN: adminToken,
 }

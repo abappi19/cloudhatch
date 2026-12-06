@@ -15,12 +15,12 @@ bun run lint
 bun run test
 ```
 
-Start the API with an admin token of your choice, at least 16 characters (or put the variables in a `.env` file at the root):
+Start the API (put any variables in a `.env` file at the root):
 
 ```sh
-CLOUDHATCH_ADMIN_TOKEN=a-long-random-secret bun run --cwd apps/api dev
+bun run --cwd apps/api dev
 ```
 
-It listens on port 8080. `GET /health` and the OpenAPI spec at `/openapi/json` answer without a token; every other request needs `Authorization: Bearer <token>`. Set `CLOUDHATCH_PORT` to change the port. The database is a SQLite file, `data/cloudhatch.db` under the directory you start it from (set `CLOUDHATCH_DB` to move it).
+It listens on port 8080 (set `CLOUDHATCH_PORT` to change it). Until the first-run setup is done, each start prints a one-time setup token; `POST /v1/setup` with that token makes the first admin and names the cluster. `GET /health`, `GET /v1/setup` and the OpenAPI spec at `/openapi/json` answer without signing in. For automation, set `CLOUDHATCH_ADMIN_TOKEN` (at least 16 characters): `Authorization: Bearer <token>` then signs in as a cluster admin. The database is a SQLite file, `data/cloudhatch.db` under the directory you start it from (set `CLOUDHATCH_DB` to move it).
 
 How the code is laid out, and the naming rules, are in [CONVENTIONS.md](CONVENTIONS.md).

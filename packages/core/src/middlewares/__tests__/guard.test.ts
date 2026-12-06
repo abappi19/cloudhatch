@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { Elysia } from 'elysia'
 import { authenticators, guard, openRoutes } from '../guard.middleware'
 
@@ -30,4 +30,18 @@ test('features add open routes and sign-in methods', async () => {
   )
   expect(await (await get('/v1/whoami', 'user-token')).json()).toMatchObject({ kind: 'user', id: 'usr-1' })
   expect((await get('/v1/whoami', 'other-token')).status).toBe(401)
+})
+
+test('without CLOUDHATCH_ADMIN_TOKEN no bearer token signs in as the admin', async () => {
+  const saved = process.env.CLOUDHATCH_ADMIN_TOKEN
+  delete process.env.CLOUDHATCH_ADMIN_TOKEN
+  vi.resetModules()
+  try {
+    const { guard: fresh } = await import('../guard.middleware')
+    const open = new Elysia().use(fresh).get('/v1/whoami', ({ principal }) => principal)
+    const res = await open.handle(new Request('http://localhost/v1/whoami', { headers: { authorization: 'Bearer test-admin-token' } }))
+    expect(res.status).toBe(401)
+  } finally {
+    process.env.CLOUDHATCH_ADMIN_TOKEN = saved
+  }
 })

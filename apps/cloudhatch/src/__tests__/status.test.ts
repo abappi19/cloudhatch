@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app } from '@cloudhatch/api'
 import { saveNodeConfig } from '../services/config.service'
+import { joinCluster } from '../services/join.service'
 import { status } from '../services/status.service'
+import { startListeners } from './listeners'
 
 let url = ''
 beforeAll(() => {
@@ -29,9 +31,21 @@ test('a control plane that is not running', async () => {
   expect(result).toMatchObject({ up: false, lines: ['Control plane: not running (asked http://localhost:9)', expect.stringMatching(/^Incus: /)] })
 })
 
-test('a joined node reports its control plane', async () => {
+test('a joined node reports whether its control plane answers, over the agent listener with its certificate', async () => {
+  const stopListeners = await startListeners()
+  const { token } = await (
+    await app.handle(
+      new Request('http://localhost/v1/nodes/join-tokens', {
+        method: 'POST',
+        headers: { authorization: 'Bearer test-admin-token', 'content-type': 'application/json' },
+        body: '{}',
+      }),
+    )
+  ).json()
   const config = join(tmpdir(), `cloudhatch-status-node-${process.pid}.json`)
-  saveNodeConfig(config, { url, nodeId: 'node-abc', secret: 's' })
-  expect((await status(['http://localhost:9'], config)).lines[0]).toBe(`Node node-abc of the control plane at ${url}: reachable`)
+  const joined = await joinCluster(token, 'node-status')
+  saveNodeConfig(config, joined)
+  expect((await status(['http://localhost:9'], config)).lines[0]).toBe(`Node ${joined.nodeId} of the control plane at wss://localhost:19444: reachable`)
+  stopListeners()
   rmSync(config)
 })

@@ -53,15 +53,19 @@ export type ControlFrame = typeof ControlFrame.static
 /** How often the agent sends a heartbeat; three missed and the node is offline. */
 export const HEARTBEAT_MS = 15_000
 
+/** The fingerprint a join token pins the cluster's internal CA by: the SHA-256 of its certificate's PEM, hex. */
+export const caFingerprint = (caPem: string) => new Bun.CryptoHasher('sha256').update(caPem.trim()).digest('hex')
+
 /**
- * A join token carries the control plane's URL with the one-time secret, so joining needs only the token:
- * `<base64url of the URL>.<secret>`.
+ * A join token carries what a new node needs to join safely with nothing else: the control plane's join
+ * listener (an https URL), the fingerprint of its internal CA, and the one-time secret.
+ * `<base64url of the URL>.<CA fingerprint>.<secret>`.
  */
 export const joinToken = {
-  encode: (url: string, secret: string) => `${Buffer.from(url).toString('base64url')}.${secret}`,
+  encode: (url: string, fingerprint: string, secret: string) => `${Buffer.from(url).toString('base64url')}.${fingerprint}.${secret}`,
   decode(token: string) {
-    const [url, secret] = token.split('.')
-    if (!url || !secret) throw new Error('That is not a cloudhatch join token.')
-    return { url: Buffer.from(url, 'base64url').toString(), secret }
+    const [url, fingerprint, secret] = token.trim().split('.')
+    if (!url || !fingerprint || !secret) throw new Error('That is not a cloudhatch join token.')
+    return { url: Buffer.from(url, 'base64url').toString(), fingerprint, secret }
   },
 }

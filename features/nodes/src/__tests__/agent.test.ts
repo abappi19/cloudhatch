@@ -1,17 +1,21 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { Elysia } from 'elysia'
+import { agentListenerTls } from '@cloudhatch/feature-pki'
 import { connectAgent } from '@cloudhatch/protocol/connect'
 import { PROTOCOL } from '@cloudhatch/protocol/version'
-import { callAgent, incusFor, incusJoinFor, incusOn, joinIncusCluster } from '../index'
-import { ADMIN, app, call, joinAs } from './helpers'
+import { agentListener, callAgent, incusFor, incusJoinFor, incusOn, joinIncusCluster } from '../index'
+import { ADMIN, call, joinAs } from './helpers'
 
+// The agent listener as serve runs it: TLS with the internal CA, client certificates required.
 let url = ''
-beforeAll(() => {
-  app.listen(0)
-  url = `http://localhost:${app.server!.port}`
+const listener = new Elysia().use(agentListener)
+beforeAll(async () => {
+  listener.listen({ port: 0, tls: await agentListenerTls() })
+  url = `wss://localhost:${listener.server!.port}`
 })
 // Not awaited: under Vitest the promise Bun's stop returns never settles, and the hook would time out.
 afterAll(() => {
-  app.server?.stop(true)
+  listener.server?.stop(true)
 })
 
 const hello = {
@@ -27,9 +31,11 @@ const hello = {
   incus: 'ready',
 }
 
-/** A hand-made agent: connects with the node's secret and keeps the frames it gets. */
-function agent(nodeId: string, secret: string) {
-  const ws = connectAgent(url, nodeId, secret)
+type Joined = Awaited<ReturnType<typeof joinAs>>
+
+/** A hand-made agent: connects with the node's certificate and secret, and keeps the frames it gets. */
+function agent({ nodeId, secret, ca, certificate, key }: Joined) {
+  const ws = connectAgent(url, nodeId, secret, { ca, cert: certificate, key })
   const frames: Record<string, unknown>[] = []
   const closed = new Promise<CloseEvent>((resolve) => ws.addEventListener('close', resolve))
   ws.addEventListener('message', (e) => frames.push(JSON.parse(String(e.data))))
@@ -41,23 +47,35 @@ const until = async (check: () => boolean | Promise<boolean>) => {
 }
 const status = async (nodeId: string) => (await (await call('GET', `/v1/nodes/${nodeId}`, { headers: ADMIN })).json()).status
 
-test('a wrong secret is refused before the websocket opens', async () => {
-  const { nodeId } = await joinAs('agent-wrong')
-  const closed = await agent(nodeId, 'not-the-secret').closed
-  expect(closed.code).not.toBe(1000)
+test('a wrong secret, or no client certificate, is refused before the websocket opens', async () => {
+  const joined = await joinAs('agent-wrong')
+  expect((await agent({ ...joined, secret: 'not-the-secret' }).closed).code).not.toBe(1000)
+  const bare = new (WebSocket as unknown as new (u: string, o: object) => WebSocket)(`${url}/v1/agent/connect`, {
+    headers: { authorization: `Bearer ${joined.nodeId}.${joined.secret}` },
+    tls: { ca: joined.ca },
+  })
+  let opened = false
+  bare.onopen = () => {
+    opened = true
+  }
+  await new Promise((resolve) => {
+    bare.onclose = resolve
+    bare.onerror = resolve
+  })
+  expect(opened).toBe(false)
 })
 
 test('an agent on an unsupported protocol is told to upgrade', async () => {
-  const { nodeId, secret } = await joinAs('agent-old')
-  const a = agent(nodeId, secret)
+  const a = agent(await joinAs('agent-old'))
   await a.opened
   a.send({ ...hello, protocol: PROTOCOL + 1 })
   expect((await a.closed).code).toBe(4001)
 })
 
 test('hello makes the node ready, calls go through the agent, and closing makes it offline', async () => {
-  const { nodeId, secret } = await joinAs('agent-ok')
-  const a = agent(nodeId, secret)
+  const joined = await joinAs('agent-ok')
+  const { nodeId } = joined
+  const a = agent(joined)
   await a.opened
   a.send(hello)
   await until(() => a.frames.length > 0)

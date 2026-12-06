@@ -6,19 +6,24 @@ import { startFakeIncus } from '@cloudhatch/fake-incus'
 import { incusEventListeners, incusOn } from '@cloudhatch/feature-nodes'
 import { runAgent } from '../services/agent.service'
 import { joinCluster } from '../services/join.service'
+import { startListeners } from './listeners'
 
-// The whole path on one machine: the API, a node joining with a token, its agent connecting, and the
+// The whole path on one machine: the API, a node joining with a token over the join listener (the CA
+// checked against the token), its agent connecting to the agent listener with its certificate, and the
 // control plane driving the node's Incus (the fake one) through the agent.
 const socket = join(tmpdir(), `cloudhatch-agent-test-${process.pid}.sock`)
 const fake = startFakeIncus(socket)
 let url = ''
-beforeAll(() => {
+let stopListeners = () => {}
+beforeAll(async () => {
   app.listen(0)
   url = `http://localhost:${app.server!.port}`
+  stopListeners = await startListeners()
 })
 // Not awaited: under Vitest the promise Bun's stop returns never settles, and the hook would time out.
 afterAll(async () => {
   app.server?.stop(true)
+  stopListeners()
   await fake.stop()
 })
 
@@ -31,7 +36,11 @@ const until = async (check: () => Promise<boolean>) => {
 test('a node joins, its agent connects, and the control plane runs Incus calls through it', async () => {
   const { token } = await (await fetch(`${url}/v1/nodes/join-tokens`, { method: 'POST', headers: admin, body: '{}' })).json()
   const config = await joinCluster(token, 'node-e2e')
-  expect(config).toMatchObject({ url, nodeId: expect.stringMatching(/^node-/) })
+  expect(config).toMatchObject({
+    url: 'wss://localhost:19444',
+    nodeId: expect.stringMatching(/^node-/),
+    certificate: expect.stringContaining('BEGIN CERTIFICATE'),
+  })
 
   const agent = runAgent(config, { socket })
   await until(async () => (await status(config.nodeId)) === 'ready')
@@ -49,7 +58,9 @@ test('a node joins, its agent connects, and the control plane runs Incus calls t
 
   // Incus's lifecycle events on the node reach the control plane's listeners.
   const heard: [string, unknown][] = []
-  incusEventListeners.push(async (nodeId, event) => void heard.push([nodeId, event]))
+  incusEventListeners.push(async (nodeId, event) => {
+    heard.push([nodeId, event])
+  })
   await until(async () => fake.eventListeners() > 0)
   const started = { type: 'lifecycle', metadata: { action: 'instance-started', source: '/1.0/instances/web-1' } }
   fake.emit(started)

@@ -9,9 +9,9 @@ test('the control plane accepts this protocol and the one before, nothing else',
   expect(accepts(0)).toBe(false)
 })
 
-test('a join token carries the control plane URL and the secret', async () => {
+test('a join token carries the join URL, the CA fingerprint and the secret', async () => {
   const { joinToken } = await import('../schemas/frames.schema')
-  const token = joinToken.encode('https://cloud.example.com:8443', 'abc123')
-  expect(joinToken.decode(token)).toEqual({ url: 'https://cloud.example.com:8443', secret: 'abc123' })
+  const token = joinToken.encode('https://cloud.example.com:9445', 'f1n9', 'abc123')
+  expect(joinToken.decode(token)).toEqual({ url: 'https://cloud.example.com:9445', fingerprint: 'f1n9', secret: 'abc123' })
   expect(() => joinToken.decode('nonsense')).toThrow('That is not a cloudhatch join token.')
 })

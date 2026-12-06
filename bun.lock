@@ -1068,6 +1068,7 @@
       "name": "@cloudhatch/protocol",
       "version": "0.1.0",
       "dependencies": {
+        "@peculiar/x509": "1.14.3",
         "elysia": "1.4.32",
       },
       "devDependencies": {

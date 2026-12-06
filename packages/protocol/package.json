@@ -10,7 +10,8 @@
     "./connect": "./src/services/connect.service.ts",
     "./haproxy": "./src/schemas/haproxy.schema.ts",
     "./overlay": "./src/schemas/overlay.schema.ts",
-    "./incus-init": "./src/schemas/incus-init.schema.ts"
+    "./incus-init": "./src/schemas/incus-init.schema.ts",
+    "./node-key": "./src/services/node-key.service.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -18,6 +19,7 @@
     "test": "bunx --bun vitest run"
   },
   "dependencies": {
+    "@peculiar/x509": "1.14.3",
     "elysia": "1.4.32"
   },
   "devDependencies": {

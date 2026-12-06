@@ -21,9 +21,8 @@ Commands:
                         in CLOUDHATCH_ADMIN_PASSWORD (as root when the roles include compute)
   status                Say whether cloudhatch runs here, the cluster's name, and whether Incus is set up
   preflight             Check whether this machine can be a node
-  join <token> [--name <name>]
-                        Install and set up Incus if needed and join the cluster (needs root); the service's
-                        serve then runs the agent
+  join [--name <name>]  Install Incus if needed and join the cluster with the token in CLOUDHATCH_JOIN_TOKEN or
+                        on stdin (needs root); the service's serve then runs the agent
   agent                 Run the agent of a node that has joined (needs root)
   restore <file>        Put a backup in place of the control plane's database (stop the service first); the
                         database it replaces is kept beside it
@@ -113,11 +112,14 @@ try {
       `Restored ${token} to ${DB_PATH}.${saved ? ` The database it replaced is at ${saved}.` : ''} Start cloudhatch again: systemctl start cloudhatch`,
     )
   } else if (command === 'preflight') process.exitCode = printPreflight() ? 0 : 1
-  else if (command === 'join' && token) {
+  else if (command === 'join') {
     needsRoot()
+    // Not from the command line, where other users' `ps` would see it.
+    const joinWith = process.env.CLOUDHATCH_JOIN_TOKEN || (process.stdin.isTTY ? '' : (await Bun.stdin.text()).trim())
+    if (!joinWith) throw new Error('Give the join token in CLOUDHATCH_JOIN_TOKEN or on stdin: the console shows the command.')
     await prepareNode()
     const name = nodeName(values.name)
-    const config = await joinCluster(token, name)
+    const config = await joinCluster(joinWith, name)
     saveNodeConfig(NODE_CONFIG, config)
     // The service's `serve` runs the agent from the saved config, so the install finishes here.
     console.log(`Joined as ${name} (${config.nodeId}). The cloudhatch service runs its agent; restart it if it is already running.`)

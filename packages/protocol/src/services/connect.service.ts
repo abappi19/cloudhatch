@@ -1,13 +1,10 @@
-// Bun's WebSocket takes request headers, which the DOM type this repo also loads doesn't know about.
-const BunWebSocket = WebSocket as unknown as new (url: string, options: { headers: Record<string, string>; tls?: { rejectUnauthorized: boolean } }) => WebSocket
+// Bun's WebSocket takes request headers and TLS options, which the DOM type this repo also loads doesn't know about.
+type Tls = { ca: string; cert: string; key: string }
+const BunWebSocket = WebSocket as unknown as new (url: string, options: { headers: Record<string, string>; tls: Tls }) => WebSocket
 
-/** Opens the agent websocket of node `nodeId` to the control plane at `url` (http(s) or ws(s)). */
-export function connectAgent(url: string, nodeId: string, secret: string) {
-  // The control plane's own agent dials localhost, which the public certificate doesn't name; on the same
-  // machine there is nobody in between to check it against.
-  const local = ['localhost', '127.0.0.1'].includes(new URL(url).hostname)
-  return new BunWebSocket(`${url.replace(/^http/, 'ws').replace(/\/$/, '')}/v1/agent/connect`, {
-    headers: { authorization: `Bearer ${nodeId}.${secret}` },
-    ...(local ? { tls: { rejectUnauthorized: false } } : {}),
-  })
-}
+/**
+ * Opens node `nodeId`'s agent websocket to the agent listener at `url` (wss): the node's certificate for
+ * the listener's client check, its secret for the control plane's, and only the internal CA trusted.
+ */
+export const connectAgent = (url: string, nodeId: string, secret: string, tls: Tls) =>
+  new BunWebSocket(`${url.replace(/^http/, 'ws').replace(/\/$/, '')}/v1/agent/connect`, { headers: { authorization: `Bearer ${nodeId}.${secret}` }, tls })

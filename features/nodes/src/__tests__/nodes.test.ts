@@ -1,39 +1,55 @@
 import { expect, test } from 'vitest'
-import { joinToken } from '@cloudhatch/protocol'
-import { ADMIN, call, joinAs } from './helpers'
+import { caCertificate } from '@cloudhatch/feature-pki'
+import { newNodeKey } from '@cloudhatch/protocol/node-key'
+import { caFingerprint, joinToken } from '@cloudhatch/protocol'
+import { ADMIN, call, joinAs, joinCall } from './helpers'
 
-test('only a cluster admin makes join tokens, and gets the install command with it', async () => {
+const newToken = async () => (await (await call('POST', '/v1/nodes/join-tokens', { headers: ADMIN, body: {} })).json()).token as string
+
+test('only a cluster admin makes join tokens: the join listener, the CA pinned, and the install command', async () => {
   expect((await call('POST', '/v1/nodes/join-tokens', { body: {} })).status).toBe(401)
   const res = await call('POST', '/v1/nodes/join-tokens', { headers: ADMIN, body: { roles: ['compute', 'storage'] } })
   expect(res.status).toBe(200)
   const made = await res.json()
-  expect(joinToken.decode(made.token).url).toBe('http://localhost')
+  expect(joinToken.decode(made.token)).toMatchObject({ url: 'https://localhost:9445', fingerprint: caFingerprint(await caCertificate()) })
   expect(made.roles).toEqual(['compute', 'storage'])
   expect(made.command).toBe(`curl -fsSL https://raw.githubusercontent.com/abappi19/cloudhatch/main/packaging/install.sh | sh -s -- --join ${made.token}`)
 })
 
-test('a join token works once, and the new node is listed without its secret', async () => {
-  const { token } = await (await call('POST', '/v1/nodes/join-tokens', { headers: ADMIN, body: {} })).json()
-  const secret = joinToken.decode(token).secret
-  const joined = await call('POST', '/v1/nodes/join', { body: { secret, name: 'node-a' } })
+test('the join listener gives the CA, which matches the fingerprint in tokens', async () => {
+  expect(caFingerprint(await (await joinCall('/v1/pki/ca')).text())).toBe(joinToken.decode(await newToken()).fingerprint)
+})
+
+test('a join token works once, gives the node a certificate, and the node is listed without its secret', async () => {
+  const secret = joinToken.decode(await newToken()).secret
+  const { csr } = await newNodeKey('node-a')
+  const joined = await joinCall('/v1/nodes/join', { secret, name: 'node-a', csr })
   expect(joined.status).toBe(200)
-  const { nodeId } = await joined.json()
+  const answer = await joined.json()
+  expect(answer).toMatchObject({ certificate: expect.stringContaining('BEGIN CERTIFICATE'), ca: await caCertificate(), agentUrl: 'wss://localhost:9444' })
 
-  const again = await call('POST', '/v1/nodes/join', { body: { secret, name: 'node-b' } })
-  expect(again.status).toBe(401)
-  expect((await call('POST', '/v1/nodes/join', { body: { secret: 'made-up', name: 'node-c' } })).status).toBe(401)
+  expect((await joinCall('/v1/nodes/join', { secret, name: 'node-b', csr })).status).toBe(401)
+  expect((await joinCall('/v1/nodes/join', { secret: 'made-up', name: 'node-c', csr })).status).toBe(401)
+  // Joining isn't on the main API any more.
+  expect((await call('POST', '/v1/nodes/join', { body: { secret, name: 'node-d', csr } })).status).not.toBe(200)
 
-  const node = await (await call('GET', `/v1/nodes/${nodeId}`, { headers: ADMIN })).json()
-  expect(node).toMatchObject({ id: nodeId, name: 'node-a', roles: ['compute'], status: 'joining' })
+  const node = await (await call('GET', `/v1/nodes/${answer.nodeId}`, { headers: ADMIN })).json()
+  expect(node).toMatchObject({ id: answer.nodeId, name: 'node-a', roles: ['compute'], status: 'joining' })
   expect(node).not.toHaveProperty('secretHash')
   expect((await (await call('GET', '/v1/nodes', { headers: ADMIN })).json()).map((n: { name: string }) => n.name)).toContain('node-a')
 })
 
+test('a request that is not a signed certificate request gives the token back', async () => {
+  const secret = joinToken.decode(await newToken()).secret
+  expect((await joinCall('/v1/nodes/join', { secret, name: 'node-bad-csr', csr: 'not a request' })).status).not.toBe(200)
+  const { csr } = await newNodeKey('node-bad-csr')
+  expect((await joinCall('/v1/nodes/join', { secret, name: 'node-bad-csr', csr })).status).toBe(200)
+})
+
 test('a second node with the same name is refused', async () => {
   await joinAs('node-dup')
-  const { token } = await (await call('POST', '/v1/nodes/join-tokens', { headers: ADMIN, body: {} })).json()
-  const res = await call('POST', '/v1/nodes/join', { body: { secret: joinToken.decode(token).secret, name: 'node-dup' } })
-  expect(res.status).toBe(409)
+  const { csr } = await newNodeKey('node-dup')
+  expect((await joinCall('/v1/nodes/join', { secret: joinToken.decode(await newToken()).secret, name: 'node-dup', csr })).status).toBe(409)
 })
 
 test('draining a node', async () => {

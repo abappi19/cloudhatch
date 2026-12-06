@@ -4,7 +4,6 @@ import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { NODE_COLUMNS } from '../../../consts/node-columns.const'
 import { nodeRoutes } from './[node]'
-import { joinRoute } from './join.route'
 import { joinTokensRoute } from './join-tokens.route'
 
 /** /v1/nodes: the cluster's machines. Cluster admins only. */
@@ -14,5 +13,4 @@ export const nodesRoutes = new Elysia({ prefix: '/nodes' })
     detail: { summary: "List the cluster's nodes" },
   })
   .use(joinTokensRoute)
-  .use(joinRoute)
   .use(nodeRoutes)

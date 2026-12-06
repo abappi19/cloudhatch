@@ -42,7 +42,7 @@ const hello = (incus: Awaited<ReturnType<typeof incusReadiness>>): AgentFrame =>
  * to the Incus on `socket`.
  * Incus's lifecycle events on the node are relayed as `event` frames.
  */
-export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_SOCKET }: { socket?: string } = {}) {
+export function runAgent({ url, nodeId, secret, key, certificate, ca }: NodeConfig, { socket = INCUS_SOCKET }: { socket?: string } = {}) {
   const local = unixTransport(socket)
   let ws: WebSocket | undefined
   let beat: ReturnType<typeof setInterval> | undefined
@@ -84,7 +84,7 @@ export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_S
   }
 
   function connect() {
-    ws = connectAgent(url, nodeId, secret)
+    ws = connectAgent(url, nodeId, secret, { ca, cert: certificate, key })
     ws.onopen = () => {
       delay = 1000
       incusReadiness(local).then((incus) => send(hello(incus)))

@@ -1,16 +1,36 @@
 import { incusInstallSteps, incusState, runSteps } from '@cloudhatch/installer/incus-install'
 import { machineFacts, preflight } from '@cloudhatch/installer/preflight'
 import { wireguardInstallSteps } from '@cloudhatch/installer/wireguard-install'
-import { joinToken } from '@cloudhatch/protocol'
+import { newNodeKey } from '@cloudhatch/protocol/node-key'
+import { caFingerprint, joinToken } from '@cloudhatch/protocol'
 import type { NodeConfig } from './config.service'
 
-/** Trades a join token for this node's ID and secret at the control plane the token names. */
+const LOCAL = ['localhost', '127.0.0.1']
+
+/**
+ * Joins the cluster the token names: fetches the control plane's CA from its join listener and checks it
+ * against the token's fingerprint before anything secret is sent, then trades the token's secret and this
+ * node's certificate request for its ID, secret and certificate, over TLS that trusts only that CA. Plain
+ * http is refused except on this machine.
+ */
 export async function joinCluster(token: string, name: string): Promise<NodeConfig> {
-  const { url, secret } = joinToken.decode(token)
-  const res = await fetch(`${url}/v1/nodes/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ secret, name }) })
-  const answer = (await res.json()) as { nodeId: string; secret: string; message?: string }
+  const { url, fingerprint, secret } = joinToken.decode(token)
+  const { protocol, hostname } = new URL(url)
+  if (protocol !== 'https:' && !LOCAL.includes(hostname))
+    throw new Error(`The join URL ${url} isn't https, so the secrets would cross the network in the clear.`)
+  const ca = await (await fetch(`${url}/v1/pki/ca`, { tls: { rejectUnauthorized: false } })).text()
+  if (caFingerprint(ca) !== fingerprint)
+    throw new Error("The control plane's CA doesn't match the join token. Check the token, and that nothing sits in between.")
+  const { key, csr } = await newNodeKey(name)
+  const res = await fetch(`${url}/v1/nodes/join`, {
+    method: 'POST',
+    tls: { ca },
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ secret, name, csr }),
+  })
+  const answer = (await res.json()) as { nodeId: string; secret: string; certificate: string; agentUrl: string; message?: string }
   if (!res.ok) throw new Error(answer.message ?? `Joining failed: ${res.status}`)
-  return { url, nodeId: answer.nodeId, secret: answer.secret }
+  return { url: answer.agentUrl, nodeId: answer.nodeId, secret: answer.secret, key, certificate: answer.certificate, ca }
 }
 
 /** Prints the preflight checks. Returns whether every required one passed. */
@@ -21,11 +41,13 @@ export function printPreflight() {
 }
 
 /**
- * Makes this machine ready to be a node: the checks, then Incus installed if it isn't. The control plane
+ * Makes this machine ready to be a node: the checks, then Incus and wireguard-tools installed if they aren't. The control plane
  * sets Incus up as a cluster member later, through the agent, once the overlay has given the node its
  * address (plan, Decisions). Needs root.
  */
 export async function prepareNode() {
   if (!printPreflight()) throw new Error('This machine can’t be a node yet: fix the checks marked ✗ above.')
-  if ((await incusState()) === 'missing') await runSteps(incusInstallSteps(machineFacts().os))
+  const { os } = machineFacts()
+  if ((await incusState()) === 'missing') await runSteps(incusInstallSteps(os))
+  await runSteps(wireguardInstallSteps(os))
 }

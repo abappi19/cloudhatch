@@ -31,7 +31,13 @@ export async function status(urls: string[], nodeConfig: string) {
     } catch {
       return { up: false, lines: [`This machine is a node, but ${nodeConfig} can't be read: run it with sudo.`] }
     }
-    up = Boolean(await reachable([config.url]))
+    // The agent listener asks for the node's certificate, which /health is answered with.
+    up = await fetch(`${config.url.replace(/^ws/, 'http')}/v1/health`, {
+      signal: AbortSignal.timeout(3000),
+      tls: { ca: config.ca, cert: config.certificate, key: config.key },
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
     lines.push(`Node ${config.nodeId} of the control plane at ${config.url}: ${up ? 'reachable' : 'not reachable'}`)
   } else {
     const url = await reachable(urls)

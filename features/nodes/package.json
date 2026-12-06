@@ -15,6 +15,7 @@
   "dependencies": {
     "@cloudhatch/core": "workspace:*",
     "@cloudhatch/db": "workspace:*",
+    "@cloudhatch/feature-pki": "workspace:*",
     "@cloudhatch/incus": "workspace:*",
     "@cloudhatch/protocol": "workspace:*",
     "drizzle-orm": "0.45.4"

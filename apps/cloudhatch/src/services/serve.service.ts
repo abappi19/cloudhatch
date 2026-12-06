@@ -3,7 +3,8 @@ import { app } from '@cloudhatch/api'
 import { env } from '@cloudhatch/core/consts/env'
 import { migrate } from '@cloudhatch/db/migrate'
 import { getExposure, httpApp, tlsCertificate } from '@cloudhatch/feature-exposure'
-import { registerLocalNode } from '@cloudhatch/feature-nodes'
+import { agentListener, joinListener, registerLocalNode } from '@cloudhatch/feature-nodes'
+import { agentListenerTls } from '@cloudhatch/feature-pki'
 import { getCluster } from '@cloudhatch/feature-setup'
 import { INCUS_SOCKET } from '@cloudhatch/installer/consts/incus'
 import { consoleRoute } from '../routes/console.route'
@@ -42,15 +43,15 @@ const exposure = async () => ({ tls: await tlsCertificate(), domain: (await getE
  * The control plane: migrates the database, serves the API and the console (plain HTTP on CLOUDHATCH_PORT,
  * or HTTPS on CLOUDHATCH_HTTPS_PORT once public exposure has a certificate), listens on CLOUDHATCH_HTTP_PORT
  * for ACME challenges and the redirect to HTTPS while a public domain is set, and runs this machine's agent
- * when it computes. Every hour it looks again, and restarts when the certificate or the domain changed.
+ * when it computes; the agents' websocket and joining have listeners of their own (CLOUDHATCH_AGENT_PORT,
+ * CLOUDHATCH_JOIN_PORT). Every hour it looks again, and restarts when the certificate or the domain changed.
  */
 export async function serveControlPlane() {
   migrate()
   const start = await exposure()
   const port = start.tls ? env.CLOUDHATCH_HTTPS_PORT : env.CLOUDHATCH_PORT
   const server = new Elysia().use(app).use(consoleRoute).listen({ port, tls: start.tls })
-  const url = `${start.tls ? 'https' : 'http'}://localhost:${port}`
-  console.log(`Listening on ${url}`)
+  console.log(`Listening on ${start.tls ? 'https' : 'http'}://localhost:${port}`)
   if (start.domain) {
     try {
       httpApp.listen(env.CLOUDHATCH_HTTP_PORT)
@@ -64,6 +65,13 @@ export async function serveControlPlane() {
     console.log('The certificate or the public domain changed. Restarting to serve it.')
     process.exit(RESTART)
   }, CHECK_MS)
-  await startLocalAgent(url).catch((error) => console.error(`This machine's agent didn't start: ${(error as Error).message}`))
+  // The agents' listeners, with the internal CA's server certificate: the websocket for agents with a
+  // certificate from the same CA, and joining for new nodes that have none yet.
+  const agentTls = await agentListenerTls()
+  new Elysia().use(agentListener).listen({ port: env.CLOUDHATCH_AGENT_PORT, tls: agentTls })
+  new Elysia().use(joinListener).listen({ port: env.CLOUDHATCH_JOIN_PORT, tls: { cert: agentTls.cert, key: agentTls.key } })
+  await startLocalAgent(`wss://localhost:${env.CLOUDHATCH_AGENT_PORT}`).catch((error) =>
+    console.error(`This machine's agent didn't start: ${(error as Error).message}`),
+  )
   return server
 }

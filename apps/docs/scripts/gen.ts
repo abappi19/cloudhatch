@@ -92,7 +92,20 @@ function bodyRows(s: Schema, prefix = ''): { name: string; type: string; require
 const groupOf = (path: string, op: Operation) => {
   if (op.tags?.[0]) return op.tags[0]
   const segment = path.split('/')[2] ?? 'health'
-  return ({ iam: 'IAM', orgs: 'Projects', projects: 'Projects', nodes: 'Nodes', agent: 'Nodes', setup: 'Setup' } as Record<string, string>)[segment] ?? 'Health'
+  return (
+    (
+      {
+        iam: 'IAM',
+        orgs: 'Projects',
+        projects: 'Projects',
+        nodes: 'Nodes',
+        agent: 'Nodes',
+        setup: 'Setup',
+        exposure: 'Exposure',
+        cluster: 'Operations',
+      } as Record<string, string>
+    )[segment] ?? 'Health'
+  )
 }
 const slug = (group: string) => group.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
 

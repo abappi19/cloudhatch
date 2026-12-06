@@ -3,11 +3,6 @@ title: Auto-scaling
 description: Groups of identical instances that grow and shrink to keep a metric near a target.
 ---
 
-<Callout type="warn">
-  You can create, change and delete auto-scaling groups, but the API doesn't run their scaling job yet: it waits for target groups to look up instance
-  addresses. Until then a group keeps the sizes you set and launches nothing.
-</Callout>
-
 An auto-scaling group launches instances from a launch template and keeps their number between `minSize` and `maxSize`. Its target-tracking policy moves `desiredCapacity` to keep a metric, averaged over the group's instances, near `targetValue`.
 
 ## Create a group

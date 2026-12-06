@@ -44,8 +44,4 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json
 
 A request that would go over a limit gets `403`. A limit below what the project already uses blocks new use and leaves the rest alone. `POST /v1/projects/<id>/quotas/reconcile` recounts the use.
 
-<Callout type="warn">
-  Volumes, buckets, elastic IPs and managed services count against quotas. Launching an instance doesn't check the instance, vCPU or memory quotas yet.
-</Callout>
-
 Deleting a project runs as a job that deletes what's in it. The endpoints are in the [Projects API reference](/docs/reference/api/projects).

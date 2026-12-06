@@ -27,16 +27,16 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 
 **Body** (JSON)
 
-| Name          | Type                                    | Required | Notes                                                                         |
-| ------------- | --------------------------------------- | -------- | ----------------------------------------------------------------------------- |
-| `name`        | string                                  | yes      | Lower-case letters, digits and dashes, starting with a letter.                |
-| `engine`      | "postgresql", "valkey", "nats", "umami" | yes      | Default "postgresql".                                                         |
-| `version`     | string                                  | yes      | One of the engine's versions, such as `17` for PostgreSQL.                    |
-| `size`        | "small", "medium", "large"              | yes      | Default "small".                                                              |
-| `storageGb`   | integer                                 | yes      | Default 10. From 1 to 4096.                                                   |
-| `subnetId`    | string                                  | yes      | The subnet the service gets its private IP in.                                |
-| `keepBackups` | integer                                 | no       | How many of the newest daily backups to keep (7 unless given). From 1 to 365. |
-| `keepDays`    | integer or null                         | no       | Also keep daily backups younger than this many days.                          |
+| Name          | Type                                           | Required | Notes                                                                         |
+| ------------- | ---------------------------------------------- | -------- | ----------------------------------------------------------------------------- |
+| `name`        | string                                         | yes      | Lower-case letters, digits and dashes, starting with a letter.                |
+| `engine`      | "postgresql", "valkey", "nats", "umami", "zot" | yes      | Default "postgresql".                                                         |
+| `version`     | string                                         | yes      | One of the engine's versions, such as `17` for PostgreSQL.                    |
+| `size`        | "small", "medium", "large"                     | yes      | Default "small".                                                              |
+| `storageGb`   | integer                                        | yes      | Default 10. From 1 to 4096.                                                   |
+| `subnetId`    | string                                         | yes      | The subnet the service gets its private IP in.                                |
+| `keepBackups` | integer                                        | no       | How many of the newest daily backups to keep (7 unless given). From 1 to 365. |
+| `keepDays`    | integer or null                                | no       | Also keep daily backups younger than this many days.                          |
 
 ## Get a managed service
 

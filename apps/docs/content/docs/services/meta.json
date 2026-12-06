@@ -14,6 +14,7 @@
     "auto-scaling",
     "activity",
     "iam",
+    "exposure",
     "cluster-operations"
   ]
 }

@@ -6,6 +6,7 @@
     "buckets",
     "compute",
     "elastic-ips",
+    "exposure",
     "health",
     "iam",
     "load-balancers",

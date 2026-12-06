@@ -14,10 +14,7 @@ The pinned versions, download URLs and checksums are in `vendor/victoriametrics/
 
 When a variable isn't set, cloudhatch drops what it would have written, and reads come back empty.
 
-<Callout type="warn">
-  Nothing sends metrics or logs yet. The node agent will report each instance's state and console output; until it does, charts and searches stay empty and
-  alarms stay in `INSUFFICIENT_DATA`.
-</Callout>
+On each node's heartbeat, the control plane records the state of each instance running there, and ships the lines its console printed since the last heartbeat as log stream `console`.
 
 ## Metrics
 

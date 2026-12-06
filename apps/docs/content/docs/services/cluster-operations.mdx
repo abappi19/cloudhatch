@@ -20,7 +20,7 @@ These endpoints are cluster-wide and answer only to cluster admins; anyone else 
 
 ## Database backups
 
-The control plane keeps its state in one SQLite file. cloudhatch backs it up while it runs, with SQLite's `VACUUM INTO`, which writes one consistent copy without stopping the API. Backups go to `CLOUDHATCH_BACKUP_DIR` (by default `backups/` next to the database), named like `cloudhatch-2026-12-06T10-00-00.000Z.db`. The newest seven are kept.
+The control plane keeps its state in one SQLite file. cloudhatch backs it up while it runs, with SQLite's `VACUUM INTO`, which writes one consistent copy without stopping the API. Backups go to `CLOUDHATCH_BACKUP_DIR` (by default `backups/` next to the database), named like `cloudhatch-2026-12-06T10-00-00.000Z.db`. The newest seven are kept. The first backup runs when the control plane first starts, then one runs every day, and each is also copied to the cluster's backup bucket when the [object store](/docs/services/buckets) is set up.
 
 ```sh
 # list them, newest first
@@ -29,12 +29,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/v1/cluster/backups
 curl -X POST -H "Authorization: Bearer $TOKEN" http://localhost:8080/v1/cluster/backups
 ```
 
-Each backup, and any backup that failed, is in the activity log as `cluster.backup.done` or `cluster.backup.failed`.
-
-<Callout type="warn">
-  Backups don't run yet. The backup job, its daily schedule and copying backups to a bucket are built, but the control plane doesn't run them yet, so a backup
-  asked for with `POST` waits in the job queue. Until then, stop cloudhatch and copy the database file yourself.
-</Callout>
+Each backup is in the activity log as `cluster.backup.done`, with whether it was uploaded and, if not, why. A backup that failed is `cluster.backup.failed`.
 
 ## Restore a backup
 

@@ -1,0 +1,39 @@
+---
+title: HTTPS and public access
+description: Serve cloudhatch on a domain with a Let's Encrypt certificate, and lock it down when it faces the internet.
+---
+
+Cluster admins set how cloudhatch is served on the internet with `PUT /v1/exposure`:
+
+```sh
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/exposure -d '{ "domain": "cloud.example.com", "email": "ops@example.com", "public": false }'
+```
+
+| Field    | What it does                                                                                                                 |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `domain` | The name cloudhatch is reached at. Setting or changing it asks Let's Encrypt for a certificate, checked over HTTP on port 80 |
+| `email`  | The address Let's Encrypt sends expiry notices to                                                                            |
+| `public` | Turns on public mode (below)                                                                                                 |
+
+`GET /v1/exposure` shows the settings and the certificate. cloudhatch checks the certificate every hour and renews it when less than 30 days are left. `POST /v1/exposure/certificate` asks for a new one now.
+
+<Callout type="warn">
+  The control plane doesn't serve HTTPS or answer on port 80 yet, so Let's Encrypt can't check the domain and no certificate is issued. The settings, public
+  mode, the headers and the rate limits below already apply.
+</Callout>
+
+## Public mode
+
+Turn it on when cloudhatch can be reached from the internet. While it's on:
+
+- The `CLOUDHATCH_ADMIN_TOKEN` bearer token is refused (`403`). Sign in as a user.
+- A cluster admin without [two-step codes](/docs/services/iam#two-step-codes-totp) can only see who they are, set up TOTP and sign out until they turn TOTP on.
+
+You can turn public mode on only after turning TOTP on for your own account (`409` otherwise).
+
+## Always on
+
+Every answer carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a strict `Referrer-Policy` and a same-origin `Content-Security-Policy`, and over HTTPS `Strict-Transport-Security`. Each client address may make 600 requests a minute, and each signed-in user or key 1200; past that, requests get `429`.
+
+The fields are in the [Exposure API reference](/docs/reference/api/exposure).

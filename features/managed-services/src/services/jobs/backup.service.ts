@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import type { Handler } from '@cloudhatch/jobs'
@@ -33,13 +33,38 @@ export async function scheduleBackup(service: Service) {
   if (!queued) await queueJob(service, 'backup', 'system', { trigger: 'scheduled' }, new Date(Date.now() + DAY_MS))
 }
 
-/** managed.backup: a backup now (`manual`), or the daily one (`scheduled`), which queues the next. */
+/**
+ * Deletes the daily backups the service no longer keeps: all but the newest `keepBackups`, unless younger
+ * than `keepDays`. Manual and final backups stay until deleted with the service's data.
+ */
+export async function pruneBackups(service: Service) {
+  const daily = await db
+    .select({ id: managedBackups.id, key: managedBackups.key, createdAt: managedBackups.createdAt })
+    .from(managedBackups)
+    .where(and(eq(managedBackups.serviceId, service.id), eq(managedBackups.trigger, 'scheduled')))
+    .orderBy(desc(managedBackups.createdAt), desc(managedBackups.id))
+  const since = service.keepDays === null ? Infinity : Date.now() - service.keepDays * DAY_MS
+  const gone = daily.slice(service.keepBackups).filter((b) => b.createdAt.getTime() < since)
+  for (const backup of gone) await deps().storage.delete(service.projectId, backup.key)
+  if (gone.length)
+    await db.delete(managedBackups).where(
+      inArray(
+        managedBackups.id,
+        gone.map((b) => b.id),
+      ),
+    )
+}
+
+/** managed.backup: a backup now (`manual`), or the daily one (`scheduled`), which drops those past retention and queues the next. */
 export const backupJob: Handler = async (job) => {
   const { service, engine } = await context(job.resourceId)
   const trigger = job.state.trigger as 'scheduled' | 'manual'
   // A scheduled backup of a service that is gone or busy skips this day; a stopped one has nothing new.
   if (service.status !== 'available' || !engine.backup) return { done: true }
   await takeBackup(service, engine, trigger, job.id)
-  if (trigger === 'scheduled') await scheduleBackup(service)
+  if (trigger === 'scheduled') {
+    await pruneBackups(service)
+    await scheduleBackup(service)
+  }
   return { done: true }
 }

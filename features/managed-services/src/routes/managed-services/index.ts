@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { projectScope } from '@cloudhatch/feature-projects'
-import { EngineName, Service, SizeName, detail } from '../../consts/shapes.const'
+import { EngineName, Retention, Service, SizeName, detail } from '../../consts/shapes.const'
 import { createService, listServices } from '../../services/services.service'
 import { serviceRoute } from './[service]'
 
@@ -31,6 +31,7 @@ export const managedServicesRoute = new Elysia({ prefix: '/managed-services' })
         size: SizeName,
         storageGb: t.Integer({ minimum: 1, maximum: 4096, default: 10 }),
         subnetId: t.String({ description: 'The subnet the service gets its private IP in' }),
+        ...Retention,
       }),
       response: { 202: Service, 400: t.String(), 409: t.String() },
       detail: detail('Managed services', 'Create a managed service'),

@@ -1,7 +1,8 @@
 import { and, eq, getTableColumns, inArray, ne } from 'drizzle-orm'
 import { status } from 'elysia'
 import { db } from '@cloudhatch/db'
-import { seal, unseal } from '@cloudhatch/feature-iam'
+import type { Principal } from '@cloudhatch/core/middlewares/guard'
+import { record, seal, unseal } from '@cloudhatch/feature-iam'
 import { enqueue } from '@cloudhatch/jobs'
 import { engines, newCredentials, type EngineName, type Size } from '@cloudhatch/managed'
 import { managedServices, type serviceStatuses } from '../db/managed-services.schema'
@@ -62,7 +63,16 @@ export async function requestChange(projectId: string, id: string, from: Status[
   return present(service)
 }
 
-type Input = { name: string; engine: EngineName; version: string; size: Size; storageGb: number; subnetId: string }
+type Input = {
+  name: string
+  engine: EngineName
+  version: string
+  size: Size
+  storageGb: number
+  subnetId: string
+  keepBackups?: number
+  keepDays?: number | null
+}
 
 const insert = async (projectId: string, input: Input, linkedId?: string) => {
   const { username, password } = newCredentials()
@@ -97,6 +107,17 @@ export async function createService(projectId: string, input: Input, actor: stri
   }
   const service = await insert(projectId, input, linked?.id)
   await queueJob(service, 'create', actor)
+  return present(service)
+}
+
+/** Changes how long the service's daily backups are kept; the next daily backup drops what falls outside. */
+export async function setRetention(projectId: string, id: string, retention: Pick<Input, 'keepBackups' | 'keepDays'>, principal: Principal | null) {
+  const [service] = await db
+    .update(managedServices)
+    .set(retention)
+    .where(and(eq(managedServices.projectId, projectId), eq(managedServices.id, id), live))
+    .returning(shown)
+  if (service) await record(principal, { projectId, resourceType: 'managed-service', resourceId: id, action: 'managed.update' })
   return present(service)
 }
 

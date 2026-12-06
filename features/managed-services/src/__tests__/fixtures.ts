@@ -51,6 +51,9 @@ configureManaged({
       stored.set(`${projectId}/${key}`, await body.text())
     },
     get: async (projectId, key) => new Blob([stored.get(`${projectId}/${key}`)!]),
+    delete: async (projectId, key) => {
+      stored.delete(`${projectId}/${key}`)
+    },
   },
   fetch: ((input: string | URL | Request, init?: RequestInit) => umami(new Request(input, init))) as typeof fetch,
 })

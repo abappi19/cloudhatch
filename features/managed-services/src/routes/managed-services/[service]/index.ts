@@ -1,8 +1,8 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { projectScope } from '@cloudhatch/feature-projects'
-import { Service, detail } from '../../../consts/shapes.const'
-import { answerChange, findService, requestChange } from '../../../services/services.service'
+import { Retention, Service, detail } from '../../../consts/shapes.const'
+import { answerChange, findService, requestChange, setRetention } from '../../../services/services.service'
 import { backupsRoute } from './backups'
 import { credentialsRoute } from './credentials.route'
 import { resizeRoute } from './resize.route'
@@ -20,6 +20,17 @@ export const serviceRoute = new Elysia({ prefix: '/:service' })
     response: { 200: Service, 404: t.String() },
     detail: detail('Managed services', 'Get a managed service'),
   })
+  .patch(
+    '/',
+    async ({ params, body, principal, status }) =>
+      (await setRetention(params.project, params.service, body, principal)) ?? status(404, 'Managed service not found'),
+    {
+      params,
+      body: t.Object(Retention),
+      response: { 200: Service, 404: t.String() },
+      detail: detail('Managed services', "Change how long a managed service's daily backups are kept"),
+    },
+  )
   .delete(
     '/',
     async ({ params, query, principal }) => {

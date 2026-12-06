@@ -26,6 +26,12 @@ export const Service = t.Object({
   createdAt: t.Date(),
 })
 
+/** How long daily backups are kept: the newest `keepBackups`, and any younger than `keepDays`. */
+export const Retention = {
+  keepBackups: t.Optional(t.Integer({ minimum: 1, maximum: 365, description: 'How many of the newest daily backups to keep (7 unless given)' })),
+  keepDays: t.Optional(t.Nullable(t.Integer({ minimum: 1, maximum: 3650, description: 'Also keep daily backups younger than this many days' }))),
+}
+
 export const Backup = t.Object({
   id: t.String(),
   serviceId: t.String(),

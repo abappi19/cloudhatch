@@ -13,7 +13,7 @@ const HEALTH_MS = 15 * 60_000
 /**
  * managed.create: wait for the service it keeps its data in, place it on a node, create the instance from
  * the engine's image in its subnet, wait until it answers, run the engine's setup, then schedule its backups. The
- * password is unsealed in each step that needs it, never put in the job's state.
+ * password is read from the project's secrets in each step that needs it, never put in the job's state.
  */
 export const createJob: Handler = async (job) => {
   const { service, engine, incus } = await context(job.resourceId)
@@ -38,8 +38,8 @@ export const createJob: Handler = async (job) => {
           size: service.size as Size,
           storageGb: service.storageGb,
           nic: await deps().nic(service.projectId, service.subnetId),
-          credentials: credentialsOf(service),
-          linked: linked && { host: linked.endpoint!, port: engines[linked.engine as EngineName].port, credentials: credentialsOf(linked) },
+          credentials: await credentialsOf(service),
+          linked: linked && { host: linked.endpoint!, port: engines[linked.engine as EngineName].port, credentials: await credentialsOf(linked) },
         })
         await incus.operations.wait((await incus.instances.create(spec)).id)
       }
@@ -49,7 +49,7 @@ export const createJob: Handler = async (job) => {
       const since = job.state.since as number
       const state = await incus.instances.state(service.id)
       const endpoint = state.network?.eth0?.addresses.find((a) => a.family === 'inet')?.address
-      const { exitCode } = endpoint ? await run(incus, service.id, engine.health(credentialsOf(service))) : { exitCode: 1 }
+      const { exitCode } = endpoint ? await run(incus, service.id, engine.health(await credentialsOf(service))) : { exitCode: 1 }
       if (exitCode !== 0) {
         if (Date.now() - since > HEALTH_MS) throw new Error(`${engine.title} did not answer its health check within 15 minutes`)
         return { next: 'health', delayMs: 3000 }
@@ -58,7 +58,7 @@ export const createJob: Handler = async (job) => {
       return { next: 'setup' }
     }
     case 'setup': {
-      if (engine.setup) await engine.setup(engine.url(credentialsOf(service), service.endpoint!), credentialsOf(service), deps().fetch ?? fetch)
+      if (engine.setup) await engine.setup(engine.url(await credentialsOf(service), service.endpoint!), await credentialsOf(service), deps().fetch ?? fetch)
       await updateService(service.id, { status: 'available' })
       if (engine.backup) await scheduleBackup(service)
       return { done: true }

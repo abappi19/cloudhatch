@@ -17,7 +17,7 @@ export async function psql(projectId: string, serviceId: string, statement: stri
   if (!service || service.projectId !== projectId || service.status === 'deleted') throw status(404, 'Managed service not found')
   if (service.engine !== 'postgresql') throw status(400, 'Only a PostgreSQL service has databases and users')
   if (service.status !== 'available') throw status(409, 'The service must be available for this')
-  const { username } = credentialsOf(service)
+  const { username } = await credentialsOf(service)
   const command = { command: ['psql', '-U', username, '-d', 'postgres', '-At', '-v', 'ON_ERROR_STOP=1', '-c', statement] }
   const { exitCode, output } = await run(deps().incus(service.nodeId!), service.id, command)
   if (exitCode !== 0) throw status(409, `${engines.postgresql.title} refused it: check the name is free, or exists`)

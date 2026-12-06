@@ -2,7 +2,8 @@ import { and, eq, getTableColumns, inArray, ne } from 'drizzle-orm'
 import { status } from 'elysia'
 import { db } from '@cloudhatch/db'
 import type { Principal } from '@cloudhatch/core/middlewares/guard'
-import { record, seal, unseal } from '@cloudhatch/feature-iam'
+import { record } from '@cloudhatch/feature-iam'
+import { putSecret, secretValue } from '@cloudhatch/feature-secrets'
 import { enqueue } from '@cloudhatch/jobs'
 import { engines, newCredentials, type EngineName, type Size } from '@cloudhatch/managed'
 import { managedServices, type serviceStatuses } from '../db/managed-services.schema'
@@ -36,7 +37,7 @@ export const findService = async (projectId: string, id: string) =>
       .get(),
   )
 
-/** The whole row, sealed password included, for the jobs. */
+/** The whole row, for the jobs. */
 export const loadService = async (id: string) => {
   const service = await db.select().from(managedServices).where(eq(managedServices.id, id)).get()
   if (!service) throw new Error(`Managed service ${id} is gone`)
@@ -45,7 +46,14 @@ export const loadService = async (id: string) => {
 
 export const updateService = (id: string, values: Partial<Service>) => db.update(managedServices).set(values).where(eq(managedServices.id, id))
 
-export const credentialsOf = (service: Service) => ({ username: service.username, password: unseal(service.password) })
+/** Where the service's admin password is kept, in the project's secrets. */
+export const passwordSecret = (service: Pick<Service, 'id'>) => `managed-services/${service.id}/admin`
+
+export async function credentialsOf(service: Service) {
+  const password = await secretValue(service.projectId, passwordSecret(service))
+  if (password === undefined) throw new Error(`The admin password of ${service.name} is missing from the project's secrets`)
+  return { username: service.username, password }
+}
 
 export const queueJob = (service: Pick<Service, 'id' | 'projectId'>, kind: string, actor: string, state: Record<string, unknown> = {}, runAt?: Date) =>
   enqueue({ kind: `managed.${kind}`, resourceType: 'managed-service', resourceId: service.id, projectId: service.projectId, actor, state, runAt })
@@ -77,10 +85,12 @@ type Input = {
 
 const insert = async (projectId: string, input: Input, linkedId?: string) => {
   const { username, password } = newCredentials()
+  // The password column is no longer written (expand/contract: drop it a release later); the secret holds it.
   const [service] = await db
     .insert(managedServices)
-    .values({ projectId, ...input, username, password: seal(password), linkedId })
+    .values({ projectId, ...input, username, password: '', linkedId })
     .returning(shown)
+  await putSecret(projectId, passwordSecret(service!), password, null, `The admin password of managed service ${input.name}`)
   return service!
 }
 

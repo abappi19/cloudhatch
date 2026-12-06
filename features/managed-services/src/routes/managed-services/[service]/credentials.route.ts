@@ -21,7 +21,7 @@ export const credentialsRoute = new Elysia()
       if (!service || service.projectId !== params.project || service.status === 'deleted') return status(404, 'Managed service not found')
       // The reveal is logged, never what was revealed.
       await record(principal, { projectId: service.projectId, resourceType: 'managed-service', resourceId: service.id, action: 'managed.credentials.reveal' })
-      const credentials = credentialsOf(service)
+      const credentials = await credentialsOf(service)
       return { ...credentials, url: service.endpoint ? engines[service.engine as EngineName].url(credentials, service.endpoint) : null }
     },
     {

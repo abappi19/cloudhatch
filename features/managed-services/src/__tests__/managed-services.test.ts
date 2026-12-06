@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
 import { jobs } from '@cloudhatch/db/schema/jobs.schema'
+import { secretValue } from '@cloudhatch/feature-secrets'
 import { managedJobs } from '..'
 import { managedServices } from '../db/managed-services.schema'
 import { managedNetworkUser } from '../services/network-user.service'
@@ -41,7 +42,8 @@ test('the password is only in the reveal: never in the list, the jobs or the act
   const password = revealed.body.password as string
 
   const row = await db.select().from(managedServices).where(eq(managedServices.id, service.id)).get()
-  expect(row!.password).not.toContain(password) // sealed
+  expect(row!.password).toBe('') // kept in the project's secrets instead
+  expect(await secretValue(service.projectId, `managed-services/${service.id}/admin`)).toBe(password)
   const everything = JSON.stringify([await db.select().from(jobs), await db.select().from(activity), (await call('GET', '/managed-services')).body])
   expect(everything).not.toContain(password)
   expect((await db.select().from(activity).where(eq(activity.resourceId, service.id))).map((a) => a.action)).toContain('managed.credentials.reveal')

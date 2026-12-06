@@ -24,7 +24,7 @@ async function umamiOf(projectId: string) {
     .where(and(eq(managedServices.projectId, projectId), eq(managedServices.engine, 'umami'), eq(managedServices.status, 'available')))
     .get()
   if (!service) throw status(409, 'Create a managed service with the umami engine first, and wait until it is available')
-  const credentials = credentialsOf(service)
+  const credentials = await credentialsOf(service)
   return { service, client: await umamiClient(engines.umami.url(credentials, service.endpoint!), credentials, deps().fetch) }
 }
 

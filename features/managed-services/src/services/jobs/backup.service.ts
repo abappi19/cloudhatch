@@ -16,7 +16,7 @@ const DAY_MS = 24 * 60 * 60_000
  * is the job's, so a step run twice writes the same object and one row.
  */
 export async function takeBackup(service: Service, engine: Engine, trigger: (typeof backupTriggers)[number], jobId: string) {
-  const { exitCode, output } = await run(deps().incus(service.nodeId!), service.id, engine.backup!.dump(credentialsOf(service)))
+  const { exitCode, output } = await run(deps().incus(service.nodeId!), service.id, engine.backup!.dump(await credentialsOf(service)))
   if (exitCode !== 0) throw new Error(`The ${engine.title} dump exited with ${exitCode}`)
   const key = `managed-services/${service.id}/${jobId}`
   await deps().storage.put(service.projectId, key, output)

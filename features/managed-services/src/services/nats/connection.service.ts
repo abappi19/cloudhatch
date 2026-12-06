@@ -19,7 +19,7 @@ export async function withNats<T>(projectId: string, serviceId: string, use: (na
   if (service.engine !== 'nats') throw status(400, 'Only a NATS service has queues and topics')
   if (service.status !== 'available') throw status(409, 'The service must be available for this')
   const { host, port } = deps().reach(service.endpoint!, engines.nats.port)
-  const { username, password } = credentialsOf(service)
+  const { username, password } = await credentialsOf(service)
   const nc = await connect({ servers: `${host}:${port}`, user: username, pass: password, timeout: 5000 })
   try {
     return await use({ nc, jsm: await jetstreamManager(nc), js: jetstream(nc) })

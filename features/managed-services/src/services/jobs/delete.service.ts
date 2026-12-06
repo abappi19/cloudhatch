@@ -1,13 +1,14 @@
 import type { Handler } from '@cloudhatch/jobs'
 import type { Size } from '@cloudhatch/managed'
 import { giveQuota, usageOf } from '../quota.service'
-import { loadService, queueJob, updateService } from '../services.service'
+import { removeSecret } from '@cloudhatch/feature-secrets'
+import { loadService, passwordSecret, queueJob, updateService } from '../services.service'
 import { takeBackup } from './backup.service'
 import { context, unlessMissing } from './context.service'
 
 /**
  * managed.delete: a final backup (unless `state.skipFinalBackup`), then the instance stopped and deleted.
- * The row stays as `deleted` with its backups, and the database it kept its data in goes the same way.
+ * The row stays as `deleted` with its backups (its password secret goes), and the database it kept its data in goes the same way.
  */
 export const deleteJob: Handler = async (job) => {
   const { service, engine, incus } = await context(job.resourceId)
@@ -22,6 +23,7 @@ export const deleteJob: Handler = async (job) => {
       if (instance?.status === 'Running') await incus.operations.wait((await incus.instances.setState(service.id, { action: 'stop', force: true })).id)
       if (instance) await incus.operations.wait((await incus.instances.delete(service.id)).id)
       await updateService(service.id, { status: 'deleted' })
+      await removeSecret(service.projectId, passwordSecret(service))
       await giveQuota(service.projectId, usageOf(service.size as Size, service.storageGb))
       if (service.linkedId) {
         const linked = await loadService(service.linkedId)

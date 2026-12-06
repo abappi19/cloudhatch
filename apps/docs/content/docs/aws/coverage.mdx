@@ -11,7 +11,7 @@ Each row says whether cloudhatch has an AWS service's counterpart: yes, partly (
 
 | AWS                       | cloudhatch                                              | Has it                                                                 | In stacks |
 | ------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------- | --------- |
-| EC2 instances             | [Instances](/docs/services/instances)                   | Partial: VMs and system containers from a fixed list of instance types |           |
+| EC2 instances             | [Instances](/docs/services/instances)                   | Partial: VMs and system containers from a fixed list of instance types | yes       |
 | EC2 Auto Scaling          | [Auto-scaling groups](/docs/services/auto-scaling)      | Partial: Target tracking on one metric; no scheduled or step scaling   |           |
 | AMIs                      | [Images](/docs/services/images)                         | Yes                                                                    |           |
 | EC2 key pairs             | [Key pairs](/docs/services/key-pairs)                   | Yes                                                                    |           |
@@ -24,7 +24,7 @@ Each row says whether cloudhatch has an AWS service's counterpart: yes, partly (
 
 | AWS                       | cloudhatch                        | Has it                                                                           | In stacks |
 | ------------------------- | --------------------------------- | -------------------------------------------------------------------------------- | --------- |
-| S3                        | [Buckets](/docs/services/buckets) | Partial: Access by key grants and public reads; no bucket policies or versioning |           |
+| S3                        | [Buckets](/docs/services/buckets) | Partial: Access by key grants and public reads; no bucket policies or versioning | yes       |
 | S3 static website hosting | Static sites                      | Yes                                                                              |           |
 | EFS                       |                                   | Not yet                                                                          |           |
 | S3 Glacier                |                                   | Not yet                                                                          |           |
@@ -33,7 +33,7 @@ Each row says whether cloudhatch has an AWS service's counterpart: yes, partly (
 
 | AWS                               | cloudhatch                                             | Has it                                                                  | In stacks |
 | --------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------- | --------- |
-| VPC, subnets, NAT                 | [VPCs](/docs/services/vpcs)                            | Yes                                                                     |           |
+| VPC, subnets, NAT                 | [VPCs](/docs/services/vpcs)                            | Yes                                                                     | yes       |
 | Security groups                   | [Security groups](/docs/services/vpcs#security-groups) | Yes                                                                     |           |
 | Elastic IPs                       | [Elastic IPs](/docs/services/vpcs#elastic-ips)         | Partial: No address pool: you bring the address                         |           |
 | Elastic Load Balancing (NLB, ALB) | [Load balancers](/docs/services/load-balancers)        | Yes                                                                     |           |
@@ -60,7 +60,7 @@ Each row says whether cloudhatch has an AWS service's counterpart: yes, partly (
 | CloudWatch alarms     | [Alarms](/docs/services/alarms)                 | Partial: Webhook actions only                     |           |
 | CloudTrail            | [Activity log](/docs/services/activity)         | Yes                                               |           |
 | EventBridge Scheduler | [Scheduled jobs](/docs/services/scheduled-jobs) | Yes                                               |           |
-| CloudFormation        | Stacks                                          | Not yet                                           |           |
+| CloudFormation        | Stacks                                          | Yes                                               |           |
 
 ## Security and identity
 

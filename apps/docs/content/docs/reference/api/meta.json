@@ -23,6 +23,7 @@
     "setup",
     "sites",
     "snapshots",
+    "stacks",
     "vpcs",
     "volumes"
   ]

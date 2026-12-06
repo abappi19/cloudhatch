@@ -6,6 +6,7 @@ import { wireguardInstallSteps } from '@cloudhatch/installer/wireguard-install'
 import { newNodeKey } from '@cloudhatch/protocol/node-key'
 import { caFingerprint, joinToken } from '@cloudhatch/protocol'
 import type { NodeConfig } from './config.service'
+import { check, step } from '../utils/tui.util'
 
 const LOCAL = ['localhost', '127.0.0.1']
 
@@ -38,7 +39,7 @@ export async function joinCluster(token: string, name: string): Promise<NodeConf
 /** Prints the preflight checks. Returns whether every required one passed. */
 export function printPreflight() {
   const checks = preflight(machineFacts())
-  for (const check of checks) console.log(`${check.ok ? '✓' : check.required ? '✗' : '!'} ${check.name}: ${check.detail}`)
+  for (const c of checks) check(c.ok ? 'ok' : c.required ? 'fail' : 'warn', `${c.name}: ${c.detail}`)
   return checks.every((c) => c.ok || !c.required)
 }
 
@@ -53,8 +54,8 @@ export async function prepareNode() {
   const path = hostPath(os, host)
   if ('vm' in path) throw new Error(`${describePath(os, path)}. Run cloudhatch without sudo to start that VM.`)
   // An Incus already here is used whatever installed it, when it's new enough; the distro's own package is checked the same way.
-  if ((await incusState()) === 'missing') await runSteps(incusInstallSteps(os))
+  if ((await incusState()) === 'missing') await step('Install Incus', () => runSteps(incusInstallSteps(os)), 'Install Incus yourself, then run this again.')
   checkIncusVersion(await incusVersion())
-  await runSteps(wireguardInstallSteps(os))
-  await runSteps(qemuImgInstallSteps(os)) // converts imported VM disks
+  await step('Install WireGuard tools', () => runSteps(wireguardInstallSteps(os)))
+  await step('Install qemu-img', () => runSteps(qemuImgInstallSteps(os))) // converts imported VM disks
 }

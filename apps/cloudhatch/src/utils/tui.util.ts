@@ -6,13 +6,18 @@ const FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '
 
 let forcePlain = false
 /** `--plain` on the command line. */
-export const setPlain = (on = true) => void (forcePlain = on)
+export const setPlain = (on = true) => {
+  forcePlain = on
+}
 export const plain = () => forcePlain || !process.stdout.isTTY || 'NO_COLOR' in process.env || !!process.env.CI || process.argv.includes('--plain')
 
 const paint = (format: Parameters<typeof styleText>[0], text: string) => (plain() ? text : styleText(format, text))
 
 export const info = (text: string) => console.log(paint('dim', text))
 export const warn = (text: string) => console.log(`${paint('yellow', '!')} ${text}`)
+/** One check result: ✓ ok, ✗ failed, ! a warning. */
+export const check = (kind: 'ok' | 'fail' | 'warn', text: string) =>
+  console.log(`${kind === 'ok' ? paint('green', '✓') : kind === 'fail' ? paint('red', '✗') : paint('yellow', '!')} ${text}`)
 /** The one header line: what was detected. */
 export const header = (text: string) => console.log(paint('bold', text))
 

@@ -21,6 +21,7 @@ import { setup } from '@cloudhatch/feature-setup'
 import { snapshotsFeature } from '@cloudhatch/feature-snapshots'
 import { volumesFeature } from '@cloudhatch/feature-volumes'
 import { vpcsFeature } from '@cloudhatch/feature-vpcs'
+import { exposureFeature } from '@cloudhatch/feature-exposure'
 import { healthRoute } from './health.route'
 
 // Every route, laid out like the URLs: a path with one endpoint is a `<segment>.route.ts`, and a prefix
@@ -30,6 +31,7 @@ import { healthRoute } from './health.route'
 configureBuckets({ accessKeySecret })
 
 export const routes = new Elysia()
+  .use(exposureFeature)
   .use(healthRoute)
   .use(instanceTypesFeature)
   .use(keyPairsFeature)

@@ -21,6 +21,7 @@
         "@cloudhatch/feature-autoscaling": "workspace:*",
         "@cloudhatch/feature-buckets": "workspace:*",
         "@cloudhatch/feature-ec2-api": "workspace:*",
+        "@cloudhatch/feature-exposure": "workspace:*",
         "@cloudhatch/feature-iam": "workspace:*",
         "@cloudhatch/feature-images": "workspace:*",
         "@cloudhatch/feature-instance-types": "workspace:*",

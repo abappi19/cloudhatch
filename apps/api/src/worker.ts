@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia'
 import { alarmHandlers } from '@cloudhatch/feature-alarms'
 import { bucketJobs } from '@cloudhatch/feature-buckets'
+import { exposureJobs } from '@cloudhatch/feature-exposure'
 import { imageJobs } from '@cloudhatch/feature-images'
 import { instanceJobs } from '@cloudhatch/feature-instances'
 import { haproxyOnEdgeNodes, loadBalancerJobs } from '@cloudhatch/feature-load-balancers'
@@ -18,6 +19,7 @@ import { combineHandlers, runWorker } from '@cloudhatch/jobs'
  * L4 load balancers cluster-wide. Not yet here: auto-scaling (waits for the target groups' address lookup).
  */
 export const handlers = combineHandlers(
+  exposureJobs,
   instanceJobs,
   imageJobs,
   managedJobs,

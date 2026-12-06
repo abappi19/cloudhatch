@@ -20,6 +20,8 @@
     "@cloudhatch/feature-instances": "workspace:*",
     "@cloudhatch/feature-keypairs": "workspace:*",
     "@cloudhatch/feature-projects": "workspace:*",
+    "@cloudhatch/feature-volumes": "workspace:*",
+    "@cloudhatch/feature-vpcs": "workspace:*",
     "drizzle-orm": "0.45.4"
   },
   "devDependencies": {

@@ -61,7 +61,7 @@ describe.skipIf(!liveEdge)(
 )
 
 describe.skipIf(!withPebble)('a site over HTTPS with an ACME certificate (set CLOUDHATCH_PEBBLE_DIR and the live edge variables)', () => {
-  const { dir, apply, get, publicBucket } = edge!
+  const { dir, apply, get, publicBucket } = edge ?? ({} as NonNullable<typeof edge>)
   const spawn = (cmd: string[], extra: Record<string, string> = {}) => Bun.spawn(cmd, { env: { ...process.env, ...extra }, stdout: 'ignore', stderr: 'ignore' })
   const dns = spawn([
     join(pebbleDir!, 'pebble-challtestsrv'),

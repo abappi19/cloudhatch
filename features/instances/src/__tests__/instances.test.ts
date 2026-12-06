@@ -278,3 +278,17 @@ test('a node with instances on it reports them, so it is not removed', async () 
   expect(await check!(node!.id)).toMatch(/^\d+ instances? runs? on this node$/)
   expect(await check!('node-none')).toBeUndefined()
 })
+
+test('an instance is stopped over real HTTP too, where Bun routes and its params object is fixed', async () => {
+  const { instancesFeature } = await import('../index')
+  const { body: instance } = await launch({ kind: 'container' })
+  await runJobs()
+  instancesFeature.listen(0)
+  const res = await fetch(`http://localhost:${instancesFeature.server!.port}/v1/projects/${project!.id}/instances/${instance.id}/stop`, {
+    method: 'POST',
+    headers: { authorization: 'Bearer test-admin-token' },
+  })
+  instancesFeature.server!.stop(true)
+  expect(res.status).toBe(202)
+  expect((await call('POST', `/${instance.id}/explode`)).status).toBe(404)
+})

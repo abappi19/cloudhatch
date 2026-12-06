@@ -34,7 +34,7 @@ export async function launchStack(port = freePort()) {
   const socket = join(dir, 'incus.sock')
   const incus = startFakeIncus(socket, { images: ['debian/12/cloud', 'ubuntu/24.04/cloud'] })
   const db = join(dir, 'cloudhatch.db')
-  const proc = Bun.spawn(['bun', MAIN, 'serve'], {
+  const proc = Bun.spawn(process.env.CLOUDHATCH_BIN ? [process.env.CLOUDHATCH_BIN, 'serve'] : ['bun', MAIN, 'serve'], {
     env: {
       ...process.env,
       CLOUDHATCH_DB: db,

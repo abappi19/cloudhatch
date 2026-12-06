@@ -21,6 +21,7 @@ import { setup } from '@cloudhatch/feature-setup'
 import { snapshotsFeature } from '@cloudhatch/feature-snapshots'
 import { volumesFeature } from '@cloudhatch/feature-volumes'
 import { vpcsFeature } from '@cloudhatch/feature-vpcs'
+import { dnsZonesFeature } from '@cloudhatch/feature-dns-zones'
 import { exposureFeature } from '@cloudhatch/feature-exposure'
 import { healthRoute } from './health.route'
 
@@ -50,6 +51,7 @@ export const routes = new Elysia()
   .use(autoscalingFeature)
   .use(operationsFeature)
   .use(vpcsFeature)
+  .use(dnsZonesFeature)
   .use(volumesFeature)
   .use(snapshotsFeature)
   .use(bucketsFeature)

@@ -3,6 +3,7 @@ import { db } from '@cloudhatch/db'
 import { recordActivity } from '@cloudhatch/feature-activity'
 import { enqueue } from '@cloudhatch/jobs'
 import { type Alarm, alarms } from '../db/alarms.schema'
+import { safeFetch } from './safe-fetch.service'
 
 export type NewAlarm = Pick<Alarm, 'name' | 'resourceId' | 'metric' | 'comparison' | 'threshold'> &
   Partial<Pick<Alarm, 'periodSeconds' | 'evaluationPeriods' | 'webhookUrl'>>
@@ -49,7 +50,7 @@ export async function deleteAlarm(projectId: string, id: string, actor: string) 
 }
 
 /** Saves a change of state, writes it to the activity log and calls the webhook, if any. */
-export async function changeState(alarm: Alarm, state: Alarm['state'], reason: string) {
+export async function changeState(alarm: Alarm, state: Alarm['state'], reason: string, send = safeFetch) {
   const now = new Date()
   await db.update(alarms).set({ state, stateReason: reason, stateChangedAt: now }).where(eq(alarms.id, alarm.id))
   let message = reason
@@ -66,12 +67,7 @@ export async function changeState(alarm: Alarm, state: Alarm['state'], reason: s
       at: now,
     }
     // ponytail: one try, no retry; a missed webhook shows in the activity log. Queue retries if users need them.
-    const sent = await fetch(alarm.webhookUrl, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10_000),
-    })
+    const sent = await send(alarm.webhookUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
       .then((res) => (res.ok ? null : `answered ${res.status}`))
       .catch((error: Error) => error.message)
     if (sent) message += `. The webhook failed: ${sent}`

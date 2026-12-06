@@ -6,7 +6,7 @@ import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import type { MetricQuery } from '@cloudhatch/feature-metrics'
 import { runOne } from '@cloudhatch/jobs'
-import { alarmHandlers, alarmsFeature } from '../..'
+import { alarmHandlers, alarmsFeature, safeFetch } from '../..'
 
 const [org] = await db.insert(orgs).values({ name: 'acme' }).returning()
 const [project] = await db.insert(projects).values({ orgId: org!.id, name: 'web' }).returning()
@@ -23,6 +23,7 @@ const call = (method: string, path = '', body?: unknown) =>
 const hooks: Record<string, unknown>[] = []
 const webhook = Bun.serve({
   port: 0,
+  hostname: '127.0.0.1',
   async fetch(req) {
     hooks.push(await req.json())
     return new Response()
@@ -33,9 +34,13 @@ afterAll(() => webhook.stop())
 // The metric source: what each query returns, and the queries made.
 let values: number[] = []
 const queries: MetricQuery[] = []
-const handlers = alarmHandlers(async (query) => {
-  queries.push(query)
-  return values.map((value, i) => ({ time: new Date(i), value }))
+const handlers = alarmHandlers({
+  query: async (query) => {
+    queries.push(query)
+    return values.map((value, i) => ({ time: new Date(i), value }))
+  },
+  // The webhook server is on loopback, which the real guard refuses.
+  send: (url, init) => safeFetch(url, init, { isBlocked: (ip) => ip !== '127.0.0.1' }),
 })
 // Makes the alarm's waiting job due now, then runs it.
 const tick = async (id: string) => {

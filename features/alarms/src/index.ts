@@ -1,3 +1,5 @@
 export { alarms, type Alarm } from './db/alarms.schema'
 export { alarmsRoute as alarmsFeature } from './routes'
 export { alarmHandlers } from './services/evaluate.service'
+export { safeFetch, UnsafeUrlError, type SafeFetchOptions } from './services/safe-fetch.service'
+export { isBlockedAddress } from './utils/address.util'

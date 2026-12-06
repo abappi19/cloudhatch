@@ -180,9 +180,22 @@ test('takes quota at launch and on a bigger resize, and gives it back at termina
   await call('POST', `/${instance.id}/stop`)
   await runJobs()
   expect(await call('PATCH', `/${instance.id}`, { instanceType: 't-xlarge' })).toMatchObject({ status: 400, body: 'The project’s vcpus quota is used up' })
+  // A smaller type gives back what it frees once the resize is done.
+  await call('PATCH', `/${instance.id}`, { instanceType: 't-small' })
+  expect(await quota()).toBe(before + 2)
+  await runJobs()
+  expect(await quota()).toBe(before + 1)
+  // A bigger one takes it at once, and gives it back when the resize fails for good.
+  await quota(null)
+  incus.instances.delete(instance.id)
+  await call('PATCH', `/${instance.id}`, { instanceType: 't-xlarge' })
+  expect(await quota()).toBe(before + 4)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  await runJobs(6)
+  expect(await quota()).toBe(before + 1)
   await call('DELETE', `/${instance.id}`)
   await runJobs()
-  expect(await quota(null)).toBe(before)
+  expect(await quota()).toBe(before)
 })
 
 test('puts an instance in its subnet, keeps the subnet and VPC from being deleted, and resolves its address', async () => {

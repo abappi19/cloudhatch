@@ -29,7 +29,8 @@ export async function requestResize(projectId: string, id: string, instanceType:
   const now = findInstanceType(instance.instanceType)!
   if (instance.state !== 'stopped') return 'Stop the instance before resizing it'
   const rootDiskGb = Math.max(rootDisk(instance), next.diskGb)
-  // A bigger type takes the difference from the quota, a smaller one gives it back.
+  // A bigger type takes the difference from the quota now; the job gives back what a smaller one frees once
+  // it's done, or what this took if it fails.
   const more = { vcpus: next.cpus - now.cpus, memoryMb: next.memoryMb - now.memoryMb, diskGb: rootDiskGb - rootDisk(instance) }
   const over = await reserveQuota(projectId, more)
   if (over) return `The project’s ${over} quota is used up`
@@ -37,7 +38,6 @@ export async function requestResize(projectId: string, id: string, instanceType:
     await releaseUsage(projectId, more)
     return 'Stop the instance before resizing it'
   }
-  await releaseUsage(projectId, { vcpus: -more.vcpus, memoryMb: -more.memoryMb, diskGb: -more.diskGb })
-  await enqueue({ kind: 'instance.resize', resourceType: 'instance', resourceId: id, projectId, actor, state: { instanceType, rootDiskGb } })
+  await enqueue({ kind: 'instance.resize', resourceType: 'instance', resourceId: id, projectId, actor, state: { instanceType, rootDiskGb, more } })
   return true
 }

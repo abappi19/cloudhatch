@@ -1,6 +1,11 @@
 import { Elysia } from 'elysia'
+import { activityFeature } from '@cloudhatch/feature-activity'
+import { alarmsFeature } from '@cloudhatch/feature-alarms'
+import { autoscalingFeature } from '@cloudhatch/feature-autoscaling'
 import { instanceTypesFeature } from '@cloudhatch/feature-instance-types'
 import { keyPairsFeature } from '@cloudhatch/feature-keypairs'
+import { logsFeature } from '@cloudhatch/feature-logs'
+import { metricsFeature } from '@cloudhatch/feature-metrics'
 import { nodesFeature } from '@cloudhatch/feature-nodes'
 import { iam } from '@cloudhatch/feature-iam'
 import { projects } from '@cloudhatch/feature-projects'
@@ -10,4 +15,16 @@ import { healthRoute } from './health.route'
 // Every route, laid out like the URLs: a path with one endpoint is a `<segment>.route.ts`, and a prefix
 // with several is a folder whose index.ts joins its route files and subfolders. The features' plugins
 // join here too.
-export const routes = new Elysia().use(healthRoute).use(instanceTypesFeature).use(keyPairsFeature).use(nodesFeature).use(iam).use(projects).use(setup)
+export const routes = new Elysia()
+  .use(healthRoute)
+  .use(instanceTypesFeature)
+  .use(keyPairsFeature)
+  .use(nodesFeature)
+  .use(iam)
+  .use(projects)
+  .use(setup)
+  .use(activityFeature)
+  .use(metricsFeature)
+  .use(logsFeature)
+  .use(alarmsFeature)
+  .use(autoscalingFeature)

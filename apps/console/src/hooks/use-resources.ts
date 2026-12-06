@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '../consts/query-key.const'
-import { getResource, listActivity, listProjects, listResources } from '../queries/resource.query'
-import { createResource, deleteResource } from '../services/resource.service'
+import { listActivity, listProjects, listResources } from '../queries/resource.query'
+import { deleteResource } from '../services/resource.service'
 import { useConsole } from '../stores/console.store'
 import type { Resource } from '../types/resource.type'
 import { isMoving, statusOf } from '../utils/status.util'
@@ -24,13 +24,12 @@ export function useResources<T extends Resource = Resource>(kind: string) {
   })
 }
 
+/** One row of a kind, from its list, which keeps reloading while the row is on its way somewhere. */
 export function useResource<T extends Resource = Resource>(kind: string, id: string) {
-  const project = useProject()
-  return useQuery({
-    queryKey: QUERY_KEYS.resource(project, kind, id),
-    queryFn: () => getResource<T>(project, kind, id),
-    refetchInterval: (q) => refetchWhileMoving(q.state.data),
-  })
+  const list = useResources<T>(kind)
+  const row = list.data?.find((r) => r.id === id)
+  const missing = list.isSuccess && !row ? new Error(`There's no resource ${id} in this project. It may have been deleted.`) : null
+  return { data: row, error: list.error ?? missing, isPending: list.isPending }
 }
 
 export function useActivity(resourceId?: string) {
@@ -49,15 +48,16 @@ export function useInvalidate(kind: string) {
     ])
 }
 
-export function useCreateResource<T extends Resource>(kind: string) {
-  const project = useProject()
-  const invalidate = useInvalidate(kind)
-  return useMutation({ mutationFn: (body: object) => createResource<T>(project, kind, body), onSuccess: invalidate })
-}
-
 /** Deletes several at once; the list reloads when all are done. */
 export function useDeleteResources(kind: string) {
   const project = useProject()
   const invalidate = useInvalidate(kind)
-  return useMutation({ mutationFn: (ids: string[]) => Promise.all(ids.map((id) => deleteResource(project, kind, id))), onSettled: invalidate })
+  return useMutation({ mutationFn: (rows: Resource[]) => Promise.all(rows.map((r) => deleteResource(project, kind, r))), onSettled: invalidate })
+}
+
+/** A create call for a kind; the list and activity reload once it's accepted. */
+export function useCreate<V, R>(kind: string, create: (project: string, values: V) => Promise<R>) {
+  const project = useProject()
+  const invalidate = useInvalidate(kind)
+  return useMutation({ mutationFn: (values: V) => create(project, values), onSuccess: invalidate })
 }

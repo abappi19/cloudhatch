@@ -34,10 +34,8 @@ export const FIELDS: Record<string, [string, string][]> = {
     ['sizeGb', 'Size'],
   ],
   buckets: [
-    ['objects', 'Objects'],
-    ['sizeBytes', 'Size'],
-    ['versioning', 'Versioning'],
-    ['access', 'Access'],
+    ['public', 'Public read'],
+    ['expireDays', 'Objects expire after (days)'],
   ],
   vpcs: [
     ['cidr', 'CIDR'],
@@ -57,37 +55,36 @@ export const FIELDS: Record<string, [string, string][]> = {
     ['privateAddress', 'Private address'],
   ],
   'load-balancers': [
-    ['kind', 'Type'],
+    ['type', 'Type'],
     ['address', 'Address'],
-    ['targets', 'Targets'],
+  ],
+  'target-groups': [
+    ['protocol', 'Protocol'],
+    ['port', 'Port'],
   ],
   postgres: [
     ['version', 'Version'],
-    ['sizeGb', 'Storage'],
-    ['endpoint', 'Endpoint'],
+    ['size', 'Size'],
+    ['storageGb', 'Storage'],
   ],
   valkey: [
     ['version', 'Version'],
-    ['memoryMb', 'Memory'],
-    ['endpoint', 'Endpoint'],
+    ['size', 'Size'],
   ],
   queues: [
-    ['messages', 'Messages'],
-    ['inFlight', 'In flight'],
+    ['version', 'Version'],
+    ['size', 'Size'],
   ],
-  'analytics-sites': [
-    ['visitors24h', 'Visitors, 24 hours'],
-    ['pageviews24h', 'Page views, 24 hours'],
-  ],
+  'analytics-sites': [['domain', 'Domain']],
   alarms: [
     ['metric', 'Metric'],
+    ['comparison', 'Is'],
     ['threshold', 'Threshold'],
   ],
   users: [
     ['admin', 'Cluster admin'],
     ['totpEnabled', 'Two-factor'],
   ],
-  roles: [['permissions', 'Permissions']],
   'access-keys': [
     ['user', 'User'],
     ['lastUsed', 'Last used'],
@@ -95,7 +92,7 @@ export const FIELDS: Record<string, [string, string][]> = {
 }
 
 // The kinds whose rows have no status.
-const NO_STATUS = new Set(['key-pairs', 'buckets', 'users', 'roles'])
+const NO_STATUS = new Set(['key-pairs', 'users', 'access-keys'])
 
 /** Name (a link to the resource), ID, status, the service's own fields, then when it was created. */
 export function columnsFor<T extends Resource>(kind: string): Column<T>[] {

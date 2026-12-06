@@ -36,19 +36,3 @@ export async function ok<T>(call: Promise<{ data: T; error: unknown; status: num
 
 const messageOf = (body: unknown) =>
   typeof body === 'string' && body ? body : body && typeof body === 'object' && 'message' in body ? String(body.message) : undefined
-
-/**
- * A JSON call to a route that isn't in `App` yet. ponytail: untyped on purpose; move each call to `api`
- * once its route lands, and its type in types/resource.type.ts goes with it.
- */
-export async function http<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
-  const res = await fetcher(path, {
-    method,
-    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
-  signedOut(res)
-  const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text()
-  if (!res.ok) throw new ApiError(res.status, messageOf(data) ?? `The API answered ${res.status}.`, data)
-  return data as T
-}

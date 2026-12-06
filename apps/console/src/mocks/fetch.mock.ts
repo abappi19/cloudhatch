@@ -16,6 +16,7 @@ const state = {
   cluster: seedCluster(),
   projects: new Map(projects.map((p, i) => [p.id, i === 0 ? seed() : emptyLike(seed())])),
   activity: new Map<string, Activity[]>(),
+  backups: [{ name: 'cloudhatch-nightly.db', size: 4_194_304, createdAt: new Date(Date.now() - 6 * 3600_000).toISOString() }],
 }
 for (const [id, data] of state.projects) state.activity.set(id, id === projects[0]!.id ? seedActivity(data.instances!) : [])
 
@@ -67,25 +68,52 @@ async function answer(method: string, path: string, query: URLSearchParams, body
   }
   if (path === '/v1/iam/sessions' && method === 'DELETE') return ((state.me = null), json({ ok: true }))
   if (!state.me) return fail(401, 'Sign in first.')
-  if (path === '/v1/iam/me') return json({ principal: { kind: 'user', id: state.me.id }, user: { ...state.me, totpEnabled: true } })
+  if (path === '/v1/iam/me') return json({ principal: { kind: 'user', id: state.me.id }, user: { ...state.me, totpEnabled: state.totp } })
+  if (path === '/v1/iam/totp' && method === 'POST') {
+    if (state.totp) return fail(409, 'TOTP is already on. Turn it off first.')
+    return json({ secret: 'JBSWY3DPEHPK3PXP', uri: `otpauth://totp/cloudhatch:${state.me.username}?secret=JBSWY3DPEHPK3PXP&issuer=cloudhatch` })
+  }
+  if (path === '/v1/iam/totp/confirm' || (path === '/v1/iam/totp' && method === 'DELETE')) {
+    if (body.code !== '123456') return fail(400, 'Wrong code, or TOTP is off.')
+    state.totp = method === 'POST'
+    return json({ ok: true })
+  }
   if (path === '/v1/projects') return json(projects)
   if (path === '/v1/instance-types') return json(instanceTypes)
+  if (path === '/v1/cluster/health') return json(health())
+  if (path === '/v1/cluster/backups' && method === 'POST') {
+    setTimeout(() => state.backups.unshift({ name: `cloudhatch-${Date.now()}.db`, size: 4_194_304, createdAt: new Date().toISOString() }), 500)
+    return new Response(null, { status: 202 })
+  }
+  if (path === '/v1/cluster/backups') return json(state.backups)
 
-  const cluster = path.match(/^\/v1\/iam\/(users|roles|access-keys)(?:\/([^/]+))?$/)
+  const cluster = path.match(/^\/v1\/iam\/(users|access-keys)(?:\/([^/]+))?$/)
   if (cluster) return collection(method, state.cluster[cluster[1]!]!, cluster[2], body, cluster[1]!)
 
-  const m = path.match(/^\/v1\/projects\/([^/]+)\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/)
+  const m = path.match(/^\/v1\/projects\/([^/]+)\/(.+)$/)
   const data = m && state.projects.get(m[1]!)
   if (!m || !data) return fail(404, `No route for ${method} ${path} in the mock layer.`)
-  const [, project, kind, id, action] = m as unknown as [string, string, string, string?, string?]
+  const project = m[1]!
+  const rest = m[2]!
   const activity = state.activity.get(project)!
   const log = (row: Resource, verb: string, message: string) =>
     activity.unshift(activityRow('instance', row.id, `instance.${verb}.done`, state.me!.username, message))
-  if (kind === 'activity') {
+  if (rest === 'activity') {
     const resourceId = query.get('resourceId')
     return json({ items: resourceId ? activity.filter((a) => a.resourceId === resourceId) : activity, next: null })
   }
-  if (kind === 'metrics') return json(metric(query.get('metric') ?? 'cpu'))
+  if (rest === 'metrics') return json(metric(query.get('metric') ?? 'cpu'))
+  const member = rest.match(/^members(?:\/([^/]+))?$/)
+  if (member) return members(project, method, member[1], body)
+  const site = rest.match(/^analytics\/sites(?:\/([^/]+))?$/)
+  if (site) return collection(method, data['analytics/sites']!, site[1], body, 'analytics/sites')
+  const subnet = rest.match(/^vpcs\/([^/]+)\/subnets(?:\/([^/]+))?$/)
+  if (subnet) {
+    const rows = data.subnets!
+    if (method === 'GET' && !subnet[2]) return json(rows.filter((r) => r.vpcId === subnet[1]))
+    return collection(method, rows, subnet[2], { ...body, vpcId: subnet[1] }, 'subnets')
+  }
+  const [kind, id, action] = rest.split('/') as [string, string?, string?]
   const rows = data[kind]
   if (!rows) return fail(404, `No route for ${method} ${path} in the mock layer.`)
   const row = id ? rows.find((x) => x.id === id) : undefined
@@ -125,6 +153,42 @@ async function answer(method: string, path: string, query: URLSearchParams, body
   return collection(method, rows, id, body, kind)
 }
 
+const memberRows = new Map<string, { userId: string; username: string; role: string; createdAt: string }[]>()
+
+function members(project: string, method: string, user: string | undefined, body: Record<string, unknown>) {
+  const rows = memberRows.get(project) ?? []
+  memberRows.set(project, rows)
+  if (method === 'GET') return json(rows)
+  const at = rows.findIndex((m) => m.userId === user)
+  if (method === 'DELETE') return at < 0 ? fail(404, 'That user is not a member.') : (rows.splice(at, 1), json({ ok: true }))
+  const found = state.cluster.users!.find((u) => u.id === user)
+  if (!found) return fail(404, 'No such user.')
+  if (at >= 0) rows[at]!.role = String(body.role)
+  else rows.push({ userId: found.id, username: found.name, role: String(body.role), createdAt: new Date().toISOString() })
+  return json({ userId: user, role: body.role })
+}
+
+function health() {
+  const failed = state.activity.get(projects[0]!.id)!.filter((a) => a.action.endsWith('.failed'))
+  return {
+    status: failed.length ? 'degraded' : 'ok',
+    database: true,
+    nodes: [{ id: 'node-5f1c0a7e2b9d84c63', name: 'node-1', status: 'online', roles: ['control', 'compute', 'storage'], lastSeenAt: new Date().toISOString() }],
+    services: [
+      { name: 'incus', configured: true, up: true },
+      { name: 'object store', configured: true, up: true },
+      { name: 'metrics', configured: false, up: false },
+    ],
+    jobs: {
+      queued: 0,
+      running: 1,
+      failedLastDay: failed.length,
+      recentFailures: failed.map((a) => ({ id: mockId('job'), kind: 'volume.attach', resourceId: a.resourceId, error: a.message, failedAt: a.createdAt })),
+    },
+    lastBackup: state.backups[0] ?? null,
+  }
+}
+
 // Plain list, get, create and delete for every other collection.
 function collection(method: string, rows: Resource[], id: string | undefined, body: Record<string, unknown>, kind: string) {
   const row = id ? rows.find((x) => x.id === id) : undefined
@@ -132,7 +196,9 @@ function collection(method: string, rows: Resource[], id: string | undefined, bo
   if (method === 'GET') return json(row ?? rows)
   if (method === 'DELETE' && row) return (rows.splice(rows.indexOf(row), 1), new Response(null, { status: 204 }))
   if (method === 'POST' && !id) {
-    const created = { id: mockId(kind.slice(0, 3)), createdAt: new Date().toISOString(), ...body } as Resource
+    // A new resource starts out creating, then becomes available, as the API's jobs do.
+    const created = { id: mockId(kind.slice(0, 3)), createdAt: new Date().toISOString(), name: body.address, ...body, status: 'creating' } as Resource
+    setTimeout(() => (created.status = 'available'), 1500)
     rows.unshift(created)
     return json(created, 201)
   }

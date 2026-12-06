@@ -26,7 +26,7 @@ export function InstanceScreen({ id }: { id: string }) {
   const types = useInstanceTypes()
   const [, navigate] = useLocation()
   if (isPending) return <p className="text-muted">Loading…</p>
-  if (error) return <p className="text-danger">{error.message}</p>
+  if (!i) return <p className="text-danger">{error?.message}</p>
   const type = types.data?.find((t) => t.name === i.instanceType)
   const attached = volumes.data?.filter((v) => v.instanceId === i.id) ?? []
   return (

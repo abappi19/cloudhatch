@@ -50,18 +50,15 @@ export function InstanceActions({ instances, onDone, onTerminated }: { instances
         names={live.map((i) => i.name)}
         busy={terminate.isPending}
         onConfirm={() =>
-          terminate.mutate(
-            live.map((i) => i.id),
-            {
-              onSuccess: () => {
-                toast(`Shutting down ${names(live)}.`)
-                setConfirming(false)
-                onDone?.()
-                onTerminated?.()
-              },
-              onError: (e) => toast(e.message, 'error'),
+          terminate.mutate(live, {
+            onSuccess: () => {
+              toast(`Shutting down ${names(live)}.`)
+              setConfirming(false)
+              onDone?.()
+              onTerminated?.()
             },
-          )
+            onError: (e) => toast(e.message, 'error'),
+          })
         }
       />
     </>

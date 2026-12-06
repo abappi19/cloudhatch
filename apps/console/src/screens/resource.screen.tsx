@@ -9,6 +9,7 @@ import { FIELDS } from '../consts/columns.const'
 import { findService } from '../consts/services.const'
 import { useDeleteResources, useResource } from '../hooks/use-resources'
 import { toast } from '../stores/toast.store'
+import { canDelete } from '../services/resource.service'
 import { formatField } from '../utils/format.util'
 import { statusOf } from '../utils/status.util'
 import { NotFoundScreen } from './not-found.screen'
@@ -27,7 +28,7 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
   const [, navigate] = useLocation()
   if (!service) return <NotFoundScreen />
   if (isPending) return <p className="text-muted">Loading…</p>
-  if (error) return <p className="text-danger">{error.message}</p>
+  if (!data) return <p className="text-danger">{error?.message}</p>
 
   const named = new Map(FIELDS[kind] ?? [])
   const fields = Object.entries(data)
@@ -41,9 +42,11 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
         id={data.id}
         status={statusOf(data)}
         actions={
-          <Button variant="danger" onClick={() => setDeleting(true)}>
-            Delete
-          </Button>
+          canDelete(kind) && (
+            <Button variant="danger" onClick={() => setDeleting(true)}>
+              Delete
+            </Button>
+          )
         }
         tabs={{
           Details: () => (
@@ -61,7 +64,7 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
         names={[data.name]}
         busy={remove.isPending}
         onConfirm={() =>
-          remove.mutate([data.id], {
+          remove.mutate([data], {
             onSuccess: () => {
               toast(`Deleted ${data.name}.`)
               navigate(`/${kind}`)

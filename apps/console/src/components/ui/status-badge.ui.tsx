@@ -3,7 +3,7 @@ import { isMoving } from '../../utils/status.util'
 
 // Which colour each status word gets. Anything on its way somewhere (-ing) is a warning colour with a pulse.
 const OK = ['running', 'available', 'active', 'in-use', 'completed', 'associated', 'ok', 'done', 'OK']
-const BAD = ['error', 'failed', 'alarm', 'terminated', 'ALARM']
+const BAD = ['error', 'failed', 'alarm', 'terminated', 'ALARM', 'offline', 'degraded']
 
 /** A resource's status as a dot and its word. */
 export function StatusBadge({ status }: { status: string }) {

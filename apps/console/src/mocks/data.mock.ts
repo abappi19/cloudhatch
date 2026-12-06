@@ -82,14 +82,17 @@ export function seed(): Record<string, Resource[]> {
       r('sg', 'web', 60 * 24 * 20, { vpcId: vpc.id, description: 'HTTP, HTTPS and SSH in', status: 'available' }),
     ],
     'elastic-ips': [r('eip', 'web-ip', 60 * 24 * 20, { status: 'associated', address: '203.0.113.11', privateAddress: '10.0.1.11' })],
-    'load-balancers': [r('lb', 'web-lb', 60 * 24 * 20, { status: 'active', kind: 'http', address: '203.0.113.40', targets: 2 })],
-    postgres: [r('pg', 'app-db', 60 * 24 * 12, { status: 'available', version: '17', sizeGb: 20, endpoint: 'app-db.pg.internal:5432' })],
-    valkey: [r('vk', 'sessions', 60 * 24 * 12, { status: 'available', version: '8.1', memoryMb: 512, endpoint: 'sessions.valkey.internal:6379' })],
-    queues: [r('q', 'emails', 60 * 24 * 7, { status: 'active', messages: 14, inFlight: 2 })],
-    'analytics-sites': [r('site', 'example.org', 60 * 24 * 30, { status: 'active', visitors24h: 1832, pageviews24h: 5120 })],
+    'target-groups': [r('tg', 'web', 60 * 24 * 20, { vpcId: vpc.id, protocol: 'http', port: 80, status: 'available' })],
+    'load-balancers': [r('lb', 'web-lb', 60 * 24 * 20, { status: 'active', type: 'application', subnetId: subnetA.id, address: '203.0.113.40' })],
+    'managed-services': [
+      r('db', 'app-db', 60 * 24 * 12, { engine: 'postgresql', version: '17', size: 'small', storageGb: 20, subnetId: subnetA.id, status: 'available' }),
+      r('db', 'sessions', 60 * 24 * 12, { engine: 'valkey', version: '8.1', size: 'small', storageGb: 10, subnetId: subnetA.id, status: 'available' }),
+      r('db', 'events', 60 * 24 * 7, { engine: 'nats', version: '2.11', size: 'small', storageGb: 10, subnetId: subnetA.id, status: 'available' }),
+    ],
+    'analytics/sites': [r('site', 'blog', 60 * 24 * 30, { domain: 'example.org', status: 'active' })],
     alarms: [
-      r('alarm', 'web cpu high', 60 * 24 * 4, { state: 'OK', metric: 'cpu', threshold: '> 80% for 5 minutes' }),
-      r('alarm', 'disk almost full', 60 * 24 * 4, { state: 'ALARM', metric: 'disk', threshold: '> 90%' }),
+      r('alarm', 'web cpu high', 60 * 24 * 4, { state: 'OK', metric: 'cpu', comparison: '>', threshold: 80 }),
+      r('alarm', 'disk almost full', 60 * 24 * 4, { state: 'ALARM', metric: 'disk', comparison: '>', threshold: 9e10 }),
     ],
   }
 }
@@ -118,7 +121,8 @@ export const activityRow = (resourceType: string, resourceId: string, action: st
   actor,
   jobId: null,
   message,
-  createdAt: ago(minutes),
+  // The wire carries a string; the typed client's type says Date.
+  createdAt: ago(minutes) as unknown as Date,
 })
 
 export function seedActivity(instances: Resource[]): Activity[] {

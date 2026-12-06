@@ -3,6 +3,9 @@ export const QUERY_KEYS = {
   me: ['me'],
   setup: ['setup'],
   projects: ['projects'],
+  clusterHealth: ['cluster', 'health'],
+  backups: ['cluster', 'backups'],
+  members: (project: string) => ['members', project],
   instanceTypes: ['instance-types'],
   // A project's collection of one kind (`instances`, `volumes`…), and one resource under it.
   resources: (project: string, kind: string) => ['resources', project, kind],

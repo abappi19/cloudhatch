@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { DeleteDialog } from '../components/resource/delete-dialog.component'
 import { ResourceTable } from '../components/resource/resource-table.component'
-import { Button } from '../components/ui/button.ui'
+import { Link } from 'wouter'
+import { Button, buttonClass } from '../components/ui/button.ui'
+import { Icon } from '../components/ui/icon.ui'
+import { canDelete } from '../services/resource.service'
+import { canCreate } from './create.screen'
 import { EmptyState } from '../components/ui/empty-state.ui'
 import { columnsFor } from '../consts/columns.const'
 import { findService } from '../consts/services.const'
@@ -18,6 +22,12 @@ export function ResourcesScreen({ kind }: { kind: string }) {
   const [deleting, setDeleting] = useState<{ rows: Resource[]; clear: () => void } | null>(null)
   if (!service) return <NotFoundScreen />
   const noun = service.name.toLowerCase().replace(/s$/, '')
+  const create = canCreate(kind) && (
+    <Link href={`/${kind}/new`} className={buttonClass({ variant: 'primary' })}>
+      <Icon name="plus" />
+      Create {noun}
+    </Link>
+  )
   return (
     <>
       <ResourceTable
@@ -27,12 +37,21 @@ export function ResourcesScreen({ kind }: { kind: string }) {
         loading={isPending}
         error={error}
         onRefresh={refetch}
-        actions={(rows, clear) => (
-          <Button disabled={!rows.length} onClick={() => setDeleting({ rows, clear })}>
-            Delete
-          </Button>
-        )}
-        empty={<EmptyState title={`No ${service.name.toLowerCase()} in this project`}>{service.summary}.</EmptyState>}
+        actions={
+          canDelete(kind)
+            ? (rows, clear) => (
+                <Button disabled={!rows.length} onClick={() => setDeleting({ rows, clear })}>
+                  Delete
+                </Button>
+              )
+            : undefined
+        }
+        create={create}
+        empty={
+          <EmptyState title={`No ${service.name.toLowerCase()} ${service.cluster ? 'yet' : 'in this project'}`} action={create}>
+            {service.summary}.
+          </EmptyState>
+        }
       />
       <DeleteDialog
         open={!!deleting}
@@ -41,17 +60,14 @@ export function ResourcesScreen({ kind }: { kind: string }) {
         names={deleting?.rows.map((r) => r.name) ?? []}
         busy={remove.isPending}
         onConfirm={() =>
-          remove.mutate(
-            deleting!.rows.map((r) => r.id),
-            {
-              onSuccess: () => toast(`Deleted ${deleting!.rows.length === 1 ? deleting!.rows[0]!.name : `${deleting!.rows.length} ${noun}s`}.`),
-              onError: (e) => toast(e.message, 'error'),
-              onSettled: () => {
-                deleting!.clear()
-                setDeleting(null)
-              },
+          remove.mutate(deleting!.rows, {
+            onSuccess: () => toast(`Deleted ${deleting!.rows.length === 1 ? deleting!.rows[0]!.name : `${deleting!.rows.length} ${noun}s`}.`),
+            onError: (e) => toast(e.message, 'error'),
+            onSettled: () => {
+              deleting!.clear()
+              setDeleting(null)
             },
-          )
+          })
         }
       />
     </>

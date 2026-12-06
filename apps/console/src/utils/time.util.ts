@@ -8,8 +8,8 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
 const format = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
 /** "3 minutes ago", "yesterday"; under a minute is "just now". */
-export function relativeTime(iso: string, now = Date.now()) {
-  const seconds = (new Date(iso).getTime() - now) / 1000
+export function relativeTime(at: string | Date, now = Date.now()) {
+  const seconds = (new Date(at).getTime() - now) / 1000
   for (const [unit, size] of units) if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit)
   return 'just now'
 }

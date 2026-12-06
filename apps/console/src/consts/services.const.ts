@@ -1,5 +1,5 @@
 // Every service in the console, by category, in the order the services menu shows them. `kind` is the
-// API's collection under /v1/projects/:project (or /v1/iam for the cluster-wide ones), and the console path.
+// console's path; queries/resource.query.ts maps it to the API's route. `cluster` marks the cluster-wide ones.
 
 export const CATEGORIES = ['Compute', 'Storage', 'Networking', 'Databases', 'Analytics', 'Monitoring', 'Identity'] as const
 export type Category = (typeof CATEGORIES)[number]
@@ -19,14 +19,16 @@ export const SERVICES: Service[] = [
   { kind: 'security-groups', name: 'Security groups', category: 'Networking', summary: 'Firewall rules for instances' },
   { kind: 'elastic-ips', name: 'Elastic IPs', category: 'Networking', summary: 'Public addresses you keep' },
   { kind: 'load-balancers', name: 'Load balancers', category: 'Networking', summary: 'Spread traffic across instances' },
+  { kind: 'target-groups', name: 'Target groups', category: 'Networking', summary: 'The instances a load balancer sends traffic to' },
   { kind: 'postgres', name: 'Postgres', category: 'Databases', summary: 'Managed PostgreSQL databases' },
   { kind: 'valkey', name: 'Valkey', category: 'Databases', summary: 'Managed in-memory key-value stores' },
-  { kind: 'queues', name: 'Queues', category: 'Databases', summary: 'Message queues' },
+  { kind: 'queues', name: 'Queues', category: 'Databases', summary: 'Message queues and topics' },
   { kind: 'analytics-sites', name: 'Web analytics', category: 'Analytics', summary: 'Visitor counts for your sites' },
   { kind: 'alarms', name: 'Alarms', category: 'Monitoring', summary: 'Alerts when a metric crosses a threshold' },
   { kind: 'activity', name: 'Activity', category: 'Monitoring', summary: 'Every change made in the project' },
+  { kind: 'cluster', name: 'Cluster status', category: 'Monitoring', summary: 'Nodes, services, jobs and backups', cluster: true },
   { kind: 'users', name: 'Users', category: 'Identity', summary: 'People who can sign in', cluster: true },
-  { kind: 'roles', name: 'Roles', category: 'Identity', summary: 'What users may do in a project', cluster: true },
+  { kind: 'members', name: 'Project members', category: 'Identity', summary: 'Who can use this project, and their role' },
   { kind: 'access-keys', name: 'Access keys', category: 'Identity', summary: 'Keys for the API and S3 clients', cluster: true },
 ]
 

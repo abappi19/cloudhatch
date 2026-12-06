@@ -5,7 +5,7 @@ import { Time } from '../ui/time.ui'
 import { Link } from 'wouter'
 
 const failed = (action: string) => action.endsWith('.failed')
-const lastDay = (iso: string) => Date.parse(iso) > Date.now() - 86_400_000
+const lastDay = (at: Date | string) => new Date(at).getTime() > Date.now() - 86_400_000
 
 /** The project's latest activity, with a dot when something failed in the last day. */
 export function NotificationsMenu() {

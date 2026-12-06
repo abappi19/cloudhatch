@@ -19,6 +19,7 @@
         "@cloudhatch/feature-activity": "workspace:*",
         "@cloudhatch/feature-alarms": "workspace:*",
         "@cloudhatch/feature-autoscaling": "workspace:*",
+        "@cloudhatch/feature-buckets": "workspace:*",
         "@cloudhatch/feature-ec2-api": "workspace:*",
         "@cloudhatch/feature-iam": "workspace:*",
         "@cloudhatch/feature-images": "workspace:*",

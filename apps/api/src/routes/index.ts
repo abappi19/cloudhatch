@@ -2,6 +2,7 @@ import { Elysia } from 'elysia'
 import { activityFeature } from '@cloudhatch/feature-activity'
 import { alarmsFeature } from '@cloudhatch/feature-alarms'
 import { autoscalingFeature } from '@cloudhatch/feature-autoscaling'
+import { bucketsFeature, configureBuckets } from '@cloudhatch/feature-buckets'
 import { imagesFeature } from '@cloudhatch/feature-images'
 import { instanceTypesFeature } from '@cloudhatch/feature-instance-types'
 import { keyPairsFeature } from '@cloudhatch/feature-keypairs'
@@ -13,15 +14,20 @@ import { logsFeature } from '@cloudhatch/feature-logs'
 import { metricsFeature } from '@cloudhatch/feature-metrics'
 import { operationsFeature } from '@cloudhatch/feature-operations'
 import { nodesFeature } from '@cloudhatch/feature-nodes'
-import { iam } from '@cloudhatch/feature-iam'
+import { accessKeySecret, iam } from '@cloudhatch/feature-iam'
 import { projects } from '@cloudhatch/feature-projects'
 import { setup } from '@cloudhatch/feature-setup'
+import { snapshotsFeature } from '@cloudhatch/feature-snapshots'
+import { volumesFeature } from '@cloudhatch/feature-volumes'
 import { vpcsFeature } from '@cloudhatch/feature-vpcs'
 import { healthRoute } from './health.route'
 
 // Every route, laid out like the URLs: a path with one endpoint is a `<segment>.route.ts`, and a prefix
 // with several is a folder whose index.ts joins its route files and subfolders. The features' plugins
 // join here too.
+// Bucket grants become identities on the object store, with each access key's secret from IAM.
+configureBuckets({ accessKeySecret })
+
 export const routes = new Elysia()
   .use(healthRoute)
   .use(instanceTypesFeature)
@@ -40,5 +46,8 @@ export const routes = new Elysia()
   .use(autoscalingFeature)
   .use(operationsFeature)
   .use(vpcsFeature)
+  .use(volumesFeature)
+  .use(snapshotsFeature)
+  .use(bucketsFeature)
   .use(loadBalancersFeature)
   .use(managedServicesFeature)

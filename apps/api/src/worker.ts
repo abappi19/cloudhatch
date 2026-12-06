@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia'
 import { alarmHandlers } from '@cloudhatch/feature-alarms'
+import { bucketJobs } from '@cloudhatch/feature-buckets'
 import { imageJobs } from '@cloudhatch/feature-images'
 import { instanceJobs } from '@cloudhatch/feature-instances'
 import { haproxyOnEdgeNodes, loadBalancerJobs } from '@cloudhatch/feature-load-balancers'
@@ -24,6 +25,7 @@ export const handlers = combineHandlers(
   alarmHandlers(),
   volumeJobs(incusFor),
   snapshotJobs(incusFor),
+  bucketJobs,
   vpcJobs(incusFor()),
   loadBalancerJobs({ incus: incusFor(), haproxy: haproxyOnEdgeNodes }),
 )

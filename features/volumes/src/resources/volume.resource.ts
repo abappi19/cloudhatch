@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { registerResource } from '@cloudhatch/resources'
+import { found, plain, registerResource } from '@cloudhatch/resources'
 import { createVolume, deleteVolume, getVolume, updateVolume } from '../services/volumes.service'
-import { found, plain } from './resource.util'
 
 const limit = z
   .string()

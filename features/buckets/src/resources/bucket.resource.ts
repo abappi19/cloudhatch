@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { registerResource } from '@cloudhatch/resources'
+import { found, plain, registerResource } from '@cloudhatch/resources'
 import { createBucket, deleteBucket, getBucket, updateBucket } from '../services/buckets.service'
-import { found, plain } from './resource.util'
 
 const input = z.object({
   name: z

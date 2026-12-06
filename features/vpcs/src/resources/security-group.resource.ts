@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { registerResource } from '@cloudhatch/resources'
+import { found, plain, registerResource } from '@cloudhatch/resources'
 import { createSecurityGroup, deleteSecurityGroup, getSecurityGroup, setRules } from '../services/security-groups/security-group.service'
-import { found, plain } from './resource.util'
 
 const rule = z.object({
   protocol: z.enum(['tcp', 'udp', 'icmp', 'all']),

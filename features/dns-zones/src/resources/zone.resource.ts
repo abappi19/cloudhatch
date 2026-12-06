@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { registerResource } from '@cloudhatch/resources'
+import { found, plain, registerResource } from '@cloudhatch/resources'
 import { createZone, deleteZone, getZone } from '../services/zones/zone.service'
-import { found, plain } from './resource.util'
 
 const input = z.object({ name: z.string().describe('The domain, such as example.com') })
 

@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { registerResource } from '@cloudhatch/resources'
+import { found, plain, registerResource } from '@cloudhatch/resources'
 import { createLoadBalancer, deleteLoadBalancer, getLoadBalancer, setListeners } from '../services/load-balancers/load-balancer.service'
-import { found, plain } from './resource.util'
 import { port } from './target-group.resource'
 
 const targetGroupId = z.string().regex(/^tg-[0-9a-f]{17}$/)

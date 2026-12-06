@@ -25,3 +25,4 @@ export const registryJson = () =>
     replaceOn: r.replaceOn ?? [],
     updatable: r.update !== undefined,
   }))
+export { found, plain } from '../utils/service-call.util'

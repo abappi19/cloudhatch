@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { registerResource } from '@cloudhatch/resources'
+import { found, plain, registerResource } from '@cloudhatch/resources'
 import { createSubnet, deleteSubnet, getSubnet } from '../services/vpcs/subnet.service'
-import { found, plain } from './resource.util'
 
 const input = z.object({
   vpcId: z.string(),

@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { registerResource } from '@cloudhatch/resources'
+import { found, plain, registerResource } from '@cloudhatch/resources'
 import { createVpc, deleteVpc, getVpc } from '../services/vpcs/vpc.service'
-import { found, plain } from './resource.util'
 
 const input = z.object({
   name: z.string().regex(/^[a-z][a-z0-9-]{0,62}$/),

@@ -1,8 +1,7 @@
 import { z } from 'zod'
-import { registerResource } from '@cloudhatch/resources'
+import { found, plain, registerResource } from '@cloudhatch/resources'
 import { DEFAULT_TTL, recordTypes } from '../consts/dns.const'
 import { createRecord, deleteRecord, getRecord, updateRecord } from '../services/zones/record.service'
-import { found, plain } from './resource.util'
 
 const input = z.object({
   zoneId: z.string(),

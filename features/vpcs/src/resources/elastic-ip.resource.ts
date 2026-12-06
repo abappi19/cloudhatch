@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { registerResource } from '@cloudhatch/resources'
+import { found, plain, registerResource } from '@cloudhatch/resources'
 import { allocateElasticIp, getElasticIp, releaseElasticIp } from '../services/elastic-ips/elastic-ip.service'
-import { found, plain } from './resource.util'
 
 const input = z.object({ address: z.string().describe('An IPv4 address the node answers on, its own or one routed to it') })
 

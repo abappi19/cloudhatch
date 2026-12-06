@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { registerResource } from '@cloudhatch/resources'
+import { found, plain, registerResource } from '@cloudhatch/resources'
 import { createTargetGroup, deleteTargetGroup, getTargetGroup, setTargets } from '../services/target-groups/target-group.service'
-import { found, plain } from './resource.util'
 
 export const port = z.number().int().min(1).max(65535)
 

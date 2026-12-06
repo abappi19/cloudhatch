@@ -6,6 +6,7 @@ import { getExposure, httpApp, tlsCertificate } from '@cloudhatch/feature-exposu
 import { registerLocalNode } from '@cloudhatch/feature-nodes'
 import { getCluster } from '@cloudhatch/feature-setup'
 import { INCUS_SOCKET } from '@cloudhatch/installer/consts/incus'
+import { consoleRoute } from '../routes/console.route'
 import { runAgent } from './agent.service'
 import { prepareNode } from './join.service'
 import { nodeName } from '../utils/node-name.util'
@@ -38,7 +39,7 @@ const CHECK_MS = 60 * 60_000
 const exposure = async () => ({ tls: await tlsCertificate(), domain: (await getExposure())?.domain })
 
 /**
- * The control plane: migrates the database, serves the API on CLOUDHATCH_PORT (HTTPS once public exposure
+ * The control plane: migrates the database, serves the API and the console on CLOUDHATCH_PORT (HTTPS once public exposure
  * has a certificate), listens on port 80 for ACME challenges and the redirect to HTTPS while a public domain
  * is set, and runs this machine's agent when it computes. Every hour it looks again, and restarts
  * when the certificate or the domain changed.
@@ -46,7 +47,7 @@ const exposure = async () => ({ tls: await tlsCertificate(), domain: (await getE
 export async function serveControlPlane() {
   migrate()
   const start = await exposure()
-  const server = new Elysia().use(app).listen({ port: env.CLOUDHATCH_PORT, tls: start.tls })
+  const server = new Elysia().use(app).use(consoleRoute).listen({ port: env.CLOUDHATCH_PORT, tls: start.tls })
   const url = `${start.tls ? 'https' : 'http'}://localhost:${env.CLOUDHATCH_PORT}`
   console.log(`Listening on ${url}`)
   if (start.domain) {

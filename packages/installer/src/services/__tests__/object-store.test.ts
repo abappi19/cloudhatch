@@ -7,7 +7,7 @@ import { objectStoreKeys, objectStoreSteps } from '../object-store.service'
 const dir = mkdtempSync(join(tmpdir(), 'cloudhatch-object-store-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-test('makes the key once, root only, reads it back after, and puts it in the environment', () => {
+test('makes the secrets once, root only, reads it back after, and puts it in the environment', () => {
   delete process.env.CLOUDHATCH_S3_ADMIN_KEY
   delete process.env.CLOUDHATCH_S3_ADMIN_SECRET
   const path = join(dir, 'etc/object-store.env')
@@ -16,6 +16,8 @@ test('makes the key once, root only, reads it back after, and puts it in the env
   expect(first.CLOUDHATCH_S3_ADMIN_SECRET).toHaveLength(40)
   expect(statSync(path).mode & 0o777).toBe(0o600)
   expect(objectStoreKeys(path)).toEqual(first)
+  expect(first.CLOUDHATCH_S3_FILER_JWT_KEY).toHaveLength(40)
+  expect(first.CLOUDHATCH_SEAWEEDFS_VOLUME_READ_JWT_KEY).not.toBe(first.CLOUDHATCH_S3_FILER_JWT_KEY)
   expect(process.env.CLOUDHATCH_S3_ADMIN_KEY).toBe(first.CLOUDHATCH_S3_ADMIN_KEY)
   expect(objectStoreKeys('/proc/no/such/dir/object-store.env')).toBeUndefined()
 })

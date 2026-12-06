@@ -6,33 +6,49 @@ import runScript from '../../../../vendor/seaweedfs/4.56/run.sh' with { type: 't
 import { type InstallStep, runSteps } from './incus-install.service'
 import { machineFacts } from './preflight.service'
 
-/** The control plane's key on the object store, root only: both the store's service and the control plane read it. */
+/** The object store's secrets, root only: both the store's service and the control plane read it. */
 export const OBJECT_STORE_ENV = process.env.CLOUDHATCH_OBJECT_STORE_ENV ?? '/etc/cloudhatch/object-store.env'
 const HOME = `/opt/cloudhatch/seaweedfs/${manifest.version}`
 const UNIT = 'cloudhatch-seaweedfs'
 
+const secret = () => randomBytes(30).toString('base64url')
+/** Each secret the object store runs with, and how a new one is made. */
+const SECRETS = {
+  /** The control plane's S3 key and secret. */
+  CLOUDHATCH_S3_ADMIN_KEY: () => `CHS3${randomBytes(8).toString('hex').toUpperCase()}`,
+  CLOUDHATCH_S3_ADMIN_SECRET: secret,
+  /** Signs the JWTs the filer asks for on writes (the control plane's identity files) and on reads. */
+  CLOUDHATCH_S3_FILER_JWT_KEY: secret,
+  CLOUDHATCH_SEAWEEDFS_FILER_READ_JWT_KEY: secret,
+  /** Sign the JWTs the volume servers ask for, which the master hands out with each file it assigns. */
+  CLOUDHATCH_SEAWEEDFS_VOLUME_JWT_KEY: secret,
+  CLOUDHATCH_SEAWEEDFS_VOLUME_READ_JWT_KEY: secret,
+}
+type Secrets = Record<keyof typeof SECRETS, string>
+
 /**
- * The control plane's S3 key and secret on the object store: made on the first install into
- * `OBJECT_STORE_ENV`, read back after. Puts them in this process's environment where unset, so call it
- * before core's env loads. Undefined where the file can't be made or read (not root).
+ * The object store's secrets: made into `OBJECT_STORE_ENV` (root only) on the first install, and any a newer
+ * release adds made on the next start; read back after. Puts them in this process's environment where
+ * unset, so call it before core's env loads. Undefined where the file can't be made or read (not root).
  */
 export function objectStoreKeys(path = OBJECT_STORE_ENV) {
   try {
-    if (!existsSync(path)) {
+    const lines = existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean) : []
+    const values = Object.fromEntries(lines.map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
+    const missing = Object.entries(SECRETS).filter(([name]) => !values[name])
+    if (missing.length) {
+      for (const [name, make] of missing) values[name] = make()
       mkdirSync(dirname(path), { recursive: true })
-      const key = `CHS3${randomBytes(8).toString('hex').toUpperCase()}`
-      const secret = randomBytes(30).toString('base64url')
-      // wx: when two processes race on the first start, the second keeps the first one's key.
-      writeFileSync(path, `CLOUDHATCH_S3_ADMIN_KEY=${key}\nCLOUDHATCH_S3_ADMIN_SECRET=${secret}\n`, { mode: 0o600, flag: 'wx' })
+      writeFileSync(
+        path,
+        Object.entries(values)
+          .map(([name, value]) => `${name}=${value}\n`)
+          .join(''),
+        { mode: 0o600 },
+      )
     }
-    const values = Object.fromEntries(
-      readFileSync(path, 'utf8')
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
-    ) as { CLOUDHATCH_S3_ADMIN_KEY: string; CLOUDHATCH_S3_ADMIN_SECRET: string }
     for (const [name, value] of Object.entries(values)) process.env[name] ??= value
-    return values
+    return values as Secrets
   } catch {
     return undefined
   }

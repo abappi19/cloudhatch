@@ -7,6 +7,7 @@ import { OVERLAY_PREFIX } from '../consts/overlay.const'
 import { overlayPeers } from '../db/overlay.schema'
 import { pickEndpoint } from '../utils/endpoint.util'
 import { peersFor } from '../utils/peers.util'
+import { syncOvn } from './ovn-sync.service'
 
 type Call = typeof callAgent
 
@@ -22,7 +23,7 @@ const nextAddress = (taken: string[]) => {
 
 /**
  * Reads every ready node's WireGuard key and addresses through its agent, gives new nodes an overlay
- * address, then sends each node its peers. A node that doesn't answer is skipped until the next run.
+ * address, then sends each node its peers, and sets up OVN once there are two nodes. A node that doesn't answer is skipped until the next run.
  * ponytail: pushes every node's config each run (WireGuard applies it without a blip); send only changes
  * when the node count makes it matter.
  */
@@ -44,6 +45,7 @@ export async function syncOverlay(call: Call = callAgent) {
       console.error(`Sending node ${self.nodeId} its overlay peers failed: ${error.message}`),
     )
   }
+  await syncOvn(members, call)
 }
 
 /** A node's overlay address, for Incus's and OVN's addresses between nodes once the overlay is up. */

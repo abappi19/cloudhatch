@@ -10,6 +10,7 @@
     "./connect": "./src/services/connect.service.ts",
     "./haproxy": "./src/schemas/haproxy.schema.ts",
     "./overlay": "./src/schemas/overlay.schema.ts",
+    "./ovn": "./src/schemas/ovn.schema.ts",
     "./incus-init": "./src/schemas/incus-init.schema.ts",
     "./node-key": "./src/services/node-key.service.ts"
   },

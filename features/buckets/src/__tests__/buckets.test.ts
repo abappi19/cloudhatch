@@ -82,6 +82,12 @@ test('reports usage, presigns URLs, and deletes only an empty bucket', async () 
   objects.set('a.txt', { body: new Uint8Array(5), modified: new Date() })
   objects.set('b/c.bin', { body: new Uint8Array(1000), modified: new Date() })
   expect((await call('GET', `/${bucket.id}/usage`)).body).toEqual({ objects: 2, bytes: 1005 })
+  expect((await call('GET', `/${bucket.id}/objects`)).body).toMatchObject({
+    objects: [{ key: 'a.txt', size: 5 }],
+    folders: ['b/'],
+    nextContinuationToken: null,
+  })
+  expect((await call('GET', `/${bucket.id}/objects?prefix=b/`)).body).toMatchObject({ objects: [{ key: 'b/c.bin', size: 1000 }], folders: [] })
 
   const signed = (await call('POST', `/${bucket.id}/presign`, { key: 'a.txt', method: 'GET', expiresIn: 600 })).body
   const url = new URL(signed.url)
@@ -90,6 +96,8 @@ test('reports usage, presigns URLs, and deletes only an empty bucket', async () 
   expect(url.searchParams.get('X-Amz-Credential')).toMatch(/^CONTROLKEY\//)
 
   expect((await call('DELETE', `/${bucket.id}`)).status).toBe(409)
+  expect((await call('DELETE', `/${bucket.id}/objects?key=b/c.bin`)).status).toBe(204)
+  expect([...objects.keys()]).toEqual(['a.txt'])
   objects.clear()
   expect((await call('DELETE', `/${bucket.id}`)).status).toBe(202)
   await runJobs()

@@ -4,6 +4,7 @@ import { projectScope } from '@cloudhatch/feature-projects'
 import { BucketSettings } from '../../consts/schemas.const'
 import { deleteBucket, getBucket, updateBucket } from '../../services/buckets.service'
 import { grantsRoutes } from './grants'
+import { objectsRoute } from './objects.route'
 import { presignRoute } from './presign.route'
 import { usageRoute } from './usage.route'
 
@@ -20,4 +21,5 @@ export const bucketRoutes = new Elysia({ prefix: '/:bucket' })
   })
   .use(usageRoute)
   .use(presignRoute)
+  .use(objectsRoute)
   .use(grantsRoutes)

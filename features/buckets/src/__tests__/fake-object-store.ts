@@ -53,13 +53,20 @@ export function startFakeObjectStore() {
       const after = url.searchParams.get('continuation-token') ?? ''
       const page = all.filter(([k]) => k > after).slice(0, max)
       const truncated = all.filter(([k]) => k > after).length > page.length
-      const contents = page.map(
-        ([k, o]) => `<Contents><Key>${k}</Key><LastModified>${o.modified.toISOString()}</LastModified><ETag>"x"</ETag><Size>${o.body.length}</Size></Contents>`,
-      )
+      // With a delimiter, keys with one past the prefix fold into a common prefix (a "folder"), as on S3.
+      const delimiter = url.searchParams.get('delimiter')
+      const folded = (k: string) => (delimiter ? k.indexOf(delimiter, prefix.length) : -1)
+      const folders = [...new Set(page.filter(([k]) => folded(k) >= 0).map(([k]) => k.slice(0, folded(k) + 1)))]
+      const contents = page
+        .filter(([k]) => folded(k) < 0)
+        .map(
+          ([k, o]) =>
+            `<Contents><Key>${k}</Key><LastModified>${o.modified.toISOString()}</LastModified><ETag>"x"</ETag><Size>${o.body.length}</Size></Contents>`,
+        )
       return new Response(
         `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Name>${name}</Name><Prefix>${prefix}</Prefix><KeyCount>${page.length}</KeyCount><MaxKeys>${max}</MaxKeys><IsTruncated>${truncated}</IsTruncated>${
           truncated ? `<NextContinuationToken>${page.at(-1)![0]}</NextContinuationToken>` : ''
-        }${contents.join('')}</ListBucketResult>`,
+        }${contents.join('')}${folders.map((f) => `<CommonPrefixes><Prefix>${f}</Prefix></CommonPrefixes>`).join('')}</ListBucketResult>`,
         { headers: { 'content-type': 'application/xml' } },
       )
     }

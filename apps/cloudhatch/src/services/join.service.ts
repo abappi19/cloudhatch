@@ -1,6 +1,7 @@
 import { incusInitStep, incusInstallSteps, incusState, runSteps } from '@cloudhatch/installer/incus-install'
 import { machineFacts, preflight, storageDriver } from '@cloudhatch/installer/preflight'
 import { privateAddress } from '@cloudhatch/installer/utils/private-address'
+import { wireguardInstallSteps } from '@cloudhatch/installer/wireguard-install'
 import { joinToken } from '@cloudhatch/protocol'
 import type { NodeConfig } from './config.service'
 
@@ -32,5 +33,6 @@ export async function prepareNode(member?: { nodeId: string; incus: IncusJoin })
   const facts = machineFacts()
   const state = await incusState()
   if (state === 'missing') await runSteps(incusInstallSteps(facts.os))
+  await runSteps(wireguardInstallSteps(facts.os))
   if (member && state !== 'ready') await runSteps([incusInitStep(storageDriver(facts), { name: member.nodeId, address: privateAddress(), ...member.incus })])
 }

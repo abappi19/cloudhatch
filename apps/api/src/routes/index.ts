@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia'
 import { activityFeature } from '@cloudhatch/feature-activity'
 import { alarmsFeature } from '@cloudhatch/feature-alarms'
+import { schedulesFeature } from '@cloudhatch/feature-schedules'
 import { autoscalingFeature } from '@cloudhatch/feature-autoscaling'
 import { bucketsFeature, configureBuckets } from '@cloudhatch/feature-buckets'
 import { imagesFeature } from '@cloudhatch/feature-images'
@@ -49,6 +50,7 @@ export const routes = new Elysia()
   .use(metricsFeature)
   .use(logsFeature)
   .use(alarmsFeature)
+  .use(schedulesFeature)
   .use(autoscalingFeature)
   .use(operationsFeature)
   .use(vpcsFeature)

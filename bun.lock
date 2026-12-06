@@ -1018,6 +1018,17 @@
         "vitest": "5.0.5",
       },
     },
+    "packages/disk-import": {
+      "name": "@cloudhatch/disk-import",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+    },
     "packages/fake-incus": {
       "name": "@cloudhatch/fake-incus",
       "version": "0.1.0",
@@ -1242,6 +1253,8 @@
     "@cloudhatch/db": ["@cloudhatch/db@workspace:packages/db"],
 
     "@cloudhatch/dedup": ["@cloudhatch/dedup@workspace:packages/dedup"],
+
+    "@cloudhatch/disk-import": ["@cloudhatch/disk-import@workspace:packages/disk-import"],
 
     "@cloudhatch/docs": ["@cloudhatch/docs@workspace:apps/docs"],
 

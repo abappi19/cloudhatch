@@ -31,3 +31,13 @@ test('an elastic IP forwards to an address in a subnet while associated', async 
   expect(fake.networkChildren.get(`${networkName(subnet.id)}/forwards`)?.size).toBe(0)
   expect(await call('DELETE', `${base}/${eip.body.id}`)).toMatchObject({ status: 204 })
 })
+
+test('elastic IPs count against the public IP quota', async () => {
+  const p = await project('eip-quota')
+  const base = `/v1/projects/${p.id}/elastic-ips`
+  expect(await call('PUT', `/v1/projects/${p.id}/quotas/publicIps`, { limit: 1 })).toMatchObject({ status: 200 })
+  const first = (await call('POST', base, { address: '198.51.100.1' })).body
+  expect(await call('POST', base, { address: '198.51.100.2' })).toMatchObject({ status: 403 })
+  await call('DELETE', `${base}/${first.id}`)
+  expect(await call('POST', base, { address: '198.51.100.2' })).toMatchObject({ status: 201 })
+})

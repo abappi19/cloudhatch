@@ -5,6 +5,7 @@ import { Elysia } from 'elysia'
 import { db } from '@cloudhatch/db'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { startFakeIncus } from '@cloudhatch/fake-incus'
+import { projects as projectsFeature } from '@cloudhatch/feature-projects'
 import { incus } from '@cloudhatch/incus'
 import { runOne } from '@cloudhatch/jobs'
 import { vpcJobs, vpcsFeature } from '../index'
@@ -26,7 +27,7 @@ export async function project(name: string) {
   return (await db.insert(projects).values({ orgId: org!.id, name }).returning())[0]!
 }
 
-const app = new Elysia().use(vpcsFeature)
+const app = new Elysia().use(vpcsFeature).use(projectsFeature)
 
 /** Calls the API as the admin. */
 export async function call(method: string, path: string, body?: unknown) {

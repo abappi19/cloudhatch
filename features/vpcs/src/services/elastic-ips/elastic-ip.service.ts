@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { status } from 'elysia'
 import { db } from '@cloudhatch/db'
 import { recordActivity } from '@cloudhatch/feature-activity'
+import { checkQuota, releaseQuota } from '@cloudhatch/feature-projects'
 import { enqueue } from '@cloudhatch/jobs'
 import { elasticIps } from '../../db/elastic-ips.schema'
 import { contains, parseCidr, parseIp } from '../../utils/cidr.util'
@@ -26,7 +27,15 @@ export async function allocateElasticIp(projectId: string, address: string, acto
   if (parseIp(address) === undefined) throw status(400, `${address} is not an IPv4 address.`)
   const [taken] = await db.select().from(elasticIps).where(eq(elasticIps.address, address))
   if (taken) throw status(409, `${address} is allocated already.`)
-  const [eip] = await db.insert(elasticIps).values({ projectId, address }).returning()
+  if (!(await checkQuota(projectId, 'publicIps', 1))) throw status(403, "The project's quota of public IPs is used up.")
+  const [eip] = await db
+    .insert(elasticIps)
+    .values({ projectId, address })
+    .returning()
+    .catch(async (error: unknown) => {
+      await releaseQuota(projectId, 'publicIps', 1)
+      throw error
+    })
   await recordActivity({ projectId, resourceType: 'elastic-ip', resourceId: eip!.id, action: 'elastic-ip.allocate.done', actor })
   return eip!
 }
@@ -35,6 +44,7 @@ export async function releaseElasticIp(projectId: string, id: string, actor: str
   const eip = await getElasticIp(projectId, id)
   if (eip.status !== 'allocated') throw status(409, 'Disassociate the elastic IP first.')
   await db.delete(elasticIps).where(eq(elasticIps.id, id))
+  await releaseQuota(projectId, 'publicIps', 1)
   await recordActivity({ projectId, resourceType: 'elastic-ip', resourceId: id, action: 'elastic-ip.release.done', actor })
 }
 

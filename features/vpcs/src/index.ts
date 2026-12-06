@@ -1,10 +1,19 @@
 import { Elysia } from 'elysia'
+import { count, eq } from 'drizzle-orm'
+import { db } from '@cloudhatch/db'
+import { registerProjectHooks } from '@cloudhatch/feature-projects'
 import type { Incus } from '@cloudhatch/incus'
 import type { Handlers } from '@cloudhatch/jobs'
+import { elasticIps } from './db/elastic-ips.schema'
 import { routes } from './routes'
 import { elasticIpJobs } from './services/elastic-ips/elastic-ip-jobs.service'
 import { securityGroupJobs } from './services/security-groups/security-group-jobs.service'
 import { subnetJobs } from './services/vpcs/subnet-jobs.service'
+
+registerProjectHooks({
+  name: 'vpcs',
+  countUsage: async (projectId) => ({ publicIps: (await db.select({ n: count() }).from(elasticIps).where(eq(elasticIps.projectId, projectId)))[0]!.n }),
+})
 
 /** VPCs, subnets, security groups and elastic IPs, under /v1/projects/:project. */
 export const vpcsFeature = new Elysia({ name: 'feature-vpcs' }).use(routes)

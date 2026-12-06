@@ -6,6 +6,7 @@ import { projectScope } from '../../../middlewares/project-scope.middleware'
 import { roleOn } from '../../../services/access.service'
 import { deleteProject, getProject, renameProject } from '../../../services/projects.service'
 import { membersRoutes } from './members'
+import { quotasRoutes } from './quotas'
 import { serviceAccountsRoutes } from './service-accounts'
 
 export const projectRoutes = new Elysia({ prefix: '/:project' })
@@ -36,3 +37,4 @@ export const projectRoutes = new Elysia({ prefix: '/:project' })
   )
   .use(membersRoutes)
   .use(serviceAccountsRoutes)
+  .use(quotasRoutes)

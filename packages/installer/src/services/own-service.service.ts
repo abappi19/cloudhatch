@@ -53,11 +53,14 @@ export const startCommand = (init: InitSystem) =>
       ? 'rc-update add cloudhatch default && rc-service cloudhatch start'
       : 'cloudhatch serve, kept running by whatever starts your services (this machine has neither systemd nor OpenRC)'
 
+/** This process's binary: Linux appends " (deleted)" to /proc's path when the file was replaced since it started. */
+export const runningBinary = (path = process.execPath) => path.replace(/ \(deleted\)$/, '')
+
 /**
  * Writes the service file (as root), first copying this binary to a system folder when it runs from
  * elsewhere, such as /tmp, which the unit's PrivateTmp hides. Returns how to start the service.
  */
-export function installOwnService(init: InitSystem = initSystem(), binary = process.execPath) {
+export function installOwnService(init: InitSystem = initSystem(), binary = runningBinary()) {
   // Run from source (`bun src/main.ts`), the binary is Bun itself: nothing to copy.
   const target = basename(binary).startsWith('bun') ? binary : stableBinary(binary)
   const file = ownServiceFile(init, target)

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ownServiceFile, stableBinary, startCommand } from '../own-service.service'
+import { ownServiceFile, runningBinary, stableBinary, startCommand } from '../own-service.service'
 
 test('a plain binary install gets the systemd unit or an OpenRC script, and a packaged one keeps its own', () => {
   const unit = ownServiceFile('systemd', '/usr/local/bin/cloudhatch', () => false)
@@ -28,4 +28,9 @@ test('the service runs cloudhatch from a system folder, so a binary run from /tm
   ])
   for (const path of ['/tmp/ch/cloudhatch-linux-x64/cloudhatch', '/home/me/Downloads/cloudhatch', '/usr/binx/cloudhatch'])
     expect(stableBinary(path)).toBe('/usr/local/bin/cloudhatch')
+})
+
+test('a binary replaced while it runs still names its own path', () => {
+  expect(runningBinary('/usr/local/bin/cloudhatch (deleted)')).toBe('/usr/local/bin/cloudhatch')
+  expect(runningBinary('/usr/local/bin/cloudhatch')).toBe('/usr/local/bin/cloudhatch')
 })

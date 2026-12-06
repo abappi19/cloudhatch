@@ -92,8 +92,23 @@ export function callAgent(nodeId: string, method: string, path: string, body?: u
   })
 }
 
-/** The Incus on node `nodeId`, reached through its agent, in Incus project `project`. */
-export const incusOn = (nodeId: string, project?: string) => {
-  const transport: IncusTransport = (method, path, body) => callAgent(nodeId, method, path, body)
-  return incus({ transport, project })
+/** Whether any node's agent is connected, so the Incus cluster can be reached. */
+export const anyConnected = () => connected.size > 0
+
+/**
+ * The Incus cluster, in Incus project `project` (plan, Decisions: every node is a member of one Incus
+ * cluster). Calls go through `nodeId`'s agent when it is connected, else through any connected node's, since
+ * Incus forwards inside the cluster. With `nodeId`, every call is about that member (`target`): its
+ * instances and volumes, and creations land on it. Without, networks and other cluster-wide objects.
+ */
+export function incusFor(project = 'default', nodeId?: string) {
+  const transport: IncusTransport = (method, path, body) => {
+    const through = nodeId && connected.has(nodeId) ? nodeId : connected.keys().next().value
+    if (!through) return Promise.reject(new Error('No node is connected, so Incus can’t be reached.'))
+    return callAgent(through, method, path, body)
+  }
+  return incus({ transport, project, target: nodeId })
 }
+
+/** The same as `incusFor(project, nodeId)`. */
+export const incusOn = (nodeId: string, project?: string) => incusFor(project, nodeId)

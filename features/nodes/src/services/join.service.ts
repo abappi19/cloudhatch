@@ -1,10 +1,11 @@
 import { timingSafeEqual } from 'node:crypto'
-import { and, eq, gt, isNull } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, isNull, ne } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { joinToken } from '@cloudhatch/protocol'
 import { JOIN_TOKEN_TTL_MS } from '../consts/nodes.const'
 import { joinTokens } from '../db/nodes.schema'
+import { anyConnected, incusFor } from './agents.service'
 
 const sha256 = (text: string) => new Bun.CryptoHasher('sha256').update(text).digest('hex')
 const secret = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')
@@ -22,7 +23,7 @@ export async function createJoinToken(url: string, createdBy: string, roles: Rol
 export class JoinRefused extends Error {
   constructor(
     message: string,
-    readonly status: 401 | 409,
+    readonly status: 401 | 409 | 503,
   ) {
     super(message)
   }
@@ -48,7 +49,15 @@ export async function join(tokenSecret: string, name: string) {
     .returning()
   if (!node) throw new JoinRefused(`A node named ${name} is already in the cluster.`, 409)
   await db.update(joinTokens).set({ usedBy: node.id }).where(eq(joinTokens.id, used.id))
-  return { nodeId: node.id, secret: nodeSecret }
+  try {
+    return { nodeId: node.id, secret: nodeSecret, incus: await incusJoinFor(node.id) }
+  } catch (error) {
+    // Without a way into the Incus cluster the node can't work: forget it and give the token back, so the
+    // same command works again once a node is online.
+    await db.update(joinTokens).set({ usedAt: null, usedBy: null }).where(eq(joinTokens.id, used.id))
+    await db.delete(nodes).where(eq(nodes.id, node.id))
+    throw error
+  }
 }
 
 /**
@@ -64,6 +73,25 @@ export async function registerLocalNode(name: string, roles: Role[]) {
     .onConflictDoUpdate({ target: nodes.name, set: values })
     .returning()
   return { nodeId: node!.id, secret: nodeSecret }
+}
+
+/** How a new node's Incus joins the Incus cluster: it starts the cluster, or joins with this Incus token. */
+export type IncusJoin = { bootstrap: true } | { token: string }
+
+/**
+ * How node `nodeId` joins the Incus cluster. The first node ever to connect starts it; every later one gets
+ * a join token from the cluster, through a connected node. Refuses while nodes exist but none is online,
+ * since starting a second cluster would split the nodes.
+ */
+export async function incusJoinFor(nodeId: string): Promise<IncusJoin> {
+  if (anyConnected()) return { token: await incusFor().cluster.joinToken(nodeId) }
+  const [member] = await db
+    .select({ id: nodes.id })
+    .from(nodes)
+    .where(and(isNotNull(nodes.protocol), ne(nodes.id, nodeId)))
+    .limit(1)
+  if (member) throw new JoinRefused('No node is online to add this one to the Incus cluster. Start one of the nodes and try again.', 503)
+  return { bootstrap: true }
 }
 
 /** The node an agent's `Authorization: Bearer <node ID>.<secret>` belongs to, or undefined. */

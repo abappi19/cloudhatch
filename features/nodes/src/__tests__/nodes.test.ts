@@ -51,3 +51,15 @@ test("the control plane's own machine registers as a node, with a new secret eac
   expect(again.secret).not.toBe(first.secret)
   expect(await (await call('GET', `/v1/nodes/${first.nodeId}`, { headers: ADMIN })).json()).toMatchObject({ name: 'local-node', roles: ['control', 'compute'] })
 })
+
+test('the first node starts the Incus cluster; with nodes but none online, joining waits', async () => {
+  const { incusJoinFor } = await import('../index')
+  const { db } = await import('@cloudhatch/db')
+  const { nodes } = await import('@cloudhatch/db/schema/nodes.schema')
+  await db.delete(nodes)
+  expect(await incusJoinFor('node-first')).toEqual({ bootstrap: true })
+  const { nodeId } = await joinAs('node-was-online')
+  const { eq } = await import('drizzle-orm')
+  await db.update(nodes).set({ protocol: 1 }).where(eq(nodes.id, nodeId))
+  await expect(incusJoinFor('node-later')).rejects.toThrow('No node is online')
+})

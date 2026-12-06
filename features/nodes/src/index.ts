@@ -5,8 +5,8 @@ import { connectRoute } from './routes/v1/agent/connect.route'
 import { nodesRoutes } from './routes/v1/nodes'
 import { markSilentOffline } from './services/agents.service'
 
-export { callAgent, incusOn } from './services/agents.service'
-export { registerLocalNode } from './services/join.service'
+export { callAgent, incusFor, incusOn } from './services/agents.service'
+export { incusJoinFor, registerLocalNode, type IncusJoin } from './services/join.service'
 
 // Joining has only the join token, and the agent signs in with its node secret: both check their own.
 openRoutes.add('POST /v1/nodes/join')

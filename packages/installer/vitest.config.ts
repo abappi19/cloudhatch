@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitest/config'
 
-// Run under Bun (`bunx --bun vitest run`), since the code uses Bun's own APIs.
+// Run under Bun (`bunx --bun vitest run`), since the code uses Bun's own APIs. Bun imports a `.sh` file as
+// text (`with { type: 'text' }`); the plugin does the same for Vite.
 export default defineConfig({
+  plugins: [{ name: 'shell-as-text', enforce: 'pre', transform: (code, id) => (id.endsWith('.sh') ? `export default ${JSON.stringify(code)}` : undefined) }],
   test: {
     include: ['src/**/__tests__/*.test.ts'],
   },

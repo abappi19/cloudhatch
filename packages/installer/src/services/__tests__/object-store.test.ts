@@ -1,0 +1,31 @@
+import { afterAll, expect, test } from 'vitest'
+import { mkdtempSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { objectStoreKeys, objectStoreSteps } from '../object-store.service'
+
+const dir = mkdtempSync(join(tmpdir(), 'cloudhatch-object-store-'))
+afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+test('makes the key once, root only, reads it back after, and puts it in the environment', () => {
+  delete process.env.CLOUDHATCH_S3_ADMIN_KEY
+  delete process.env.CLOUDHATCH_S3_ADMIN_SECRET
+  const path = join(dir, 'etc/object-store.env')
+  const first = objectStoreKeys(path)!
+  expect(first.CLOUDHATCH_S3_ADMIN_KEY).toMatch(/^CHS3[0-9A-F]{16}$/)
+  expect(first.CLOUDHATCH_S3_ADMIN_SECRET).toHaveLength(40)
+  expect(statSync(path).mode & 0o777).toBe(0o600)
+  expect(objectStoreKeys(path)).toEqual(first)
+  expect(process.env.CLOUDHATCH_S3_ADMIN_KEY).toBe(first.CLOUDHATCH_S3_ADMIN_KEY)
+  expect(objectStoreKeys('/proc/no/such/dir/object-store.env')).toBeUndefined()
+})
+
+test('installs the pinned SeaweedFS for the arch, with its checksum, as a service reading the key', () => {
+  const steps = objectStoreSteps('arm64')
+  expect(steps[0]).toMatchObject({ download: expect.stringContaining('linux_arm64_large_disk.tar.gz'), sha256: expect.stringMatching(/^[0-9a-f]{64}$/) })
+  const unit = steps.find((s) => 'write' in s && s.write.endsWith('.service')) as { content: string }
+  expect(unit.content).toContain('EnvironmentFile=/etc/cloudhatch/object-store.env')
+  expect(unit.content).toContain('ExecStart=/opt/cloudhatch/seaweedfs/4.56/run.sh')
+  expect(steps.find((s) => 'write' in s && s.write.endsWith('run.sh'))).toMatchObject({ content: expect.stringContaining('weed" server') })
+  expect(() => objectStoreSteps('riscv64')).toThrow('no build for riscv64')
+})

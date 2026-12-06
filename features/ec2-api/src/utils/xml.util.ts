@@ -39,3 +39,18 @@ export const ec2ErrorResponse = (error: Ec2Error) =>
     `<Response><Errors><Error>${toXml({ Code: error.code, Message: error.message })}</Error></Errors>${toXml({ RequestID: crypto.randomUUID() })}</Response>`,
     error.status,
   )
+
+/**
+ * Runs another feature's call and turns the Elysia `status()` it throws into an EC2 error: `codes` names
+ * the EC2 code for each HTTP status, with a general one for the rest.
+ */
+export async function ec2Call<T>(call: Promise<T>, codes: Partial<Record<number, string>> = {}) {
+  try {
+    return await call
+  } catch (error) {
+    const { code, response } = (error ?? {}) as { code?: unknown; response?: unknown }
+    if (typeof code !== 'number') throw error
+    const general = code === 403 ? 'UnauthorizedOperation' : code === 409 ? 'IncorrectState' : 'InvalidParameterValue'
+    throw new Ec2Error(codes[code] ?? general, String(response))
+  }
+}

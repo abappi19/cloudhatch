@@ -4,7 +4,6 @@ import {
   DescribeInstanceTypesCommand,
   DescribeInstancesCommand,
   DescribeKeyPairsCommand,
-  EC2Client,
   ImportKeyPairCommand,
   RebootInstancesCommand,
   RunInstancesCommand,
@@ -13,57 +12,20 @@ import {
   TerminateInstancesCommand,
   type _InstanceType,
 } from '@aws-sdk/client-ec2'
-import { Elysia } from 'elysia'
-import { afterAll, expect, test, vi } from 'vitest'
-import { guard } from '@cloudhatch/core/middlewares/guard'
-import { db } from '@cloudhatch/db'
-import { nodes } from '@cloudhatch/db/schema/nodes.schema'
-import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
-import { startFakeIncus } from '@cloudhatch/fake-incus'
-import { createAccessKey, createUser, iam, projectMembers, type Role } from '@cloudhatch/feature-iam'
-import { instanceJobs } from '@cloudhatch/feature-instances'
-import { runOne } from '@cloudhatch/jobs'
-import { ec2Feature } from '..'
+import { afterEach, expect, test, vi } from 'vitest'
+import { ec2Server, errorOf } from './fixtures'
 
 // The stock AWS SDK EC2 client against the API on a real port, every node's Incus a fake.
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-ec2-${process.pid}.sock`)
 vi.mock('@cloudhatch/feature-nodes', async () => {
   const { incus } = await import('@cloudhatch/incus')
-  return { incusFor: (project: string) => incus({ socket, project }) }
+  return { incusFor: (project?: string) => incus({ socket, project }) }
 })
-const fake = startFakeIncus(socket, { images: ['debian/12/cloud'] })
-const app = new Elysia().use(guard).use(iam).use(ec2Feature).listen(0)
-afterAll(async () => {
-  await app.stop()
-  await fake.stop()
-})
-
-const [org] = await db.insert(orgs).values({ name: 'acme' }).returning()
-const [project] = await db.insert(projects).values({ orgId: org!.id, name: 'web' }).returning()
-await db.insert(nodes).values({ name: 'node-1', roles: ['compute'], status: 'ready', arch: 'x86_64', cpus: 64, memoryMb: 262144, kvm: true })
-
-let n = 0
-const client = async (role: Role, region = project!.id) => {
-  const user = (await createUser({ username: `user${++n}`, password: 'correct horse battery' }))!
-  await db.insert(projectMembers).values({ projectId: project!.id, userId: user.id, role })
-  const key = await createAccessKey(user.id)
-  return new EC2Client({
-    region,
-    endpoint: `http://localhost:${app.server!.port}/ec2`,
-    credentials: { accessKeyId: key.id, secretAccessKey: key.secret },
-  })
-}
+const { fake, client, runJobs } = await ec2Server(socket)
 const ec2 = await client('editor')
-const runJobs = async () => {
-  while (await runOne(instanceJobs, 'test'));
-}
+afterEach(() => vi.useRealTimers())
 // Our instance types aren't in the SDK's list of EC2's, which it types but doesn't check.
 const size = (name: string) => name as _InstanceType
-const errorOf = (promise: Promise<unknown>) =>
-  promise.then(
-    () => undefined,
-    (error: Error) => error.name,
-  )
 
 test('lists instance types and images', async () => {
   const types = await ec2.send(new DescribeInstanceTypesCommand({ InstanceTypes: [size('t-small')] }))

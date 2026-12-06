@@ -1,13 +1,16 @@
 import { Elysia } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { can } from '@cloudhatch/feature-projects'
+import { addressActions } from '../services/addresses.service'
 import { catalogActions } from '../services/catalog.service'
 import { instanceActions } from '../services/instances.service'
 import { keyPairActions } from '../services/key-pairs.service'
+import { securityGroupActions } from '../services/security-groups.service'
+import { volumeActions } from '../services/volumes.service'
 import type { Params } from '../utils/query.util'
 import { Ec2Error, ec2ErrorResponse, ec2Response } from '../utils/xml.util'
 
-const actions = { ...instanceActions, ...catalogActions, ...keyPairActions }
+const actions = { ...instanceActions, ...catalogActions, ...keyPairActions, ...securityGroupActions, ...volumeActions, ...addressActions }
 
 // The project is the region the request is signed for (`aws ec2 --region prj-… --endpoint-url …/ec2`).
 const signedRegion = (authorization: string | undefined) => authorization?.match(/Credential=[^/]+\/\d{8}\/([^/]+)\//)?.[1]

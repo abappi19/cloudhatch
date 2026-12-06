@@ -20,6 +20,7 @@ const item = (instance: Instance, keys: Map<string, string>) => ({
   instanceType: instance.instanceType,
   launchTime: instance.createdAt.toISOString(),
   subnetId: instance.subnetId ?? undefined,
+  groupSet: instance.securityGroupIds.map((groupId) => ({ groupId })),
   tagSet: [{ key: 'Name', value: instance.name }],
 })
 
@@ -57,6 +58,7 @@ const runInstances: Action = async ({ projectId, actor }, params) => {
     keyPairId,
     userData: params.UserData ? Buffer.from(params.UserData, 'base64').toString() : undefined,
     subnetId: params.SubnetId,
+    securityGroupIds: list(params, 'SecurityGroupId'),
   }
   const launched: Instance[] = []
   for (let i = 0; i < max; i++) {

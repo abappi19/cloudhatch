@@ -1,6 +1,6 @@
 import { status } from 'elysia'
 import { networkName } from '../consts/network.const'
-import { getSecurityGroup } from './security-groups/security-group.service'
+import { liveSecurityGroup } from './security-groups/security-group.service'
 import { getSubnet } from './vpcs/subnet.service'
 
 /**
@@ -11,7 +11,7 @@ export async function nicDevice(projectId: string, { subnetId, securityGroupIds 
   const subnet = await getSubnet(projectId, subnetId)
   if (subnet.status !== 'available') throw status(409, `Subnet ${subnetId} is ${subnet.status}.`)
   for (const id of securityGroupIds) {
-    const group = await getSecurityGroup(projectId, id)
+    const group = await liveSecurityGroup(projectId, id)
     if (group.vpcId !== subnet.vpcId) throw status(400, `Security group ${id} is in another VPC.`)
   }
   return { type: 'nic', network: networkName(subnetId), ...(securityGroupIds.length ? { 'security.acls': securityGroupIds.join(',') } : {}) }

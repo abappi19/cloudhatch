@@ -37,3 +37,19 @@ test('a security group is an Incus ACL that follows its rules, and a NIC device 
   expect(fake.acls.has(group.body.id)).toBe(false)
   expect((await call('GET', base)).body).toEqual([])
 })
+
+test('a security group being deleted takes no new rules or instances, and deleting it again queues nothing more', async () => {
+  const p = await project('sg-deleting')
+  const vpc = (await call('POST', `/v1/projects/${p.id}/vpcs`, { name: 'sgd', cidr: '10.51.0.0/16' })).body
+  const subnet = (await call('POST', `/v1/projects/${p.id}/vpcs/${vpc.id}/subnets`, { name: 'app', cidr: '10.51.1.0/24' })).body
+  const base = `/v1/projects/${p.id}/security-groups`
+  const group = (await call('POST', base, { vpcId: vpc.id, name: 'web' })).body
+  await runJobs(client)
+  expect(await call('DELETE', `${base}/${group.id}`)).toMatchObject({ status: 202 })
+  expect(await call('DELETE', `${base}/${group.id}`)).toMatchObject({ status: 202, body: { status: 'deleting' } })
+  expect(await call('PUT', `${base}/${group.id}`, { ingress: [], egress: [] })).toMatchObject({ status: 409 })
+  await expect(nicDevice(p.id, { subnetId: subnet.id, securityGroupIds: [group.id] })).rejects.toMatchObject({ code: 409 })
+  expect((await call('GET', `${base}/${group.id}`)).body.status).toBe('deleting')
+  await runJobs(client)
+  expect(fake.acls.has(group.id)).toBe(false)
+})

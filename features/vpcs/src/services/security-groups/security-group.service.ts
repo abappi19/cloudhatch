@@ -28,6 +28,13 @@ export async function getSecurityGroup(projectId: string, id: string) {
   return group
 }
 
+/** The group, unless it is being deleted: nothing may change it or attach to it then. */
+export async function liveSecurityGroup(projectId: string, id: string) {
+  const group = await getSecurityGroup(projectId, id)
+  if (group.status === 'deleting') throw status(409, `Security group ${id} is being deleted.`)
+  return group
+}
+
 const apply = (projectId: string, id: string, actor: string) =>
   enqueue({ kind: 'security-group.apply', resourceType: 'security-group', resourceId: id, projectId, actor })
 
@@ -50,7 +57,7 @@ export async function createSecurityGroup(
 
 /** Replaces the group's rules; the job rewrites its ACL, which changes every NIC it is attached to. */
 export async function setRules(projectId: string, id: string, rules: Required<Rules>, actor: string) {
-  await getSecurityGroup(projectId, id)
+  await liveSecurityGroup(projectId, id)
   check(rules)
   const [group] = await db
     .update(securityGroups)
@@ -63,6 +70,7 @@ export async function setRules(projectId: string, id: string, rules: Required<Ru
 
 export async function deleteSecurityGroup(projectId: string, id: string, actor: string) {
   const group = await getSecurityGroup(projectId, id)
+  if (group.status === 'deleting') return group // its job is queued already
   await db.update(securityGroups).set({ status: 'deleting' }).where(eq(securityGroups.id, id))
   await enqueue({ kind: 'security-group.delete', resourceType: 'security-group', resourceId: id, projectId, actor })
   return { ...group, status: 'deleting' as const }

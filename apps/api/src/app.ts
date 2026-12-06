@@ -4,6 +4,7 @@ import { guard } from '@cloudhatch/core/middlewares/guard'
 import { version } from '../package.json'
 import { routes } from './routes'
 import { worker } from './worker'
+import './heartbeat'
 
 // The guard first, so every route after it is private unless `isOpen` lists it. The spec is built from
 // the routes' TypeBox schemas and served at /openapi/json (open), with a reference page at /openapi. The job

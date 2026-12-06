@@ -48,9 +48,19 @@ export type InstancePut = { config: Record<string, string>; devices: Record<stri
 export type InstanceExecPost = { command: string[]; environment?: Record<string, string>; cwd?: string }
 
 /** An instance's live state: its network interfaces and their addresses, among others. */
+/** `GET /1.0/instances/<name>/state`: what the instance is doing and using. Usage is absent while it is stopped. */
 export type InstanceState = {
   status: string
-  network: Record<string, { addresses: { family: 'inet' | 'inet6'; address: string; netmask: string; scope: string }[] }> | null
+  cpu?: { usage: number } // nanoseconds of CPU time since it started
+  memory?: { usage: number } // bytes
+  disk?: Record<string, { usage: number }> // bytes, per disk device
+  network: Record<
+    string,
+    {
+      addresses: { family: 'inet' | 'inet6'; address: string; netmask: string; scope: string }[]
+      counters: { bytes_received: number; bytes_sent: number }
+    }
+  > | null
 }
 
 export type InstanceStatePut = { action: 'start' | 'stop' | 'restart' | 'freeze' | 'unfreeze'; timeout?: number; force?: boolean }

@@ -22,6 +22,9 @@ const touch = (nodeId: string, fields: Partial<typeof nodes.$inferInsert> = {}) 
     .where(eq(nodes.id, nodeId))
     .returning()
 
+/** What other features run on each heartbeat of a node (apps/api wires them): reading its instances' state, say. */
+export const heartbeatListeners: ((nodeId: string) => Promise<unknown>)[] = []
+
 /** Handles one frame from the agent of `nodeId`. */
 export async function onFrame(nodeId: string, ws: AgentSocket, frame: AgentFrame) {
   if (frame.type === 'hello') {
@@ -39,6 +42,8 @@ export async function onFrame(nodeId: string, ws: AgentSocket, frame: AgentFrame
   if (frame.type === 'heartbeat') {
     const [node] = await touch(nodeId, frame.diskFreeGb === undefined ? {} : { diskFreeGb: frame.diskFreeGb })
     if (node?.status === 'offline') await touch(nodeId, { status: 'ready' })
+    // Not awaited: a slow listener must not hold up the agent's next frames.
+    for (const listener of heartbeatListeners) listener(nodeId).catch((e) => console.error(`A heartbeat listener failed for ${nodeId}:`, e))
     return
   }
   connection.pending.get(frame.id)?.resolve({ status: frame.status, body: frame.body })

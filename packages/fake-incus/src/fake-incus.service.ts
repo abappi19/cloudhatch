@@ -164,7 +164,14 @@ export function startFakeIncus(
     if (sub === 'state' && req.method === 'GET') {
       const running = instance.status === 'Running'
       const addresses_ = running ? [{ family: 'inet', address: addresses.get(instance.name), netmask: '24', scope: 'global' }] : []
-      return sync({ status: instance.status, network: running ? { eth0: { addresses: addresses_ } } : null })
+      if (!running) return sync({ status: instance.status, network: null })
+      return sync({
+        status: instance.status,
+        cpu: { usage: 1_500_000_000 },
+        memory: { usage: 256 * 1024 ** 2 },
+        disk: { root: { usage: 2 * 1024 ** 3 } },
+        network: { eth0: { addresses: addresses_, counters: { bytes_received: 4096, bytes_sent: 2048 } } },
+      })
     }
     if (sub === 'files' && req.method === 'POST') {
       files.set(`${instance.name}:${url.searchParams.get('path')}`, body)

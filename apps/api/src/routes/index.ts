@@ -5,6 +5,7 @@ import { autoscalingFeature } from '@cloudhatch/feature-autoscaling'
 import { imagesFeature } from '@cloudhatch/feature-images'
 import { instanceTypesFeature } from '@cloudhatch/feature-instance-types'
 import { keyPairsFeature } from '@cloudhatch/feature-keypairs'
+import { ec2Feature } from '@cloudhatch/feature-ec2-api'
 import { instancesFeature } from '@cloudhatch/feature-instances'
 import { loadBalancersFeature } from '@cloudhatch/feature-load-balancers'
 import { managedServicesFeature } from '@cloudhatch/feature-managed-services'
@@ -27,6 +28,7 @@ export const routes = new Elysia()
   .use(keyPairsFeature)
   .use(imagesFeature)
   .use(instancesFeature)
+  .use(ec2Feature)
   .use(nodesFeature)
   .use(iam)
   .use(projects)

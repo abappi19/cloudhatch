@@ -26,6 +26,8 @@ test('installs the pinned SeaweedFS for the arch, with its checksum, as a servic
   const unit = steps.find((s) => 'write' in s && s.write.endsWith('.service')) as { content: string }
   expect(unit.content).toContain('EnvironmentFile=/etc/cloudhatch/object-store.env')
   expect(unit.content).toContain('ExecStart=/opt/cloudhatch/seaweedfs/4.56/run.sh')
+  expect(unit.content).toContain('DynamicUser=yes\nStateDirectory=cloudhatch/seaweedfs\n')
+  expect(unit.content).not.toContain('User=root')
   expect(steps.find((s) => 'write' in s && s.write.endsWith('run.sh'))).toMatchObject({ content: expect.stringContaining('weed" server') })
   expect(() => objectStoreSteps('riscv64')).toThrow('no build for riscv64')
 })

@@ -47,10 +47,17 @@ Description=cloudhatch object storage (SeaweedFS ${manifest.version})
 After=network-online.target
 
 [Service]
+# Its own unprivileged user, made by systemd, owning only its state directory (/var/lib/cloudhatch/seaweedfs).
+DynamicUser=yes
+StateDirectory=cloudhatch/seaweedfs
+StateDirectoryMode=0700
+WorkingDirectory=%S/cloudhatch/seaweedfs
 EnvironmentFile=${OBJECT_STORE_ENV}
-Environment=CLOUDHATCH_SEAWEEDFS_DIR=/var/lib/cloudhatch/seaweedfs
+Environment=CLOUDHATCH_SEAWEEDFS_DIR=%S/cloudhatch/seaweedfs
 ExecStart=${HOME}/run.sh
 Restart=on-failure
+NoNewPrivileges=yes
+ProtectHome=yes
 
 [Install]
 WantedBy=multi-user.target

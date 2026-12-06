@@ -26,7 +26,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/jso
   http://localhost:8080/v1/projects/$PROJECT/vpcs/vpc-…/subnets -d '{ "name": "web", "cidr": "10.0.1.0/24", "nat": true }'
 ```
 
-A VPC's block is a private range from /16 to /28, and each subnet's is inside it. With `nat` (the default), instances in the subnet reach the internet through the node. A subnet is `pending` until it is `available`. Launch an instance into one with its `subnetId`. Delete a VPC once it has no subnets or security groups left.
+A VPC's block is a private range from /16 to /28, and each subnet's is inside it. Subnets can't overlap anywhere in the cluster for now, even in different VPCs or projects, because each one is a network on the nodes themselves: give each subnet its own range. With `nat` (the default), instances in the subnet reach the internet through the node. A subnet is `pending` until it is `available`. Launch an instance into one with its `subnetId`. Delete a VPC once it has no subnets or security groups left.
 
 ## Security groups
 

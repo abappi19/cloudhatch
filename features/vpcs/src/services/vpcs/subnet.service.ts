@@ -36,7 +36,7 @@ export async function createSubnet(projectId: string, vpcId: string, { name, cid
   if (!contains(parseCidr(vpc.cidr)!, block)) throw status(400, `${cidr} is not inside the VPC's ${vpc.cidr}.`)
   const all = await db.select().from(subnets)
   const clash = all.find((s) => overlaps(parseCidr(s.cidr)!, block))
-  if (clash) throw status(409, `${cidr} overlaps subnet ${clash.id} (${clash.cidr}).`)
+  if (clash) throw status(409, `${cidr} overlaps subnet ${clash.id} (${clash.cidr}) in VPC ${clash.vpcId}; subnets can't overlap across the cluster yet.`)
   if (all.some((s) => s.vpcId === vpcId && s.name === name)) throw status(409, `A subnet named ${name} exists in this VPC already.`)
   const [subnet] = await db
     .insert(subnets)

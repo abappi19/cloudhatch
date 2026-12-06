@@ -17,6 +17,7 @@
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-instance-types": "workspace:*",
+        "@cloudhatch/feature-keypairs": "workspace:*",
         "@elysiajs/openapi": "1.4.17",
         "elysia": "1.4.32",
       },
@@ -200,6 +201,8 @@
       "version": "0.1.0",
       "dependencies": {
         "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "drizzle-orm": "0.45.4",
       },
       "devDependencies": {
         "@cloudhatch/testing": "workspace:*",
@@ -219,6 +222,31 @@
       "version": "0.1.0",
       "dependencies": {
         "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
+    "features/nodes": {
+      "name": "@cloudhatch/feature-nodes",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/incus": "workspace:*",
+        "@cloudhatch/protocol": "workspace:*",
+        "drizzle-orm": "0.45.4",
       },
       "devDependencies": {
         "@cloudhatch/testing": "workspace:*",
@@ -239,6 +267,7 @@
       "dependencies": {
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-activity": "workspace:*",
         "@cloudhatch/incus": "workspace:*",
         "@cloudhatch/jobs": "workspace:*",
         "drizzle-orm": "0.45.4",
@@ -345,6 +374,20 @@
         "oxlint": "1.90.0",
       },
     },
+    "packages/managed": {
+      "name": "@cloudhatch/managed",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/incus": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+    },
     "packages/protocol": {
       "name": "@cloudhatch/protocol",
       "version": "0.1.0",
@@ -425,6 +468,8 @@
 
     "@cloudhatch/feature-metrics": ["@cloudhatch/feature-metrics@workspace:features/metrics"],
 
+    "@cloudhatch/feature-nodes": ["@cloudhatch/feature-nodes@workspace:features/nodes"],
+
     "@cloudhatch/feature-vpcs": ["@cloudhatch/feature-vpcs@workspace:features/vpcs"],
 
     "@cloudhatch/incus": ["@cloudhatch/incus@workspace:packages/incus"],
@@ -432,6 +477,8 @@
     "@cloudhatch/installer": ["@cloudhatch/installer@workspace:packages/installer"],
 
     "@cloudhatch/jobs": ["@cloudhatch/jobs@workspace:packages/jobs"],
+
+    "@cloudhatch/managed": ["@cloudhatch/managed@workspace:packages/managed"],
 
     "@cloudhatch/protocol": ["@cloudhatch/protocol@workspace:packages/protocol"],
 

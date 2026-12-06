@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
-import type { Principal } from '@cloudhatch/core/middlewares/guard'
-import { isAdmin, projectMembers } from '@cloudhatch/feature-iam'
+import { isClusterAdmin, type Principal } from '@cloudhatch/core/middlewares/guard'
+import { projectMembers } from '@cloudhatch/feature-iam'
 import { minRole, rank } from '../consts/permissions.const'
 
 /** The caller's role on a project, or undefined. Cluster admins have no binding; `can` lets them through. */
@@ -19,7 +19,7 @@ export const roleOn = async (principal: Principal | null, projectId: string) => 
  * `if (!(await can(principal, params.project, 'instance.create'))) return status(403, …)`
  */
 export async function can(principal: Principal | null, projectId: string, action: string) {
-  if (isAdmin(principal)) return true
+  if (isClusterAdmin(principal)) return true
   const role = await roleOn(principal, projectId)
   return role !== undefined && rank[role] >= rank[minRole(action)]
 }

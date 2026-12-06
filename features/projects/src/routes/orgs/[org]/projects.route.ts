@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { Name } from '../../../consts/name.const'
-import { guard } from '@cloudhatch/core/middlewares/guard'
-import { isAdmin, record } from '@cloudhatch/feature-iam'
+import { guard, isClusterAdmin } from '@cloudhatch/core/middlewares/guard'
+import { record } from '@cloudhatch/feature-iam'
 import { getOrg } from '../../../services/orgs.service'
 import { createProject, listProjects } from '../../../services/projects.service'
 
@@ -19,7 +19,7 @@ export const orgProjectsRoute = new Elysia()
   .post(
     '/projects',
     async ({ principal, params, body, status }) => {
-      if (!isAdmin(principal)) return status(403, { message: 'Only a cluster admin can add projects.' })
+      if (!isClusterAdmin(principal)) return status(403, { message: 'Only a cluster admin can add projects.' })
       if (!(await getOrg(principal, params.org))) return status(404, { message: 'No such org.' })
       const project = await createProject(params.org, body.name)
       if (!project) return status(409, { message: `This org already has a project called ${body.name}.` })

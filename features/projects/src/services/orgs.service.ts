@@ -1,8 +1,8 @@
 import { eq, inArray } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
-import type { Principal } from '@cloudhatch/core/middlewares/guard'
-import { isAdmin, projectMembers } from '@cloudhatch/feature-iam'
+import { isClusterAdmin, type Principal } from '@cloudhatch/core/middlewares/guard'
+import { projectMembers } from '@cloudhatch/feature-iam'
 
 // A user who isn't a cluster admin sees the orgs they have a project role in.
 const visibleOrgIds = (userId: string) =>
@@ -16,7 +16,7 @@ export const listOrgs = (principal: Principal | null) =>
   db
     .select()
     .from(orgs)
-    .where(isAdmin(principal) ? undefined : inArray(orgs.id, visibleOrgIds(principal?.id ?? '')))
+    .where(isClusterAdmin(principal) ? undefined : inArray(orgs.id, visibleOrgIds(principal?.id ?? '')))
     .orderBy(orgs.name)
 
 export const getOrg = async (principal: Principal | null, id: string) => (await listOrgs(principal)).find((org) => org.id === id)

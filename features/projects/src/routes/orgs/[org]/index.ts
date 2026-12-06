@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { Name } from '../../../consts/name.const'
-import { guard } from '@cloudhatch/core/middlewares/guard'
-import { isAdmin, record } from '@cloudhatch/feature-iam'
+import { guard, isClusterAdmin } from '@cloudhatch/core/middlewares/guard'
+import { record } from '@cloudhatch/feature-iam'
 import { getOrg, renameOrg } from '../../../services/orgs.service'
 import { orgProjectsRoute } from './projects.route'
 
@@ -13,7 +13,7 @@ export const orgRoutes = new Elysia({ prefix: '/:org' })
   .patch(
     '',
     async ({ principal, params, body, status }) => {
-      if (!isAdmin(principal)) return status(403, { message: 'Only a cluster admin can rename orgs.' })
+      if (!isClusterAdmin(principal)) return status(403, { message: 'Only a cluster admin can rename orgs.' })
       const org = await renameOrg(params.org, body.name)
       if (!org) return status(404, { message: 'No such org.' })
       if (org === 'taken') return status(409, { message: `There is already an org called ${body.name}.` })

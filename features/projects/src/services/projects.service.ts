@@ -1,8 +1,8 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { projects } from '@cloudhatch/db/schema/orgs.schema'
-import type { Principal } from '@cloudhatch/core/middlewares/guard'
-import { isAdmin, projectMembers } from '@cloudhatch/feature-iam'
+import { isClusterAdmin, type Principal } from '@cloudhatch/core/middlewares/guard'
+import { projectMembers } from '@cloudhatch/feature-iam'
 
 /** The projects the caller can see, in one org or all: every one for a cluster admin, else those they have a role in. */
 export const listProjects = (principal: Principal | null, orgId?: string) =>
@@ -12,7 +12,7 @@ export const listProjects = (principal: Principal | null, orgId?: string) =>
     .where(
       and(
         orgId ? eq(projects.orgId, orgId) : undefined,
-        isAdmin(principal)
+        isClusterAdmin(principal)
           ? undefined
           : inArray(
               projects.id,

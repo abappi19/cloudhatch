@@ -99,4 +99,23 @@ describe.skipIf(!enabled)('S3 against SeaweedFS (set CLOUDHATCH_TEST_SEAWEEDFS=1
       'the key to lose its grant',
     )
   })
+
+  test('a deleted access key loses its bucket access on the store', { timeout: 120_000 }, async () => {
+    const { api, inProject, waitFor } = session!
+    const key = (await api('POST', '/v1/iam/access-keys', { name: 'gone' })).body
+    const name = `e2e-gone-${Date.now()}`
+    const bucket = (await inProject('POST', '/buckets', { name })).body
+    await waitFor(`/buckets/${bucket.id}`, (b) => b.status === 'available', 'the bucket')
+    await inProject('PUT', `/buckets/${bucket.id}/grants/${key.id}`, { access: 'read-write' })
+    const s3 = new S3Client({ region: 'us-east-1', endpoint: S3, forcePathStyle: true, credentials: { accessKeyId: key.id, secretAccessKey: key.secret } })
+    const works = () =>
+      s3.send(new ListObjectsV2Command({ Bucket: name })).then(
+        () => true,
+        () => false,
+      )
+    await until(works, 'the grant')
+    expect((await api('DELETE', `/v1/iam/access-keys/${key.id}`)).status).toBe(200)
+    await until(async () => !(await works()), 'the deleted key to lose its access')
+    expect((await inProject('GET', `/buckets/${bucket.id}/grants`)).body).toEqual([])
+  })
 })

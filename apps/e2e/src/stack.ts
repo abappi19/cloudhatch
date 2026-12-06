@@ -75,3 +75,18 @@ export async function launchStack(port = freePort()) {
   }, 'the setup token in cloudhatch serve’s output')
   return { url: `http://localhost:${port}`, incus, db, setupToken, output: () => output, stop }
 }
+
+/** `launchStack` and its first-run setup done: the admin `admin` with `password`, this machine as control and compute. */
+export async function launchSetUpStack(port: number | undefined, password: string) {
+  const stack = await launchStack(port)
+  const res = await fetch(`${stack.url}/v1/setup`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ token: stack.setupToken, admin: { username: 'admin', password }, clusterName: 'live', roles: ['control', 'compute'] }),
+  })
+  if (!res.ok) {
+    await stack.stop()
+    throw new Error(`The setup failed: ${res.status} ${await res.text()}`)
+  }
+  return stack
+}

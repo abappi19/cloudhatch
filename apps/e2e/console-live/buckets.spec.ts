@@ -4,6 +4,15 @@ import { expect, test } from '@playwright/test'
 // Objects tab, download it through a presigned link, delete it, then delete the bucket.
 const next = (page: import('@playwright/test').Page) => page.getByRole('button', { name: 'Next' }).click()
 
+// The object store is SeaweedFS, which a fake-Incus stack doesn't start; run it and point CLOUDHATCH_S3_URL at it.
+test.beforeAll(async () => {
+  const reachable = await fetch(process.env.CLOUDHATCH_S3_URL ?? 'http://127.0.0.1:8333').then(
+    () => true,
+    () => false,
+  )
+  test.skip(!reachable, 'SeaweedFS is not running (S3 at CLOUDHATCH_S3_URL or 127.0.0.1:8333), so the bucket flow cannot run')
+})
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('Username').fill(process.env.CLOUDHATCH_USER ?? 'admin')

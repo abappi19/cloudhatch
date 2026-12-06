@@ -21,7 +21,7 @@ export const createInstance: Handler = async (job) => {
   if (job.step === 'start') {
     if (!instance.nodeId) {
       const demand = { cpus: type.cpus, memoryMb: type.memoryMb, diskGb: type.diskGb, vm: instance.kind === 'vm', arch: image.arch ?? undefined }
-      const nodeId = await chooseNode(instance.id, demand)
+      const nodeId = await chooseNode(demand)
       if (!nodeId) {
         if (job.attempts + 1 >= job.maxAttempts) await markTerminated(instance.id) // as a launch that fails is, giving its quota back
         throw new Error(`No node has room for a ${type.name} ${instance.kind}`)

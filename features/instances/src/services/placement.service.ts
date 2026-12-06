@@ -1,25 +1,24 @@
-import { and, isNotNull, ne } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
-import { findInstanceType } from '@cloudhatch/feature-instance-types'
 import { type Demand, place } from '@cloudhatch/scheduler'
-import { instances } from '../db/instances.schema'
+import { nodeUsage } from './node-usage.service'
 
 /**
- * The node to run an instance on, from what each node reported less the instances already placed there.
+ * The node to run an instance on, from what each node reported less everything already placed there.
+ *
+ * ponytail: disk counts what's provisioned, so thin pools are never overcommitted; weigh `diskFreeGb` too
+ * if nodes fill up on paper long before they do on disk.
  */
-export async function chooseNode(id: string, demand: Demand) {
-  const placed = await db
-    .select({ nodeId: instances.nodeId, instanceType: instances.instanceType })
-    .from(instances)
-    .where(and(isNotNull(instances.nodeId), ne(instances.state, 'terminated'), ne(instances.id, id)))
+export async function chooseNode(demand: Demand) {
+  const used = await nodeUsage()
   const candidates = (await db.select().from(nodes)).map((node) => {
-    const here = placed.filter((i) => i.nodeId === node.id).map((i) => findInstanceType(i.instanceType)!)
+    const here = used.get(node.id) ?? { cpus: 0, memoryMb: 0, diskGb: 0 }
     return {
       ...node,
       free: {
-        cpus: (node.cpus ?? 0) - here.reduce((sum, t) => sum + t.cpus, 0),
-        memoryMb: (node.memoryMb ?? 0) - here.reduce((sum, t) => sum + t.memoryMb, 0),
+        cpus: (node.cpus ?? 0) - here.cpus,
+        memoryMb: (node.memoryMb ?? 0) - here.memoryMb,
+        diskGb: node.diskGb === null ? undefined : node.diskGb - here.diskGb,
       },
     }
   })

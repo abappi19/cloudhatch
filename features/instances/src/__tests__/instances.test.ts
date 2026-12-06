@@ -8,7 +8,7 @@ import { images } from '@cloudhatch/feature-images'
 import { LEASE_MS, claim, runOne } from '@cloudhatch/jobs'
 import { projects } from '@cloudhatch/feature-projects'
 import { networkUsers } from '@cloudhatch/feature-vpcs'
-import { instanceJobs, instancesApi, resolveAddress } from '..'
+import { instanceJobs, instancesApi, nodeUsage, nodeUsageSources, resolveAddress } from '..'
 import { call, fake, insertKey, node, project, runJobs } from './fixtures'
 
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-instances-${process.pid}.sock`)
@@ -200,4 +200,22 @@ test('puts an instance in its subnet, keeps the subnet and VPC from being delete
   await call('DELETE', `/${instance.id}`)
   await runJobs()
   expect(await inNetwork!('subnet', 'subnet-a')).toBeUndefined()
+})
+
+test('places only where what every source has placed leaves room, disk included', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const before = (await nodeUsage()).get(node!.id) ?? { cpus: 0, memoryMb: 0, diskGb: 0 }
+  // A managed service, say, holds all but one CPU, and the node's disk is nearly provisioned.
+  nodeUsageSources.push(async () => [{ nodeId: node!.id, cpus: 63 - before.cpus, memoryMb: 1024, diskGb: 0 }])
+  expect((await nodeUsage()).get(node!.id)).toEqual({ cpus: 63, memoryMb: before.memoryMb + 1024, diskGb: before.diskGb })
+  const { body: tooBig } = await launch({ kind: 'container', instanceType: 't-medium' })
+  await runJobs(6)
+  expect((await call('GET', `/${tooBig.id}`)).body).toMatchObject({ state: 'terminated', nodeId: null })
+
+  await db.update(nodes).set({ diskGb: before.diskGb + 5 }) // a t-micro needs 10
+  const { body: noDisk } = await launch({ kind: 'container', instanceType: 't-micro' })
+  await runJobs(6)
+  expect((await call('GET', `/${noDisk.id}`)).body).toMatchObject({ state: 'terminated' })
+  await db.update(nodes).set({ diskGb: null })
+  nodeUsageSources.pop()
 })

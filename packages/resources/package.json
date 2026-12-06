@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The resource registry: each feature's resource types, with their input schema, outputs and create, read, update and delete, for stacks, the console, the docs and the Terraform provider",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/services/registry.service.ts"

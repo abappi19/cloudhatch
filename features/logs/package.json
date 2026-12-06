@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Instance and service logs, shipped to and searched in VictoriaLogs",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

@@ -3,6 +3,7 @@
 class Cloudhatch < Formula
   desc "Self-hosted cloud with a web console"
   homepage "https://github.com/abappi19/cloudhatch"
+  license "Apache-2.0"
   version "@VERSION@"
 
   on_macos do

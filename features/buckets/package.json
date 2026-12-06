@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "S3 buckets per project on the node's object store: access keys, public reads, CORS, expiry, usage, presigned URLs, and a backup store for the other features",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

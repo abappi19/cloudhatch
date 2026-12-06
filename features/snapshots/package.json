@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Snapshots of block volumes: take one, restore a volume to it, delete it",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

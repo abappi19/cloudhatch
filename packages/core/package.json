@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "What every cloudhatch feature builds on: the checked environment and the API's guard",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     "./consts/*": "./src/consts/*.const.ts",

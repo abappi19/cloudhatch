@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The node overlay: a WireGuard mesh between the nodes, keys exchanged through the agents, with a public node as the hub for nodes behind NAT",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

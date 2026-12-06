@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The durable job engine: every change to a resource runs as a restartable state machine stored in the database",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

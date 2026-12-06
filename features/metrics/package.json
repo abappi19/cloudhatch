@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Instance CPU, memory, disk and network metrics, written to and read from VictoriaMetrics",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

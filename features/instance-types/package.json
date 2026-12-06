@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The instance sizes: vCPUs, memory and disk for each named type",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

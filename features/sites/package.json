@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Static websites from a bucket on a hostname, with TLS and a cache on the edge nodes' HAProxy",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

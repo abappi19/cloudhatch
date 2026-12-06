@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Picks the node an instance runs on: filter the nodes it fits, then weigh them",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/utils/place.util.ts"

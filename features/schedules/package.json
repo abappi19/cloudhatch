@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Scheduled jobs: cron expressions in a time zone that call an HTTPS URL, run a command in an instance or send a message to a queue, with a run history",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

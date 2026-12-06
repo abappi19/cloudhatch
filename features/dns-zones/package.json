@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "DNS zones and records per project, served by PowerDNS Authoritative and driven through its HTTP API",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

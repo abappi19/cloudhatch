@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Managed databases, caches, queues and web analytics: engines from @cloudhatch/managed run in Incus, with credentials, endpoints, backups and sizes handled",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

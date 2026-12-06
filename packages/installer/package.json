@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Prepares a machine to be a cloudhatch node: the preflight checks, and installing and initializing Incus from its vendor manifest",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     "./consts/*": "./src/consts/*.const.ts",

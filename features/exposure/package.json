@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Serving cloudhatch on the internet: ACME certificates, HTTPS redirect, security headers, rate limits and the stricter public mode",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Who did what to which resource, and how it ended: the activity log per project and resource",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

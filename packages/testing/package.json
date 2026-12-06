@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "What every cloudhatch package, feature and app runs its Vitest with: a fresh in-memory database per test file",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     "./*": "./src/*.ts"

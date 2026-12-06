@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Cluster operations: scheduled backups of the control plane's database, and the cluster's health",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

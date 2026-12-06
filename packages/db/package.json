@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The cloudhatch database: the Drizzle client over SQLite, the tables and their one migration history",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/client.service.ts",

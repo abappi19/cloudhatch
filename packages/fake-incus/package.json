@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "A fake Incus server on a unix socket, for the tests and a dev stack on machines without Incus",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/fake-incus.service.ts"

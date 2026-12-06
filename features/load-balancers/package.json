@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Load balancers and target groups: L4 as Incus OVN load balancers, L7 and lite-mode L4 through the shared HAProxy",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

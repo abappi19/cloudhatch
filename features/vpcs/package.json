@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "VPCs, subnets, security groups and elastic IPs, as Incus networks, network ACLs and network forwards",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

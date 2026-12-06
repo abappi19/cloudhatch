@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The managed services' engines (PostgreSQL, Valkey, NATS, Umami): what each runs, how it is checked, backed up and reached",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

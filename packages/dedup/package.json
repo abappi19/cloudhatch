@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Stores a stream as content-defined chunks addressed by their hash, so data a store has already is never stored twice, and reads it back",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/services/dedup.service.ts"

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Orgs, projects, project members and the one permission check every feature uses",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

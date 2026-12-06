@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Backs up the control plane's SQLite database while it runs, and restores one while it is stopped",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     "./backup": "./src/services/backup.service.ts",

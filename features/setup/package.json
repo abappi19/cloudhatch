@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The first-run setup: the one-time setup token, the first admin, the cluster name and this machine's roles",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

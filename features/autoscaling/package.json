@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Auto-scaling groups: a launch template, min, max and desired size, and a target-tracking policy run as a job every minute",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

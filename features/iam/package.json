@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Users, sign-in (sessions, API tokens, access keys with SigV4), TOTP and project role bindings",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

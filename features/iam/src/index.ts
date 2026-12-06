@@ -12,7 +12,8 @@ openRoutes.add('POST /v1/iam/sessions')
 export const iam = new Elysia({ name: 'feature-iam' }).onRequest(keepSignedBody).use(routes)
 
 export { projectMembers, roles, users, type Role } from './db/iam.schema'
-export { Password, Username } from './consts/auth.const'
+export { Password, SESSION_COOKIE, sessionCookie, Username } from './consts/auth.const'
+export { startSession } from './services/login.service'
 export { record, type Change } from './services/activity.service'
 export { seal, unseal } from './services/seal.service'
 export { accessKeySecret, createAccessKey, createToken, deleteAccessKey, deleteToken, listAccessKeys, listTokens } from './services/credentials.service'

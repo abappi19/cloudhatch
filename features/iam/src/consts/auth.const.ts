@@ -4,6 +4,10 @@ import { t } from 'elysia'
 export const SESSION_COOKIE = 'cloudhatch_session'
 export const SESSION_MS = 12 * 60 * 60 * 1000
 
+/** The session cookie's value and attributes: HTTP-only, HTTPS-only, never sent from another site. */
+export const sessionCookie = (session: { token: string; expiresAt: Date }) =>
+  ({ value: session.token, httpOnly: true, secure: true, sameSite: 'strict', path: '/', expires: session.expiresAt }) as const
+
 /** Failed sign-ins in a row before an address is locked out of a username, and for how long. */
 export const LOGIN_FAILURES = 5
 export const LOCKOUT_MS = 15 * 60 * 1000

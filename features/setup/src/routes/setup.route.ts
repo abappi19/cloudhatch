@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { nodeRoles } from '@cloudhatch/db/schema/nodes.schema'
-import { Password, Username } from '@cloudhatch/feature-iam'
+import { Password, SESSION_COOKIE, sessionCookie, startSession, Username } from '@cloudhatch/feature-iam'
 import { getCluster, setUpWithToken } from '../services/setup.service'
 
 // Both open (index.ts adds them to the guard's open routes): no user exists before setup.
@@ -17,11 +17,13 @@ export const setupRoute = new Elysia()
   )
   .post(
     '/v1/setup',
-    async ({ body, status }) => {
+    async ({ body, cookie, status }) => {
       const { token, ...input } = body
       const result = await setUpWithToken(token, input)
       if (result === 'bad-token') return status(401, { message: 'That setup token is wrong or already used. Restart cloudhatch to print a new one.' })
       if (result === 'taken') return status(409, { message: `The username ${input.admin.username} is taken.` })
+      // Signs the new admin in, so the wizard goes on without asking for the password just chosen.
+      cookie[SESSION_COOKIE]!.set(sessionCookie(await startSession(result.admin.id)))
       return status(201, result)
     },
     {
@@ -33,7 +35,8 @@ export const setupRoute = new Elysia()
       }),
       detail: {
         summary: 'Run the first-run setup',
-        description: "Creates the first cluster admin, names the cluster and saves this machine's roles. Works once, with the setup token.",
+        description:
+          "Creates the first cluster admin, names the cluster and saves this machine's roles. Works once, with the setup token. Signs the new admin in.",
       },
     },
   )

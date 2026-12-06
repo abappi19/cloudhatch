@@ -41,10 +41,15 @@ export async function login(input: { username: string; password: string; code?: 
   }
 
   failures.delete(key)
+  return { ok: true, ...(await startSession(user.id)), user: { id: user.id, username: user.username, admin: user.admin } }
+}
+
+/** A new session for a user whose identity was just checked: the token for the cookie, and when it ends. */
+export async function startSession(userId: string) {
   const token = newSecret()
-  const expiresAt = new Date(now + SESSION_MS)
-  await db.insert(tokens).values({ userId: user.id, kind: 'session', hash: hashToken(token), expiresAt })
-  return { ok: true, token, expiresAt, user: { id: user.id, username: user.username, admin: user.admin } }
+  const expiresAt = new Date(Date.now() + SESSION_MS)
+  await db.insert(tokens).values({ userId, kind: 'session', hash: hashToken(token), expiresAt })
+  return { token, expiresAt }
 }
 
 /** Ends a session. */

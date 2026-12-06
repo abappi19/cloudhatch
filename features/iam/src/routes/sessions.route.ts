@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
-import { SESSION_COOKIE } from '../consts/auth.const'
+import { SESSION_COOKIE, sessionCookie } from '../consts/auth.const'
 import { record } from '../services/activity.service'
 import { login, logout } from '../services/login.service'
 import { sameOrigin } from '../utils/origin.util'
@@ -19,7 +19,7 @@ export const sessionsRoute = new Elysia()
         if (result.reason === 'totp-needed') return status(401, { message: 'Enter the code from your authenticator app.', totp: true })
         return status(401, { message: 'Wrong username, password or code.' })
       }
-      cookie[SESSION_COOKIE]!.set({ value: result.token, httpOnly: true, secure: true, sameSite: 'strict', path: '/', expires: result.expiresAt })
+      cookie[SESSION_COOKIE]!.set(sessionCookie(result))
       const user = result.user
       await record(
         { kind: 'user', id: user.id, admin: user.admin, via: 'session', credentialId: '' },

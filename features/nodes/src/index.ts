@@ -9,6 +9,7 @@ import { markSilentOffline } from './services/agents.service'
 export { callAgent, heartbeatListeners, incusEventListeners, incusFor, incusOn } from './services/agents.service'
 export { incusJoinFor, joinIncusCluster, type IncusJoin } from './services/incus-cluster.service'
 export { registerLocalNode } from './services/join.service'
+export { removalChecks } from './services/removal.service'
 
 let sweeper: ReturnType<typeof setInterval> | undefined
 

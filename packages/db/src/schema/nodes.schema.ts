@@ -2,7 +2,8 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { createdAt, id, time } from './columns.schema'
 
 export const nodeRoles = ['control', 'compute', 'storage', 'edge'] as const // edge: runs the shared HAProxy for load balancers
-export const nodeStatuses = ['joining', 'ready', 'offline', 'draining'] as const
+// `removed`: taken out of the cluster; the row stays as the record its instances and history point at.
+export const nodeStatuses = ['joining', 'ready', 'offline', 'draining', 'removed'] as const
 
 /** A machine in the cluster, as its agent reports it on `hello` and each heartbeat. */
 export const nodes = sqliteTable('nodes', {

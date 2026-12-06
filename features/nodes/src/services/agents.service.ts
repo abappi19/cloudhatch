@@ -80,6 +80,9 @@ export async function onClose(nodeId: string, ws: AgentSocket) {
     .where(and(eq(nodes.id, nodeId), eq(nodes.status, 'ready')))
 }
 
+/** Closes node `nodeId`'s agent websocket, telling it why. */
+export const disconnect = (nodeId: string, reason: string) => connected.get(nodeId)?.ws.close(4004, reason)
+
 /** Marks ready nodes that have sent nothing for OFFLINE_AFTER_MS as offline. */
 export const markSilentOffline = () =>
   db

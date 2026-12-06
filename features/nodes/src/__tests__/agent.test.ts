@@ -145,3 +145,26 @@ test('hello makes the node ready, calls go through the agent, and closing makes 
   expect(await status(nodeId)).toBe('offline')
   await expect(callAgent(nodeId, 'GET', '/1.0')).rejects.toThrow('is not connected')
 })
+
+test('a removed node is disconnected, refused, and gets no new certificate', async () => {
+  const { removalChecks } = await import('../index')
+  const joined = await joinAs('agent-removed')
+  const a = agent(joined)
+  await a.opened
+  a.send(hello)
+  await until(() => a.frames.length > 0)
+
+  removalChecks.push(async (id) => (id === joined.nodeId ? '1 instance runs on it' : undefined))
+  const refused = await call('DELETE', `/v1/nodes/${joined.nodeId}`, { headers: ADMIN })
+  expect(refused.status).toBe(409)
+  expect((await refused.json()).message).toBe("The node can't be removed yet: 1 instance runs on it.")
+  removalChecks.pop()
+
+  expect((await call('DELETE', `/v1/nodes/${joined.nodeId}`)).status).toBe(401)
+  expect((await call('DELETE', `/v1/nodes/${joined.nodeId}`, { headers: ADMIN })).status).toBe(204)
+  expect((await a.closed).code).toBe(4004)
+  expect(await status(joined.nodeId)).toBe('removed')
+  // Its secret no longer signs it in.
+  expect((await agent(joined).closed).code).not.toBe(1000)
+  expect((await call('DELETE', '/v1/nodes/node-missing', { headers: ADMIN })).status).toBe(404)
+})

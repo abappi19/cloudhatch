@@ -1,3 +1,4 @@
+import type { NetworkAcl, NetworkForward, NetworkLoadBalancer, NetworksPost, Network } from '../types/network.type'
 import type { Instance, InstanceStatePut, InstancesPost, IncusResponse, Operation, Server } from '../types/incus.type'
 
 /** An error Incus answered with, or an operation that ended without success. `code` is Incus's HTTP-style code. */
@@ -48,6 +49,14 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
     return answer.metadata
   }
   const name = (instance: string) => `/1.0/instances/${encodeURIComponent(instance)}`
+  // A collection Incus answers synchronously, keyed by name or, for forwards and load balancers, address.
+  const collection = <T, Post = T>(base: string) => ({
+    list: () => sync<T[]>('GET', `${base}?recursion=1`),
+    get: (key: string) => sync<T>('GET', `${base}/${encodeURIComponent(key)}`),
+    create: (body: Post) => sync<null>('POST', base, body),
+    update: (key: string, body: Post) => sync<null>('PUT', `${base}/${encodeURIComponent(key)}`, body),
+    delete: (key: string) => sync<null>('DELETE', `${base}/${encodeURIComponent(key)}`),
+  })
 
   return {
     server: () => sync<Server>('GET', '/1.0'),
@@ -58,6 +67,12 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
       setState: (instance: string, state: InstanceStatePut) => async_('PUT', `${name(instance)}/state`, state),
       delete: (instance: string) => async_('DELETE', name(instance)),
     },
+    networks: {
+      ...collection<Network, NetworksPost>('/1.0/networks'),
+      forwards: (network: string) => collection<NetworkForward>(`/1.0/networks/${encodeURIComponent(network)}/forwards`),
+      loadBalancers: (network: string) => collection<NetworkLoadBalancer>(`/1.0/networks/${encodeURIComponent(network)}/load-balancers`),
+    },
+    networkAcls: collection<NetworkAcl>('/1.0/network-acls'),
     operations: {
       get: (id: string) => sync<Operation>('GET', `/1.0/operations/${id}`),
       /** Waits up to `timeout` seconds for the operation to end; throws if it failed. Returns it, still running if it timed out. */
@@ -72,3 +87,4 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
 
 export type Incus = ReturnType<typeof incus>
 export type * from '../types/incus.type'
+export type * from '../types/network.type'

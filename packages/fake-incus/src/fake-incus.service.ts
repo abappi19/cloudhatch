@@ -1,4 +1,5 @@
 import { rmSync } from 'node:fs'
+import { fakeNetworks } from './networks.service'
 
 // A fake Incus on a unix socket, for the tests and machines without Incus. It answers the calls
 // @cloudhatch/incus makes the way Incus does (https://linuxcontainers.org/incus/docs/main/rest-api/), with
@@ -36,6 +37,7 @@ const STOPPED = { status: 'Stopped', status_code: 102 } as const
 export function startFakeIncus(socket: string, { images = ['debian/12'] }: { images?: string[] } = {}) {
   const instances = new Map<string, Instance>()
   const operations = new Map<string, Operation>()
+  const network = fakeNetworks()
 
   const operation = (resource: string, err = '') => {
     const op: Operation = {
@@ -61,6 +63,10 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
     if (req.method === 'GET' && parts.length === 0)
       return sync({ api_version: '1.0', auth: 'trusted', environment: { server_version: '6.0-fake', architectures: ['x86_64'] } })
     if (area === 'operations' && id && operations.has(id)) return sync(operations.get(id))
+    const networkAnswer = network.handle(req.method, parts, body, (code, metadata) =>
+      code < 300 ? sync(metadata) : error(code, String(metadata ?? 'Not allowed')),
+    )
+    if (networkAnswer) return networkAnswer
     if (area !== 'instances') return error(404, 'Not found')
 
     if (!id) {
@@ -104,6 +110,10 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
   const server = Bun.serve({ unix: socket, fetch: handle })
   return {
     instances,
+    /** Networks, ACLs, and forwards and load balancers by `<network>/forwards` or `<network>/load-balancers`. */
+    networks: network.networks,
+    acls: network.acls,
+    networkChildren: network.children,
     stop: async () => {
       await server.stop(true)
       rmSync(socket, { force: true })

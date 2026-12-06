@@ -1,16 +1,13 @@
 import { Elysia } from 'elysia'
 import { nodeUsageSources } from '@cloudhatch/feature-instances'
-import { registerProjectHooks } from '@cloudhatch/feature-projects'
 import { networkUsers } from '@cloudhatch/feature-vpcs'
 import { sitesRoute } from './routes/analytics/sites'
 import { managedServicesRoute } from './routes/managed-services'
 import { managedNetworkUser } from './services/network-user.service'
 import { managedNodeUsage } from './services/placement.service'
-import { managedProjectHooks } from './services/project-hooks.service'
 
 networkUsers.push(managedNetworkUser)
 nodeUsageSources.push(managedNodeUsage)
-registerProjectHooks(managedProjectHooks)
 
 export { analyticsSites, managedBackups, managedServices } from './db/managed-services.schema'
 export { configureManaged } from './services/deps.service'

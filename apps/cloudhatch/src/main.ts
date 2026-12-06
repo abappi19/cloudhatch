@@ -29,7 +29,19 @@ Commands:
   support-bundle [file] Write a .tar.gz of this machine's state, with secrets taken out, to share when debugging
   uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete its database and node config
                         (stop the service first). Incus and its instances stay
+  plan, apply, stacks   Plan and apply YAML stacks through the API (cloudhatch plan --help)
 `
+
+// Stacks go through the API, the same on every platform (services/stacks-cli.service.ts).
+if (['plan', 'apply', 'stacks'].includes(process.argv[2] ?? '')) {
+  const { runStacksCli } = await import('./services/stacks-cli.service')
+  process.exit(
+    await runStacksCli(process.argv.slice(2)).catch((error) => {
+      console.error((error as Error).message)
+      return 1
+    }),
+  )
+}
 
 // On macOS the node runs in a Lima VM, and the commands act on it (services/mac.service.ts).
 if (process.platform === 'darwin') {

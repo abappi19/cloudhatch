@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { accessKeys, tokens } from '../db/iam.schema'
 import { hashToken, newSecret } from '../utils/secret.util'
-import { seal } from './seal.service'
+import { seal, unseal } from './seal.service'
 
 // A user's own long-lived credentials: API tokens for `Authorization: Bearer`, and access keys for SigV4.
 // Each secret is returned once, when it is made, and never again.
@@ -54,3 +54,9 @@ export const deleteAccessKey = async (userId: string, id: string) =>
       .where(and(eq(accessKeys.id, id), eq(accessKeys.userId, userId)))
       .returning({ id: accessKeys.id })
   ).length > 0
+
+/** An access key's secret, unsealed, for services that must check SigV4 themselves (the object store). Never return it from a route. */
+export const accessKeySecret = async (id: string) => {
+  const [key] = await db.select({ secret: accessKeys.secret }).from(accessKeys).where(eq(accessKeys.id, id))
+  return key ? unseal(key.secret) : undefined
+}

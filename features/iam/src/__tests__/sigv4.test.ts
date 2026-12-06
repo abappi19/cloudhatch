@@ -4,6 +4,7 @@ import { SignatureV4 } from '@smithy/signature-v4'
 import { eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { accessKeys } from '../db/iam.schema'
+import { accessKeySecret } from '../index'
 import { parseSigV4, sigV4Signature } from '../utils/sigv4.util'
 import { app, call, signedIn } from './fixtures'
 
@@ -52,6 +53,8 @@ test('an access key signed by the AWS SDK signer signs in, and its secret is sea
 
   const [row] = await db.select().from(accessKeys).where(eq(accessKeys.id, key.id))
   expect(row!.secret).not.toContain(key.secret)
+  expect(await accessKeySecret(key.id)).toBe(key.secret)
+  expect(await accessKeySecret('CHAKNOPE')).toBeUndefined()
   expect(JSON.stringify((await call('GET', '/v1/iam/access-keys', { token: null, cookie })).body)).not.toContain(key.secret)
 })
 

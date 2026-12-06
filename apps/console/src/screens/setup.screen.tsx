@@ -12,7 +12,7 @@ const ROLE_TEXT: Record<(typeof ROLES)[number], string> = {
   control: 'Control plane: runs the API and this console, and keeps the cluster state',
   compute: 'Compute: runs instances',
   storage: 'Storage: holds volumes and buckets',
-  edge: 'Edge: runs load balancers and takes public traffic',
+  edge: 'Edge: runs the load balancers and takes public web traffic',
 }
 
 /** The first-run setup, open until it's done once: the setup token, the admin, the cluster's name, and this machine's roles. */

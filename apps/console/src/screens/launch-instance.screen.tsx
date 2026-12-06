@@ -18,22 +18,22 @@ export function LaunchInstanceScreen() {
   const keyPairs = useResources('key-pairs')
   const vpcs = useResources('vpcs')
   const subnets = useResources('subnets')
-  const groups = useResources('security-groups')
   const types = useInstanceTypes()
   const launch = useLaunchInstance()
   const form = useForm<LaunchValues>({
     resolver: zodResolver(launchSchema),
-    defaultValues: { name: '', image: '', type: 't-small', keyPair: null, vpc: '', subnet: '', securityGroups: ['default'], diskGb: 20, userData: '' },
+    defaultValues: { name: '', imageId: '', instanceType: 't-small', keyPairId: '', vpc: '', subnetId: '', userData: '' },
   })
   const { register, control, setValue, formState } = form
   const errors = formState.errors
   const values = useWatch({ control }) as LaunchValues
-  const type = types.data?.find((t) => t.name === values.type)
+  const type = types.data?.find((t) => t.name === values.instanceType)
+  const nameOf = (rows: { id: string; name: string }[] | undefined, id: string) => rows?.find((r) => r.id === id)?.name ?? id
 
   const steps: WizardStep<LaunchValues>[] = [
     {
       title: 'Name and image',
-      fields: ['name', 'image'],
+      fields: ['name', 'imageId'],
       content: (
         <>
           <Field label="Name" hint="Lowercase letters, digits and -. It becomes the machine's hostname." error={errors.name?.message}>
@@ -41,19 +41,15 @@ export function LaunchInstanceScreen() {
           </Field>
           <Controller
             control={control}
-            name="image"
+            name="imageId"
             render={({ field }) => (
               <ChoiceList
-                name="image"
+                name="imageId"
                 label="Image"
                 value={field.value}
                 onChange={field.onChange}
-                error={errors.image?.message}
-                options={(images.data ?? []).map((i) => ({
-                  value: i.name,
-                  title: i.name,
-                  detail: `${i.os ?? ''} ${i.visibility === 'private' ? '(yours)' : ''}`,
-                }))}
+                error={errors.imageId?.message}
+                options={(images.data ?? []).map((i) => ({ value: i.id, title: i.name, detail: i.public ? 'Public' : 'Yours' }))}
               />
             )}
           />
@@ -62,22 +58,18 @@ export function LaunchInstanceScreen() {
     },
     {
       title: 'Instance type',
-      fields: ['type'],
+      fields: ['instanceType'],
       content: (
         <Controller
           control={control}
-          name="type"
+          name="instanceType"
           render={({ field }) => (
             <ChoiceList
-              name="type"
+              name="instanceType"
               label="Size"
               value={field.value}
-              onChange={(name) => {
-                field.onChange(name)
-                const disk = types.data?.find((t) => t.name === name)?.diskGb
-                if (disk) setValue('diskGb', disk)
-              }}
-              error={errors.type?.message}
+              onChange={field.onChange}
+              error={errors.instanceType?.message}
               options={(types.data ?? []).map((t) => ({
                 value: t.name,
                 title: t.name,
@@ -90,7 +82,7 @@ export function LaunchInstanceScreen() {
     },
     {
       title: 'Key pair',
-      fields: ['keyPair'],
+      fields: ['keyPairId'],
       content: (
         <Field
           label="Key pair"
@@ -105,10 +97,10 @@ export function LaunchInstanceScreen() {
           }
         >
           {(a) => (
-            <Select {...a} {...register('keyPair', { setValueAs: (v) => v || null })}>
-              <option value="">None (sign in through the browser console)</option>
+            <Select {...a} {...register('keyPairId')}>
+              <option value="">None</option>
               {keyPairs.data?.map((k) => (
-                <option key={k.id} value={k.name}>
+                <option key={k.id} value={k.id}>
                   {k.name}
                 </option>
               ))}
@@ -119,64 +111,49 @@ export function LaunchInstanceScreen() {
     },
     {
       title: 'Network',
-      fields: ['vpc', 'subnet', 'securityGroups'],
+      fields: ['vpc', 'subnetId'],
       content: (
         <>
-          <Field label="VPC" error={errors.vpc?.message}>
+          <Field label="VPC" hint="Leave it empty to use the project's default network.">
             {(a) => (
-              <Select {...a} {...register('vpc', { onChange: () => setValue('subnet', '') })}>
-                <option value="">Pick a VPC</option>
+              <Select {...a} {...register('vpc', { onChange: () => setValue('subnetId', '') })}>
+                <option value="">Default network</option>
                 {vpcs.data?.map((v) => (
-                  <option key={v.id} value={v.name}>
+                  <option key={v.id} value={v.id}>
                     {v.name} ({String(v.cidr)})
                   </option>
                 ))}
               </Select>
             )}
           </Field>
-          <Field label="Subnet" error={errors.subnet?.message}>
+          <Field label="Subnet">
             {(a) => (
-              <Select {...a} {...register('subnet')} disabled={!values.vpc}>
+              <Select {...a} {...register('subnetId')} disabled={!values.vpc}>
                 <option value="">Pick a subnet</option>
                 {subnets.data
-                  ?.filter((s) => s.vpc === values.vpc)
+                  ?.filter((s) => s.vpcId === values.vpc)
                   .map((s) => (
-                    <option key={s.id} value={s.name}>
+                    <option key={s.id} value={s.id}>
                       {s.name} ({String(s.cidr)})
                     </option>
                   ))}
               </Select>
             )}
           </Field>
-          <fieldset className="grid gap-1.5">
-            <legend className="mb-1 font-medium">Security groups</legend>
-            {groups.data?.map((g) => (
-              <label key={g.id} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={values.securityGroups.includes(g.name)}
-                  onChange={(e) =>
-                    setValue('securityGroups', e.target.checked ? [...values.securityGroups, g.name] : values.securityGroups.filter((n) => n !== g.name), {
-                      shouldValidate: formState.isSubmitted,
-                    })
-                  }
-                />
-                <span className="font-medium">{g.name}</span>
-                <span className="text-muted">{String(g.description ?? '')}</span>
-              </label>
-            ))}
-            {errors.securityGroups && <p className="text-xs text-danger">{errors.securityGroups.message}</p>}
-          </fieldset>
         </>
       ),
     },
     {
       title: 'Storage',
-      fields: ['diskGb'],
+      fields: [],
       content: (
-        <Field label="Root disk size (GB)" hint={type && `The ${type.name} type comes with ${type.diskGb} GB.`} error={errors.diskGb?.message}>
-          {(a) => <Input {...a} type="number" min={1} className="max-w-40" {...register('diskGb', { valueAsNumber: true })} />}
-        </Field>
+        <p>
+          The root disk is {type ? `${type.diskGb} GB, the size of the ${type.name} type` : 'the size of the instance type'}. Attach more disks from{' '}
+          <Link href="/volumes" className="text-accent hover:underline">
+            Volumes
+          </Link>{' '}
+          once the instance runs.
+        </p>
       ),
     },
     {
@@ -212,13 +189,11 @@ export function LaunchInstanceScreen() {
           <KeyValues
             items={[
               ['Name', values.name],
-              ['Image', values.image],
-              ['Instance type', type ? `${type.name}: ${type.cpus} vCPU, ${formatField('memoryMb', type.memoryMb)}` : values.type],
-              ['Key pair', values.keyPair ?? 'None'],
-              ['VPC', values.vpc],
-              ['Subnet', values.subnet],
-              ['Security groups', values.securityGroups.join(', ')],
-              ['Root disk', `${values.diskGb} GB`],
+              ['Image', nameOf(images.data, values.imageId)],
+              ['Instance type', type ? `${type.name}: ${type.cpus} vCPU, ${formatField('memoryMb', type.memoryMb)}` : values.instanceType],
+              ['Key pair', values.keyPairId ? nameOf(keyPairs.data, values.keyPairId) : 'None'],
+              ['Network', values.subnetId ? `${nameOf(vpcs.data, values.vpc)}, ${nameOf(subnets.data, values.subnetId)}` : 'Default network'],
+              ['Root disk', type ? `${type.diskGb} GB` : '–'],
               ['User data', values.userData ? `${values.userData.split('\n').length} lines` : 'None'],
             ]}
           />

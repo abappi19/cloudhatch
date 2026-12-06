@@ -6,9 +6,10 @@ import { MOCK } from '../consts/app.const'
 // answers in memory. The import is dynamic, so a normal build doesn't carry the mocks.
 const fetcher = (MOCK ? (await import('../mocks/fetch.mock')).mockFetch : (input, init) => fetch(input, init)) as typeof fetch
 
-// A 401 outside signing in means the session ended: back to sign-in, then here again.
+// A 401 outside signing in means the session ended: back to sign-in, then here again. Without a URL
+// (a mock's answer) there's no path to check, so it's left to the screen.
 function signedOut(res: Response) {
-  if (res.status !== 401 || /\/v1\/(auth|me|setup)/.test(new URL(res.url, location.origin).pathname)) return
+  if (res.status !== 401 || !res.url || /^\/v1\/(setup|iam\/me|iam\/sessions)$/.test(new URL(res.url).pathname)) return
   if (location.pathname !== '/sign-in') location.assign(`/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`)
 }
 

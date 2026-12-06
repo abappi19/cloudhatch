@@ -8,7 +8,7 @@ import { DeleteDialog } from './resource/delete-dialog.component'
 import { Button } from './ui/button.ui'
 
 // Which statuses each action applies to.
-const FROM: Record<InstanceAction, Instance['status'][]> = { start: ['stopped'], stop: ['running'], reboot: ['running'] }
+const FROM: Record<InstanceAction, Instance['state'][]> = { start: ['stopped'], stop: ['running'], reboot: ['running'] }
 const LABEL: Record<InstanceAction, [string, string]> = { start: ['Start', 'Starting'], stop: ['Stop', 'Stopping'], reboot: ['Reboot', 'Rebooting'] }
 
 const names = (rows: Instance[]) => (rows.length === 1 ? rows[0]!.name : `${rows.length} instances`)
@@ -19,7 +19,7 @@ export function InstanceActions({ instances, onDone, onTerminated }: { instances
   const terminate = useDeleteResources('instances')
   const [confirming, setConfirming] = useState(false)
   const run = (name: InstanceAction) => {
-    const rows = instances.filter((i) => FROM[name].includes(i.status))
+    const rows = instances.filter((i) => FROM[name].includes(i.state))
     action.mutate(
       { ids: rows.map((i) => i.id), action: name },
       {
@@ -31,11 +31,11 @@ export function InstanceActions({ instances, onDone, onTerminated }: { instances
       },
     )
   }
-  const live = instances.filter((i) => i.status !== 'terminating' && i.status !== 'terminated')
+  const live = instances.filter((i) => i.state !== 'shutting-down' && i.state !== 'terminated')
   return (
     <>
       {(Object.keys(FROM) as InstanceAction[]).map((name) => (
-        <Button key={name} disabled={action.isPending || !instances.some((i) => FROM[name].includes(i.status))} onClick={() => run(name)}>
+        <Button key={name} disabled={action.isPending || !instances.some((i) => FROM[name].includes(i.state))} onClick={() => run(name)}>
           {LABEL[name][0]}
         </Button>
       ))}
@@ -54,7 +54,7 @@ export function InstanceActions({ instances, onDone, onTerminated }: { instances
             live.map((i) => i.id),
             {
               onSuccess: () => {
-                toast(`Terminating ${names(live)}.`)
+                toast(`Shutting down ${names(live)}.`)
                 setConfirming(false)
                 onDone?.()
                 onTerminated?.()

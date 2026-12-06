@@ -9,23 +9,23 @@ test('launch an instance through every step, then stop it', async ({ page }) => 
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByText('Use lowercase letters')).toBeVisible()
   await page.getByLabel('Name').fill('web-3')
-  await page.getByLabel('ubuntu-24.04').check()
+  await page.getByLabel('Ubuntu 24.04 LTS').check()
   await page.getByRole('button', { name: 'Next' }).click()
 
   await page.getByLabel('t-medium').check()
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByLabel('Key pair').selectOption('laptop')
   await page.getByRole('button', { name: 'Next' }).click()
-  await page.getByLabel('VPC').selectOption('vpc-default')
-  await page.getByLabel('Subnet').selectOption('subnet-b')
+  await page.getByLabel('VPC').selectOption({ label: 'main (10.0.0.0/16)' })
+  await page.getByLabel('Subnet').selectOption({ label: 'main-b (10.0.2.0/24)' })
   await page.getByRole('button', { name: 'Next' }).click()
-  // The disk follows the type's size.
-  await expect(page.getByLabel('Root disk size (GB)')).toHaveValue('40')
+  // The root disk is the type's.
+  await expect(page.getByText('40 GB, the size of the t-medium type')).toBeVisible()
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('button', { name: 'Next' }).click()
 
   const review = page.locator('dl')
-  for (const text of ['web-3', 'ubuntu-24.04', 't-medium', 'laptop', 'subnet-b', '40 GB']) await expect(review).toContainText(text)
+  for (const text of ['web-3', 'Ubuntu 24.04 LTS', 't-medium', 'laptop', 'main-b', '40 GB']) await expect(review).toContainText(text)
   await page.getByRole('button', { name: 'Launch instance' }).click()
 
   await expect(page.getByRole('heading', { name: 'web-3' })).toBeVisible()
@@ -48,5 +48,5 @@ test('terminating asks for the name first', async ({ page }) => {
   await expect(dialog.getByRole('button', { name: 'Terminate' })).toBeDisabled()
   await dialog.getByRole('textbox').fill('web-1')
   await dialog.getByRole('button', { name: 'Terminate' }).click()
-  await expect(page.getByRole('row', { name: /web-1/ })).toContainText('terminating')
+  await expect(page.getByRole('row', { name: /web-1/ })).toContainText('shutting down')
 })

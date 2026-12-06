@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'wouter'
 import { ActivityTable } from '../components/activity-table.component'
-import { MonitoringTab } from '../components/monitoring-tab.component'
 import { DeleteDialog } from '../components/resource/delete-dialog.component'
 import { DetailPage } from '../components/resource/detail-page.component'
 import { Button } from '../components/ui/button.ui'
@@ -11,11 +10,10 @@ import { findService } from '../consts/services.const'
 import { useDeleteResources, useResource } from '../hooks/use-resources'
 import { toast } from '../stores/toast.store'
 import { formatField } from '../utils/format.util'
+import { statusOf } from '../utils/status.util'
 import { NotFoundScreen } from './not-found.screen'
 
-// The kinds that have metrics, which get a Monitoring tab.
-const MONITORED = new Set(['volumes', 'load-balancers', 'postgres', 'valkey', 'queues'])
-const SHOWN_ELSEWHERE = new Set(['id', 'name', 'status'])
+const SHOWN_ELSEWHERE = new Set(['id', 'name', 'status', 'state', 'projectId'])
 
 // `freeIps` → "Free ips", for fields FIELDS doesn't name.
 const labelOf = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
@@ -41,7 +39,7 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
       <DetailPage
         name={data.name}
         id={data.id}
-        status={typeof data.status === 'string' ? data.status : undefined}
+        status={statusOf(data)}
         actions={
           <Button variant="danger" onClick={() => setDeleting(true)}>
             Delete
@@ -53,7 +51,6 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
               <KeyValues items={fields} />
             </Panel>
           ),
-          ...(MONITORED.has(kind) && { Monitoring: () => <MonitoringTab kind={kind} id={data.id} /> }),
           Activity: () => <ActivityTable resourceId={data.id} title={`Activity of ${data.name}`} />,
         }}
       />

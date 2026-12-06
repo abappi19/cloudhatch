@@ -58,7 +58,7 @@ export function UserMenu() {
               signOut.mutate(undefined, {
                 onSuccess: () => {
                   close()
-                  navigate('/sign-in')
+                  navigate(`/sign-in?next=${encodeURIComponent(location.pathname)}`)
                 },
               })
             }

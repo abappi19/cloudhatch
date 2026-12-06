@@ -1,6 +1,6 @@
-import type { Activity, Instance, Project, Resource } from '../types/resource.type'
+import type { Activity, Instance, Resource } from '../types/resource.type'
 
-// The mock layer's starting data: one cluster with two projects and a few of everything.
+// The mock layer's starting data, in the API's shapes: one cluster with two projects and a few of everything.
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
 const hex = () => Array.from({ length: 17 }, () => Math.floor(Math.random() * 16).toString(16)).join('')
 
@@ -18,29 +18,10 @@ export const instanceTypes = [
   { name: 't-2xlarge', cpus: 8, memoryMb: 32768, diskGb: 320 },
 ]
 
-export const projects: Project[] = [
-  { id: 'p-0a1b2c3d4e5f60718', name: 'default' },
-  { id: 'p-1f2e3d4c5b6a79808', name: 'staging' },
+export const projects = [
+  { id: 'prj-0a1b2c3d4e5f60718', orgId: 'org-0a1b2c3d4e5f60718', name: 'default', createdAt: ago(60 * 24 * 60), deletedAt: null },
+  { id: 'prj-1f2e3d4c5b6a79808', orgId: 'org-0a1b2c3d4e5f60718', name: 'staging', createdAt: ago(60 * 24 * 30), deletedAt: null },
 ]
-
-const instance = (name: string, status: Instance['status'], ip: number, minutes: number, extra: Partial<Instance> = {}): Instance => ({
-  id: mockId('i'),
-  name,
-  status,
-  type: 't-small',
-  image: 'debian-12',
-  keyPair: 'laptop',
-  vpc: 'vpc-default',
-  subnet: 'subnet-a',
-  securityGroups: ['default'],
-  privateIp: `10.0.1.${ip}`,
-  publicIp: status === 'running' ? `203.0.113.${ip}` : null,
-  node: 'node-1',
-  diskGb: 20,
-  volumes: [{ id: mockId('vol'), name: `${name}-root`, sizeGb: 20, device: '/dev/sda' }],
-  createdAt: ago(minutes),
-  ...extra,
-})
 
 const r = (prefix: string, name: string, minutes: number, extra: Record<string, unknown> = {}): Resource => ({
   id: mockId(prefix),
@@ -51,59 +32,72 @@ const r = (prefix: string, name: string, minutes: number, extra: Record<string, 
 
 /** Every collection under /v1/projects/:project, keyed by kind. Only the first project has rows. */
 export function seed(): Record<string, Resource[]> {
+  const project = projects[0]!.id
+  const laptop = r('key', 'laptop', 60 * 24 * 9, { type: 'ssh-ed25519', fingerprint: 'SHA256:q8vJ2c0V3kq1pX5Yt2yOe7r6wq9Rz1fE4mY0aB3cD5g' })
+  const vpc = r('vpc', 'main', 60 * 24 * 60, { cidr: '10.0.0.0/16', mode: 'lite', status: 'available' })
+  const subnetA = r('subnet', 'main-a', 60 * 24 * 60, { vpcId: vpc.id, cidr: '10.0.1.0/24', nat: true, status: 'available' })
+  const subnetB = r('subnet', 'main-b', 60 * 24 * 60, { vpcId: vpc.id, cidr: '10.0.2.0/24', nat: false, status: 'available' })
+  const instance = (name: string, state: Instance['state'], minutes: number, extra: Partial<Instance> = {}): Instance => ({
+    ...r('i', name, minutes),
+    projectId: project,
+    kind: 'vm',
+    instanceType: 't-small',
+    imageId: 'debian-12',
+    keyPairId: laptop.id,
+    userData: null,
+    subnetId: subnetA.id,
+    nodeId: 'node-5f1c0a7e2b9d84c63',
+    state,
+    ...extra,
+  })
+  const worker = instance('worker', 'stopped', 60 * 72, { instanceType: 't-medium' })
   return {
     instances: [
-      instance('web-1', 'running', 11, 60 * 26),
-      instance('web-2', 'running', 12, 60 * 26),
-      instance('worker', 'stopped', 20, 60 * 72, { type: 't-medium' }),
-      instance('build-cache', 'running', 31, 45, { type: 't-large', image: 'ubuntu-24.04' }),
+      instance('web-1', 'running', 60 * 26),
+      instance('web-2', 'running', 60 * 26),
+      worker,
+      instance('build-cache', 'running', 45, { instanceType: 't-large', imageId: 'ubuntu-24.04' }),
     ],
     images: [
-      r('img', 'debian-12', 60 * 24 * 30, { os: 'Debian 12', arch: 'x86_64', sizeGb: 2, visibility: 'public', status: 'available' }),
-      r('img', 'ubuntu-24.04', 60 * 24 * 30, { os: 'Ubuntu 24.04', arch: 'x86_64', sizeGb: 3, visibility: 'public', status: 'available' }),
-      r('img', 'alpine-3.20', 60 * 24 * 30, { os: 'Alpine 3.20', arch: 'x86_64', sizeGb: 1, visibility: 'public', status: 'available' }),
-      r('img', 'web-golden', 60 * 5, { os: 'Debian 12', arch: 'x86_64', sizeGb: 4, visibility: 'private', status: 'available' }),
+      { id: 'debian-12', name: 'Debian 12', os: 'debian', public: true, status: 'available', createdAt: ago(60 * 24 * 30) },
+      { id: 'ubuntu-24.04', name: 'Ubuntu 24.04 LTS', os: 'ubuntu', public: true, status: 'available', createdAt: ago(60 * 24 * 30) },
+      { id: 'alpine-3.22', name: 'Alpine 3.22', os: 'alpine', public: true, status: 'available', createdAt: ago(60 * 24 * 30) },
+      r('img', 'web-golden', 60 * 5, { os: 'debian', public: false, status: 'available' }),
     ],
-    'key-pairs': [
-      r('key', 'laptop', 60 * 24 * 9, { fingerprint: 'SHA256:q8vJ2c0V3kq1pX5Yt2yOe7r6wq9Rz1fE4mY0aB3cD5g', type: 'ed25519' }),
-      r('key', 'ci', 60 * 24 * 2, { fingerprint: 'SHA256:Zx7c1Lr0Bq4Nw8Ue2Ka6Hs3Pd9Vf5Tg1Ym2Jo0Ri4Wc', type: 'ed25519' }),
-    ],
+    'key-pairs': [laptop, r('key', 'ci', 60 * 24 * 2, { type: 'ssh-ed25519', fingerprint: 'SHA256:Zx7c1Lr0Bq4Nw8Ue2Ka6Hs3Pd9Vf5Tg1Ym2Jo0Ri4Wc' })],
     'autoscaling-groups': [r('asg', 'web', 60 * 24, { status: 'active', min: 2, max: 6, desired: 2, current: 2 })],
     volumes: [
-      r('vol', 'db-data', 60 * 24 * 3, { status: 'in-use', sizeGb: 100, attachedTo: 'worker', pool: 'default' }),
-      r('vol', 'scratch', 60 * 3, { status: 'available', sizeGb: 50, attachedTo: null, pool: 'default' }),
+      r('vol', 'db-data', 60 * 24 * 3, { status: 'in-use', sizeGib: 100, instanceId: worker.id, pool: 'default' }),
+      r('vol', 'scratch', 60 * 3, { status: 'available', sizeGib: 50, instanceId: null, pool: 'default' }),
     ],
-    snapshots: [r('snap', 'db-data-nightly', 60 * 8, { status: 'completed', sizeGb: 100, source: 'db-data' })],
+    snapshots: [r('snap', 'db-data-nightly', 60 * 8, { status: 'completed', sizeGib: 100, source: 'db-data' })],
     buckets: [
       r('bkt', 'assets', 60 * 24 * 14, { objects: 1204, sizeBytes: 3_221_225_472, versioning: true, access: 'private' }),
       r('bkt', 'backups', 60 * 24 * 40, { objects: 88, sizeBytes: 64_424_509_440, versioning: false, access: 'private' }),
     ],
-    vpcs: [r('vpc', 'vpc-default', 60 * 24 * 60, { status: 'available', cidr: '10.0.0.0/16', subnets: 2 })],
-    subnets: [
-      r('subnet', 'subnet-a', 60 * 24 * 60, { status: 'available', cidr: '10.0.1.0/24', vpc: 'vpc-default', freeIps: 247 }),
-      r('subnet', 'subnet-b', 60 * 24 * 60, { status: 'available', cidr: '10.0.2.0/24', vpc: 'vpc-default', freeIps: 251 }),
-    ],
+    vpcs: [vpc],
+    subnets: [subnetA, subnetB],
     'security-groups': [
-      r('sg', 'default', 60 * 24 * 60, { vpc: 'vpc-default', inboundRules: 1, outboundRules: 1, description: 'Traffic between members, and all outbound' }),
-      r('sg', 'web', 60 * 24 * 20, { vpc: 'vpc-default', inboundRules: 3, outboundRules: 1, description: 'HTTP, HTTPS and SSH in' }),
+      r('sg', 'default', 60 * 24 * 60, { vpcId: vpc.id, description: 'Traffic between members, and all outbound', status: 'available' }),
+      r('sg', 'web', 60 * 24 * 20, { vpcId: vpc.id, description: 'HTTP, HTTPS and SSH in', status: 'available' }),
     ],
-    'elastic-ips': [r('eip', 'web-ip', 60 * 24 * 20, { status: 'associated', address: '203.0.113.11', instance: 'web-1' })],
+    'elastic-ips': [r('eip', 'web-ip', 60 * 24 * 20, { status: 'associated', address: '203.0.113.11', privateAddress: '10.0.1.11' })],
     'load-balancers': [r('lb', 'web-lb', 60 * 24 * 20, { status: 'active', kind: 'http', address: '203.0.113.40', targets: 2 })],
     postgres: [r('pg', 'app-db', 60 * 24 * 12, { status: 'available', version: '17', sizeGb: 20, endpoint: 'app-db.pg.internal:5432' })],
     valkey: [r('vk', 'sessions', 60 * 24 * 12, { status: 'available', version: '8.1', memoryMb: 512, endpoint: 'sessions.valkey.internal:6379' })],
     queues: [r('q', 'emails', 60 * 24 * 7, { status: 'active', messages: 14, inFlight: 2 })],
     'analytics-sites': [r('site', 'example.org', 60 * 24 * 30, { status: 'active', visitors24h: 1832, pageviews24h: 5120 })],
     alarms: [
-      r('alarm', 'web cpu high', 60 * 24 * 4, { status: 'ok', metric: 'cpu', threshold: '> 80% for 5 minutes' }),
-      r('alarm', 'disk almost full', 60 * 24 * 4, { status: 'alarm', metric: 'disk', threshold: '> 90%' }),
+      r('alarm', 'web cpu high', 60 * 24 * 4, { state: 'OK', metric: 'cpu', threshold: '> 80% for 5 minutes' }),
+      r('alarm', 'disk almost full', 60 * 24 * 4, { state: 'ALARM', metric: 'disk', threshold: '> 90%' }),
     ],
   }
 }
 
-/** Cluster-wide collections under /v1. */
+/** Cluster-wide collections. */
 export function seedCluster(): Record<string, Resource[]> {
   return {
-    users: [r('u', 'admin', 60 * 24 * 60, { admin: true, totp: true }), r('u', 'sam', 60 * 24 * 10, { admin: false, totp: false })],
+    users: [r('u', 'admin', 60 * 24 * 60, { admin: true, totpEnabled: true }), r('u', 'sam', 60 * 24 * 10, { admin: false, totpEnabled: false })],
     roles: [
       r('role', 'viewer', 60 * 24 * 60, { permissions: 'Read everything' }),
       r('role', 'editor', 60 * 24 * 60, { permissions: 'Read and change everything' }),
@@ -114,7 +108,7 @@ export function seedCluster(): Record<string, Resource[]> {
 
 let activityId = 1
 
-/** An activity row, newest first in the list. */
+/** An activity row, as features/activity returns it. */
 export const activityRow = (resourceType: string, resourceId: string, action: string, actor: string, message: string, minutes = 0): Activity => ({
   id: activityId++,
   projectId: projects[0]!.id,
@@ -135,6 +129,4 @@ export function seedActivity(instances: Resource[]): Activity[] {
     activityRow('image', 'img-web-golden', 'image.create.done', 'admin', 'Created image web-golden', 60 * 5),
     activityRow('volume', 'vol-scratch', 'volume.attach.failed', 'sam', 'Could not attach scratch: worker is stopped', 60 * 9),
   ]
-    .reverse()
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }

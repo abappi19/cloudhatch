@@ -1,13 +1,18 @@
 import type { Activity, Instance, Me, Resource } from '../types/resource.type'
 import { activityRow, instanceTypes, mockId, projects, seed, seedActivity, seedCluster } from './data.mock'
 
-// The mock layer: a fetch that answers the console's API calls in memory. It is on only with
-// VITE_MOCK=1 (src/services/api.service.ts), so screens never know. The data lives until the page
-// reloads. Open the console with ?fresh to start before setup, signed out.
+// The mock layer: a fetch that answers the console's API calls in memory, in the API's shapes. It is on
+// only with VITE_MOCK=1 (src/services/api.service.ts), so screens never know. The data lives until the
+// page reloads. Open the console with ?fresh to start before setup, signed out. In the mock, the setup
+// token is `setup-token`, the admin's password is `password` (or the one setup set) and the two-factor
+// code is `123456`.
 const fresh = new URLSearchParams(location.search).has('fresh')
 const state = {
   setupDone: !fresh,
-  me: fresh ? null : ({ id: 'u-admin', username: 'admin', admin: true } as Me | null),
+  // The seeded admin has two-factor on; one made by setup doesn't, as in the API.
+  password: 'password',
+  totp: !fresh,
+  me: fresh ? null : ({ id: 'u-0a1b2c3d4e5f60718', username: 'admin', admin: true } as Me | null),
   cluster: seedCluster(),
   projects: new Map(projects.map((p, i) => [p.id, i === 0 ? seed() : emptyLike(seed())])),
   activity: new Map<string, Activity[]>(),
@@ -19,42 +24,54 @@ function emptyLike(collections: Record<string, Resource[]>) {
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-const fail = (status: number, message: string) => json({ message }, status)
+const fail = (status: number, message: string, extra: object = {}) => json({ message, ...extra }, status)
 
-// The instance actions and the status each passes through before it settles.
-const ACTIONS: Record<string, [Instance['status'], Instance['status']]> = {
-  start: ['starting', 'running'],
+// The instance actions: the state each passes through, and where it settles.
+const ACTIONS: Record<string, [Instance['state'], Instance['state']]> = {
+  start: ['pending', 'running'],
   stop: ['stopping', 'stopped'],
   reboot: ['rebooting', 'running'],
 }
 
-function settle(row: Resource, status: string) {
-  setTimeout(() => (row.status = status), 1500)
+const settle = (row: Resource, to: string) => setTimeout(() => (row.state = to), 1500)
+
+function metric(name: string) {
+  const [unit, base, swing] = ({ cpu: ['percent', 22, 12], memory: ['bytes', 9e8, 1e8] } as Record<string, [string, number, number]>)[name] ?? [
+    'bytes/s',
+    2e5,
+    1e5,
+  ]
+  const now = Date.now()
+  const points = Array.from({ length: 60 }, (_, i) => ({
+    time: new Date(now - (59 - i) * 60_000).toISOString(),
+    value: Math.max(0, base + Math.sin(i / 6) * swing + Math.random() * swing * 0.4),
+  }))
+  return { metric: name, unit, points }
 }
 
-async function answer(method: string, path: string, search: string, body: Record<string, unknown>): Promise<Response> {
-  if (path === '/v1/setup' && method === 'GET') return json({ needed: !state.setupDone })
+async function answer(method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): Promise<Response> {
+  if (path === '/v1/setup' && method === 'GET') return json({ done: state.setupDone, clusterName: state.setupDone ? 'home-lab' : null })
   if (path === '/v1/setup' && method === 'POST') {
-    if (state.setupDone) return fail(409, 'Setup is already done.')
-    if (body.token !== 'setup-token') return fail(403, 'That setup token is wrong. Copy it again from the install output.')
+    if (state.setupDone || body.token !== 'setup-token') return fail(401, 'That setup token is wrong or already used. Restart cloudhatch to print a new one.')
     state.setupDone = true
-    state.me = { id: 'u-admin', username: String(body.username), admin: true }
-    return json({ ok: true })
+    const admin = body.admin as { username: string; password: string }
+    state.password = admin.password
+    return json({ ok: true }, 201)
   }
-  if (path === '/v1/me') return state.me ? json(state.me) : fail(401, 'Sign in first.')
-  if (path === '/v1/auth/sign-in') {
-    if (body.password !== 'password') return fail(401, 'The username or password is wrong.')
-    if (!body.totp) return json({ totpRequired: true }, 401)
-    if (body.totp !== '123456') return fail(401, 'That code is wrong or has expired.')
-    state.me = { id: 'u-admin', username: String(body.username), admin: true }
+  if (path === '/v1/iam/sessions' && method === 'POST') {
+    if (body.password !== state.password) return fail(401, 'Wrong username, password or code.')
+    if (state.totp && !body.code) return fail(401, 'Enter the code from your authenticator app.', { totp: true })
+    if (state.totp && body.code !== '123456') return fail(401, 'Wrong username, password or code.')
+    state.me = { id: mockId('u'), username: String(body.username), admin: true }
     return json(state.me)
   }
-  if (path === '/v1/auth/sign-out') return ((state.me = null), json({ ok: true }))
+  if (path === '/v1/iam/sessions' && method === 'DELETE') return ((state.me = null), json({ ok: true }))
   if (!state.me) return fail(401, 'Sign in first.')
+  if (path === '/v1/iam/me') return json({ principal: { kind: 'user', id: state.me.id }, user: { ...state.me, totpEnabled: true } })
   if (path === '/v1/projects') return json(projects)
   if (path === '/v1/instance-types') return json(instanceTypes)
 
-  const cluster = path.match(/^\/v1\/(users|roles|access-keys)(?:\/([^/]+))?$/)
+  const cluster = path.match(/^\/v1\/iam\/(users|roles|access-keys)(?:\/([^/]+))?$/)
   if (cluster) return collection(method, state.cluster[cluster[1]!]!, cluster[2], body, cluster[1]!)
 
   const m = path.match(/^\/v1\/projects\/([^/]+)\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/)
@@ -62,46 +79,47 @@ async function answer(method: string, path: string, search: string, body: Record
   if (!m || !data) return fail(404, `No route for ${method} ${path} in the mock layer.`)
   const [, project, kind, id, action] = m as unknown as [string, string, string, string?, string?]
   const activity = state.activity.get(project)!
+  const log = (row: Resource, verb: string, message: string) =>
+    activity.unshift(activityRow('instance', row.id, `instance.${verb}.done`, state.me!.username, message))
   if (kind === 'activity') {
-    const resourceId = new URLSearchParams(search).get('resourceId')
+    const resourceId = query.get('resourceId')
     return json({ items: resourceId ? activity.filter((a) => a.resourceId === resourceId) : activity, next: null })
   }
+  if (kind === 'metrics') return json(metric(query.get('metric') ?? 'cpu'))
   const rows = data[kind]
   if (!rows) return fail(404, `No route for ${method} ${path} in the mock layer.`)
-  const row = id ? rows.find((x) => x.id === id || x.name === id) : undefined
+  const row = id ? rows.find((x) => x.id === id) : undefined
   if (id && !row) return fail(404, `No ${kind} has the ID ${id}.`)
 
-  if (row && action === 'metrics') return json(metrics())
-  if (row && kind === 'instances' && action && method === 'POST') {
+  if (kind === 'instances' && row && action && method === 'POST') {
     const step = ACTIONS[action]
     if (!step) return fail(404, `Unknown action ${action}.`)
-    row.status = step[0]
+    row.state = step[0]
     settle(row, step[1])
-    activity.unshift(activityRow('instance', row.id, `instance.${action}.done`, state.me.username, `${action} ${row.name}`))
+    log(row, action, `${action[0]!.toUpperCase()}${action.slice(1)}ed ${row.name}`.replace('Stoped', 'Stopped'))
     return json(row, 202)
   }
   if (kind === 'instances' && method === 'POST' && !id) {
-    const type = instanceTypes.find((t) => t.name === body.type)
     const created = {
       id: mockId('i'),
-      createdAt: new Date().toISOString(),
-      status: 'pending',
-      securityGroups: ['default'],
-      privateIp: null,
-      publicIp: null,
-      node: null,
-      volumes: [],
+      projectId: project,
+      kind: 'vm',
+      keyPairId: null,
+      userData: null,
+      subnetId: null,
+      nodeId: 'node-5f1c0a7e2b9d84c63',
       ...body,
-      diskGb: Number(body.diskGb ?? type?.diskGb ?? 10),
+      state: 'pending',
+      createdAt: new Date().toISOString(),
     } as unknown as Instance
     rows.unshift(created)
     settle(created, 'running')
-    activity.unshift(activityRow('instance', created.id, 'instance.create.done', state.me.username, `Launched ${created.name}`))
-    return json(created, 201)
+    log(created, 'create', `Launched ${created.name}`)
+    return json(created, 202)
   }
   if (kind === 'instances' && row && method === 'DELETE') {
-    row.status = 'terminating'
-    setTimeout(() => rows.splice(rows.indexOf(row), 1), 1500)
+    row.state = 'shutting-down'
+    settle(row, 'terminated')
     return json(row, 202)
   }
   return collection(method, rows, id, body, kind)
@@ -109,10 +127,10 @@ async function answer(method: string, path: string, search: string, body: Record
 
 // Plain list, get, create and delete for every other collection.
 function collection(method: string, rows: Resource[], id: string | undefined, body: Record<string, unknown>, kind: string) {
-  const row = id ? rows.find((x) => x.id === id || x.name === id) : undefined
+  const row = id ? rows.find((x) => x.id === id) : undefined
   if (id && !row) return fail(404, `No ${kind} has the ID ${id}.`)
   if (method === 'GET') return json(row ?? rows)
-  if (method === 'DELETE' && row) return (rows.splice(rows.indexOf(row), 1), json({ ok: true }))
+  if (method === 'DELETE' && row) return (rows.splice(rows.indexOf(row), 1), new Response(null, { status: 204 }))
   if (method === 'POST' && !id) {
     const created = { id: mockId(kind.slice(0, 3)), createdAt: new Date().toISOString(), ...body } as Resource
     rows.unshift(created)
@@ -121,26 +139,13 @@ function collection(method: string, rows: Resource[], id: string | undefined, bo
   return fail(405, `${method} isn't supported on ${kind}.`)
 }
 
-function metrics() {
-  const now = Date.now()
-  const series = (name: string, unit: string, base: number, swing: number) => ({
-    name,
-    unit,
-    points: Array.from({ length: 60 }, (_, i) => [
-      new Date(now - (59 - i) * 60_000).toISOString(),
-      Math.max(0, base + Math.sin(i / 6) * swing + Math.random() * swing * 0.4),
-    ]),
-  })
-  return [series('CPU', '%', 22, 12), series('Memory', '%', 48, 6), series('Network in', 'KB/s', 180, 90), series('Disk write', 'KB/s', 60, 40)]
-}
-
 /** The fetch the API client uses when VITE_MOCK=1. A short delay, so loading states show. */
 export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const request = new Request(new URL(input instanceof Request ? input.url : input, location.origin), init)
-  const { pathname, search } = new URL(request.url)
+  const { pathname, searchParams } = new URL(request.url)
   const text = await request.text()
   await new Promise((done) => setTimeout(done, 120))
-  const res = await answer(request.method, pathname.replace(/\/$/, '') || '/', search, text ? JSON.parse(text) : {})
+  const res = await answer(request.method, pathname.replace(/\/$/, '') || '/', searchParams, text ? JSON.parse(text) : {})
   Object.defineProperty(res, 'url', { value: request.url })
   return res
 }

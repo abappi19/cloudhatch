@@ -21,7 +21,7 @@ export function SignInScreen() {
   const form = useForm<SignInValues>({ resolver: zodResolver(signInSchema), defaultValues: { username: '', password: '' } })
   const { register, handleSubmit, formState } = form
   const errors = formState.errors
-  const codeAsked = (e: unknown) => e instanceof ApiError && (e.body as { totpRequired?: boolean } | undefined)?.totpRequired === true
+  const codeAsked = (e: unknown) => e instanceof ApiError && (e.body as { value?: { totp?: boolean } } | undefined)?.value?.totp === true
 
   return (
     <Standalone title="Sign in to the console">
@@ -41,11 +41,11 @@ export function SignInScreen() {
           {(a) => <Input {...a} type="password" {...register('password')} autoComplete="current-password" />}
         </Field>
         {needsCode && (
-          <Field label="Code from your authenticator app" error={errors.totp?.message}>
+          <Field label="Code from your authenticator app" error={errors.code?.message}>
             {(a) => (
               <Input
                 {...a}
-                {...register('totp')}
+                {...register('code')}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}

@@ -1,17 +1,25 @@
-import { useMetrics } from '../hooks/use-resources'
+import { useQueries } from '@tanstack/react-query'
+import { QUERY_KEYS } from '../consts/query-key.const'
+import { useProject } from '../hooks/use-resources'
+import { getMetric, METRICS } from '../queries/metric.query'
 import { MetricChart } from './metric-chart.component'
 
-/** A resource's metrics for the last hour, one chart each. */
-export function MonitoringTab({ kind, id }: { kind: string; id: string }) {
-  const { data, error, isPending } = useMetrics(kind, id)
-  if (isPending) return <p className="text-muted">Loading…</p>
-  if (error) return <p className="text-danger">{error.message}</p>
-  if (!data.length) return <p className="text-muted">No metrics yet.</p>
+/** A resource's metrics for the last hour, one chart each, reloaded every minute. */
+export function MonitoringTab({ id }: { id: string }) {
+  const project = useProject()
+  const results = useQueries({
+    queries: METRICS.map(([metric]) => ({
+      queryKey: QUERY_KEYS.metric(project, id, metric),
+      queryFn: () => getMetric(project, id, metric),
+      refetchInterval: 60_000,
+    })),
+  })
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {data.map((s) => (
-        <MetricChart key={s.name} series={s} />
-      ))}
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {METRICS.map(([metric, name], i) => {
+        const { data, error } = results[i]!
+        return <MetricChart key={metric} name={name} unit={data?.unit ?? ''} points={data?.points} error={error?.message} />
+      })}
     </div>
   )
 }

@@ -5,15 +5,14 @@ import { StatusBadge } from '../components/ui/status-badge.ui'
 import { Time } from '../components/ui/time.ui'
 import type { Resource } from '../types/resource.type'
 import { formatField } from '../utils/format.util'
+import { statusOf } from '../utils/status.util'
 
 // Each service's own fields after name, ID and status: [field, label]. The shared list and detail
 // screens show these; a field not listed still shows on the detail page.
 export const FIELDS: Record<string, [string, string][]> = {
   images: [
     ['os', 'OS'],
-    ['arch', 'Architecture'],
-    ['sizeGb', 'Size'],
-    ['visibility', 'Visibility'],
+    ['public', 'Public'],
   ],
   'key-pairs': [
     ['type', 'Type'],
@@ -26,8 +25,8 @@ export const FIELDS: Record<string, [string, string][]> = {
     ['current', 'Running'],
   ],
   volumes: [
-    ['sizeGb', 'Size'],
-    ['attachedTo', 'Attached to'],
+    ['sizeGib', 'Size'],
+    ['instanceId', 'Attached to'],
     ['pool', 'Pool'],
   ],
   snapshots: [
@@ -42,22 +41,20 @@ export const FIELDS: Record<string, [string, string][]> = {
   ],
   vpcs: [
     ['cidr', 'CIDR'],
-    ['subnets', 'Subnets'],
+    ['mode', 'Mode'],
   ],
   subnets: [
     ['cidr', 'CIDR'],
-    ['vpc', 'VPC'],
-    ['freeIps', 'Free addresses'],
+    ['vpcId', 'VPC'],
+    ['nat', 'NAT'],
   ],
   'security-groups': [
-    ['vpc', 'VPC'],
-    ['inboundRules', 'Inbound rules'],
-    ['outboundRules', 'Outbound rules'],
+    ['vpcId', 'VPC'],
     ['description', 'Description'],
   ],
   'elastic-ips': [
     ['address', 'Address'],
-    ['instance', 'Instance'],
+    ['privateAddress', 'Private address'],
   ],
   'load-balancers': [
     ['kind', 'Type'],
@@ -88,7 +85,7 @@ export const FIELDS: Record<string, [string, string][]> = {
   ],
   users: [
     ['admin', 'Cluster admin'],
-    ['totp', 'Two-factor'],
+    ['totpEnabled', 'Two-factor'],
   ],
   roles: [['permissions', 'Permissions']],
   'access-keys': [
@@ -97,9 +94,11 @@ export const FIELDS: Record<string, [string, string][]> = {
   ],
 }
 
+// The kinds whose rows have no status.
+const NO_STATUS = new Set(['key-pairs', 'buckets', 'users', 'roles'])
+
 /** Name (a link to the resource), ID, status, the service's own fields, then when it was created. */
-export function columnsFor<T extends Resource>(kind: string, rows: T[] | undefined): Column<T>[] {
-  const hasStatus = rows?.some((r) => typeof r.status === 'string')
+export function columnsFor<T extends Resource>(kind: string): Column<T>[] {
   return [
     {
       key: 'name',
@@ -111,7 +110,9 @@ export function columnsFor<T extends Resource>(kind: string, rows: T[] | undefin
       ),
     },
     { key: 'id', label: 'ID', render: (r) => <CopyId value={r.id} /> },
-    ...(hasStatus ? [{ key: 'status', label: 'Status', render: (r: T) => (r.status ? <StatusBadge status={r.status} /> : '–') }] : []),
+    ...(!NO_STATUS.has(kind)
+      ? [{ key: 'status', label: 'Status', value: (r: T) => statusOf(r), render: (r: T) => <StatusBadge status={statusOf(r) ?? 'unknown'} /> }]
+      : []),
     ...(FIELDS[kind] ?? []).map(([key, label]): Column<T> => ({ key, label, render: (r) => formatField(key, r[key]) })),
     { key: 'createdAt', label: 'Created', render: (r) => <Time iso={r.createdAt} /> },
   ]

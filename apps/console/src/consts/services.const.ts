@@ -1,5 +1,5 @@
 // Every service in the console, by category, in the order the services menu shows them. `kind` is the
-// API's collection under /v1/projects/:project (or /v1 for the cluster-wide ones), and the console path.
+// API's collection under /v1/projects/:project (or /v1/iam for the cluster-wide ones), and the console path.
 
 export const CATEGORIES = ['Compute', 'Storage', 'Networking', 'Databases', 'Analytics', 'Monitoring', 'Identity'] as const
 export type Category = (typeof CATEGORIES)[number]

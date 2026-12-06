@@ -14,8 +14,9 @@ export function formatField(key: string, value: unknown): string {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
   if (typeof value === 'number' && key.endsWith('Bytes')) return bytes(value)
   if (typeof value === 'number' && key.endsWith('Gb')) return `${value} GB`
+  if (typeof value === 'number' && key.endsWith('Gib')) return `${value} GiB`
   if (typeof value === 'number' && key.endsWith('Mb')) return value >= 1024 ? `${value / 1024} GB` : `${value} MB`
-  if (Array.isArray(value)) return value.join(', ')
+  if (Array.isArray(value)) return value.some((v) => typeof v === 'object') ? `${value.length}` : value.join(', ')
   if (typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value)) return relativeTime(value)
   if (typeof value === 'number') return value.toLocaleString()
   return String(value)

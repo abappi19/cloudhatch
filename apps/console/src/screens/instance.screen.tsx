@@ -7,32 +7,54 @@ import { CopyId } from '../components/ui/copy-id.ui'
 import { KeyValues, Panel } from '../components/ui/panel.ui'
 import { StatusBadge } from '../components/ui/status-badge.ui'
 import { Time } from '../components/ui/time.ui'
-import { useResource } from '../hooks/use-resources'
+import { useInstanceTypes } from '../hooks/use-instances'
+import { useResource, useResources } from '../hooks/use-resources'
 import type { Instance } from '../types/resource.type'
 
-const mono = (text: string | null) => (text ? <span className="font-mono text-xs">{text}</span> : '–')
+const link = (kind: string, id: string | null) =>
+  id ? (
+    <Link href={`/${kind}/${id}`} className="font-mono text-xs text-accent hover:underline">
+      {id}
+    </Link>
+  ) : (
+    'None'
+  )
 
 export function InstanceScreen({ id }: { id: string }) {
   const { data: i, error, isPending } = useResource<Instance>('instances', id)
+  const volumes = useResources('volumes')
+  const types = useInstanceTypes()
   const [, navigate] = useLocation()
   if (isPending) return <p className="text-muted">Loading…</p>
   if (error) return <p className="text-danger">{error.message}</p>
+  const type = types.data?.find((t) => t.name === i.instanceType)
+  const attached = volumes.data?.filter((v) => v.instanceId === i.id) ?? []
   return (
     <DetailPage
       name={i.name}
       id={i.id}
-      status={i.status}
+      status={i.state}
       actions={<InstanceActions instances={[i]} onTerminated={() => navigate('/instances')} />}
       tabs={{
         Details: () => (
           <Panel title="Details">
             <KeyValues
               items={[
-                ['Status', <StatusBadge key="s" status={i.status} />],
-                ['Instance type', i.type],
-                ['Image', i.image],
-                ['Key pair', i.keyPair ?? 'None'],
-                ['Node', i.node ?? 'Not placed yet'],
+                ['State', <StatusBadge key="s" status={i.state} />],
+                ['Instance type', type ? `${type.name}: ${type.cpus} vCPU, ${type.memoryMb / 1024} GB memory` : i.instanceType],
+                ['Image', i.imageId],
+                ['Kind', i.kind === 'vm' ? 'Virtual machine' : 'Container'],
+                ['Key pair', link('key-pairs', i.keyPairId)],
+                [
+                  'Node',
+                  i.nodeId ? (
+                    <span key="n" className="font-mono text-xs">
+                      {i.nodeId}
+                    </span>
+                  ) : (
+                    'Not placed yet'
+                  ),
+                ],
                 ['Launched', <Time key="t" iso={i.createdAt} />],
               ]}
             />
@@ -40,55 +62,50 @@ export function InstanceScreen({ id }: { id: string }) {
         ),
         Networking: () => (
           <Panel title="Networking">
-            <KeyValues
-              items={[
-                ['Private IP', mono(i.privateIp)],
-                ['Public IP', mono(i.publicIp)],
-                [
-                  'VPC',
-                  <Link key="v" href={`/vpcs/${i.vpc}`} className="text-accent hover:underline">
-                    {i.vpc}
-                  </Link>,
-                ],
-                [
-                  'Subnet',
-                  <Link key="s" href={`/subnets/${i.subnet}`} className="text-accent hover:underline">
-                    {i.subnet}
-                  </Link>,
-                ],
-                ['Security groups', i.securityGroups.join(', ')],
-              ]}
-            />
+            <KeyValues items={[['Subnet', link('subnets', i.subnetId)]]} />
           </Panel>
         ),
         Storage: () => (
           <Panel title="Storage">
-            <KeyValues items={[['Root disk', `${i.diskGb} GB`]]} />
-            {i.volumes.length > 0 && (
-              <table className="w-full border-t border-line">
-                <thead>
-                  <tr className="text-left text-xs text-muted">
-                    <th className="px-4 py-2 font-medium">Volume</th>
-                    <th className="px-4 py-2 font-medium">Device</th>
-                    <th className="px-4 py-2 font-medium">Size</th>
+            <KeyValues items={[['Root disk', type ? `${type.diskGb} GB, from the ${type.name} type` : '–']]} />
+            <table className="w-full border-t border-line">
+              <thead>
+                <tr className="text-left text-xs text-muted">
+                  <th className="px-4 py-2 font-medium">Attached volume</th>
+                  <th className="px-4 py-2 font-medium">ID</th>
+                  <th className="px-4 py-2 font-medium">Size</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attached.map((v) => (
+                  <tr key={v.id} className="border-t border-line">
+                    <td className="px-4 py-2">
+                      <Link href={`/volumes/${v.id}`} className="text-accent hover:underline">
+                        {v.name}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-2">
+                      <CopyId value={v.id} />
+                    </td>
+                    <td className="px-4 py-2">{String(v.sizeGib)} GiB</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {i.volumes.map((v) => (
-                    <tr key={v.id} className="border-t border-line">
-                      <td className="px-4 py-2">
-                        {v.name} <CopyId value={v.id} />
-                      </td>
-                      <td className="px-4 py-2 font-mono text-xs">{v.device}</td>
-                      <td className="px-4 py-2">{v.sizeGb} GB</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                ))}
+                {!attached.length && (
+                  <tr className="border-t border-line">
+                    <td colSpan={3} className="px-4 py-4 text-center text-muted">
+                      No volumes attached. Attach one from{' '}
+                      <Link href="/volumes" className="text-accent hover:underline">
+                        Volumes
+                      </Link>
+                      .
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </Panel>
         ),
-        Monitoring: () => <MonitoringTab kind="instances" id={i.id} />,
+        Monitoring: () => <MonitoringTab id={i.id} />,
         Activity: () => <ActivityTable resourceId={i.id} title={`Activity of ${i.name}`} />,
       }}
     />

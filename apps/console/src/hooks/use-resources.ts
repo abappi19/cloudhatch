@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '../consts/query-key.const'
-import { getMetrics, getResource, listActivity, listProjects, listResources } from '../queries/resource.query'
+import { getResource, listActivity, listProjects, listResources } from '../queries/resource.query'
 import { createResource, deleteResource } from '../services/resource.service'
 import { useConsole } from '../stores/console.store'
 import type { Resource } from '../types/resource.type'
+import { isMoving, statusOf } from '../utils/status.util'
 
 /** The current project's ID; the shell renders screens only once it is set. */
 export const useProject = () => useConsole((s) => s.project)!
@@ -11,11 +12,8 @@ export const useProject = () => useConsole((s) => s.project)!
 /** The projects; the shell asks only once someone is signed in. */
 export const useProjects = (enabled = true) => useQuery({ queryKey: QUERY_KEYS.projects, queryFn: listProjects, enabled })
 
-// Statuses that are on their way somewhere: the list reloads every few seconds while one shows.
-const MOVING = /ing$/
-
-const refetchWhileMoving = (rows: Resource[] | Resource | undefined) =>
-  [rows ?? []].flat().some((r) => typeof r.status === 'string' && MOVING.test(r.status)) ? 2000 : false
+// The list reloads every few seconds while a row is on its way somewhere.
+const refetchWhileMoving = (rows: Resource[] | Resource | undefined) => ([rows ?? []].flat().some((r) => isMoving(statusOf(r))) ? 2000 : false)
 
 export function useResources<T extends Resource = Resource>(kind: string) {
   const project = useProject()
@@ -33,11 +31,6 @@ export function useResource<T extends Resource = Resource>(kind: string, id: str
     queryFn: () => getResource<T>(project, kind, id),
     refetchInterval: (q) => refetchWhileMoving(q.state.data),
   })
-}
-
-export function useMetrics(kind: string, id: string) {
-  const project = useProject()
-  return useQuery({ queryKey: QUERY_KEYS.metrics(project, kind, id), queryFn: () => getMetrics(project, kind, id), refetchInterval: 60_000 })
 }
 
 export function useActivity(resourceId?: string) {

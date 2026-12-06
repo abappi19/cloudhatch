@@ -23,7 +23,7 @@ export function ResourcesScreen({ kind }: { kind: string }) {
       <ResourceTable
         title={service.name}
         rows={data}
-        columns={columnsFor(kind, data)}
+        columns={columnsFor(kind)}
         loading={isPending}
         error={error}
         onRefresh={refetch}

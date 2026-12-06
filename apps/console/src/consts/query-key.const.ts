@@ -7,6 +7,6 @@ export const QUERY_KEYS = {
   // A project's collection of one kind (`instances`, `volumes`…), and one resource under it.
   resources: (project: string, kind: string) => ['resources', project, kind],
   resource: (project: string, kind: string, id: string) => ['resources', project, kind, id],
-  metrics: (project: string, kind: string, id: string) => ['resources', project, kind, id, 'metrics'],
+  metric: (project: string, resourceId: string, metric: string) => ['metrics', project, resourceId, metric],
   activity: (project: string, resource?: string) => ['activity', project, resource ?? ''],
 }

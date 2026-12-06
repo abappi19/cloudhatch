@@ -1,0 +1,18 @@
+[Unit]
+Description=cloudhatch, a self-hosted cloud
+Documentation=https://github.com/abappi19/cloudhatch
+Wants=network-online.target
+After=network-online.target incus.service
+
+[Service]
+ExecStart=/usr/bin/cloudhatch serve
+Environment=CLOUDHATCH_DB=/var/lib/cloudhatch/cloudhatch.db
+# Settings such as CLOUDHATCH_PORT go in this file.
+EnvironmentFile=-/etc/cloudhatch/cloudhatch.env
+StateDirectory=cloudhatch
+WorkingDirectory=/var/lib/cloudhatch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

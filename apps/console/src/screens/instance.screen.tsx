@@ -25,6 +25,8 @@ const link = (kind: string, id: string | null) =>
 export function InstanceScreen({ id }: { id: string }) {
   const { data: i, error, isPending } = useResource<Instance>('instances', id)
   const volumes = useResources('volumes')
+  // Polls while an elastic IP is on its way, so the public IP shows as soon as it forwards.
+  const eips = useResources('elastic-ips')
   const types = useInstanceTypes()
   const userData = useUserData(id)
   const [, navigate] = useLocation()
@@ -82,7 +84,7 @@ export function InstanceScreen({ id }: { id: string }) {
               items={[
                 ['Subnet', link('subnets', i.subnetId)],
                 ['Private IP', i.privateIp ?? '–'],
-                ['Public IP', i.publicIp ?? '–'],
+                ['Public IP', i.publicIp ?? String(eips.data?.find((e) => e.instanceId === i.id && e.status === 'associated')?.address ?? '–')],
                 ['Security groups', i.securityGroupIds.length ? i.securityGroupIds.join(', ') : 'None'],
               ]}
             />

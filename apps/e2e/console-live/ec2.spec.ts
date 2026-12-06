@@ -108,12 +108,8 @@ test('an instance in its own VPC, subnet and security group, from launch to term
   await page.getByRole('tab', { name: 'Networking' }).click()
   await page.getByLabel('Elastic IP').selectOption({ label: address })
   await page.getByRole('button', { name: 'Associate' }).click()
-  // The address forwards once its job is done; the page shows it on the next load.
-  await expect(async () => {
-    await page.reload()
-    await page.getByRole('tab', { name: 'Networking' }).click()
-    await expect(page.locator('dd', { hasText: address })).toBeVisible({ timeout: 2000 })
-  }).toPass({ timeout: 30_000 })
+  // The page shows the address once its job has forwarded it, without a reload.
+  await expect(page.locator('dd', { hasText: address })).toBeVisible({ timeout: 30_000 })
 
   await page.goto(instanceUrl)
   await page

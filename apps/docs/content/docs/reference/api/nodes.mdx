@@ -19,6 +19,16 @@ description: The Nodes endpoints, from the API's OpenAPI spec.
 | ------ | ------------- | -------- | ----- |
 | `node` | string (path) | yes      |       |
 
+## Remove a node from the cluster
+
+`DELETE /v1/nodes/{node}`
+
+**Parameters**
+
+| Name   | Type          | Required | Notes |
+| ------ | ------------- | -------- | ----- |
+| `node` | string (path) | yes      |       |
+
 ## Drain a node
 
 `POST /v1/nodes/{node}/drain`

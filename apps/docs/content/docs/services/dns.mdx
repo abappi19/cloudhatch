@@ -5,10 +5,7 @@ description: Host your domains' DNS records on the cluster.
 
 DNS zones are served by [PowerDNS Authoritative](https://doc.powerdns.com/authoritative/), which cloudhatch drives through its HTTP API. The pinned version and its config are in `vendor/powerdns/`.
 
-<Callout type="warn">
-  Zones wait in `pending` until the control plane has PowerDNS's API key in `CLOUDHATCH_POWERDNS_API_KEY` ([Environment
-  variables](/docs/reference/environment)).
-</Callout>
+When the control plane starts as root, it installs PowerDNS on its machine and makes its API key (kept in `/etc/cloudhatch/powerdns.env`). Without the key, zones wait in `pending`.
 
 ## Zones
 

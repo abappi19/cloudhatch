@@ -27,21 +27,21 @@ description: The Load balancers endpoints, from the API's OpenAPI spec.
 
 **Body** (JSON)
 
-| Name                                | Type                     | Required | Notes                                                                                         |
-| ----------------------------------- | ------------------------ | -------- | --------------------------------------------------------------------------------------------- |
-| `name`                              | string                   | yes      | Lowercase letters, digits and dashes, starting with a letter.                                 |
-| `type`                              | "network", "application" | yes      |                                                                                               |
-| `subnetId`                          | string                   | yes      |                                                                                               |
-| `address`                           | string                   | yes      | The IPv4 address to listen on: an edge node address, or in OVN mode one in the uplink ranges. |
-| `listeners`                         | object[]                 | yes      |                                                                                               |
-| `listeners[].protocol`              | "tcp", "http", "https"   | yes      |                                                                                               |
-| `listeners[].port`                  | integer                  | yes      | From 1 to 65535.                                                                              |
-| `listeners[].targetGroupId`         | string                   | yes      |                                                                                               |
-| `listeners[].rules`                 | object[]                 | no       | Checked in order before the default target group (http and https only).                       |
-| `listeners[].rules[].host`          | string                   | no       | Requests for this host name.                                                                  |
-| `listeners[].rules[].pathPrefix`    | string                   | no       | Requests whose path starts with this.                                                         |
-| `listeners[].rules[].targetGroupId` | string                   | yes      |                                                                                               |
-| `listeners[].certificate`           | string                   | no       | https only: the certificate, its chain and its private key as one PEM.                        |
+| Name                                | Type                     | Required | Notes                                                                                                                                                                        |
+| ----------------------------------- | ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                              | string                   | yes      | Lowercase letters, digits and dashes, starting with a letter.                                                                                                                |
+| `type`                              | "network", "application" | yes      |                                                                                                                                                                              |
+| `subnetId`                          | string                   | yes      |                                                                                                                                                                              |
+| `address`                           | string                   | no       | The IPv4 address to listen on: an edge node address, or one routed to the cluster; network load balancers in OVN mode take the next free one in the public range without it. |
+| `listeners`                         | object[]                 | yes      |                                                                                                                                                                              |
+| `listeners[].protocol`              | "tcp", "http", "https"   | yes      |                                                                                                                                                                              |
+| `listeners[].port`                  | integer                  | yes      | From 1 to 65535.                                                                                                                                                             |
+| `listeners[].targetGroupId`         | string                   | yes      |                                                                                                                                                                              |
+| `listeners[].rules`                 | object[]                 | no       | Checked in order before the default target group (http and https only).                                                                                                      |
+| `listeners[].rules[].host`          | string                   | no       | Requests for this host name.                                                                                                                                                 |
+| `listeners[].rules[].pathPrefix`    | string                   | no       | Requests whose path starts with this.                                                                                                                                        |
+| `listeners[].rules[].targetGroupId` | string                   | yes      |                                                                                                                                                                              |
+| `listeners[].certificate`           | string                   | no       | https only: the certificate, its chain and its private key as one PEM.                                                                                                       |
 
 ## Get a load balancer
 

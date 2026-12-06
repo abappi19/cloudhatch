@@ -25,4 +25,8 @@ Commands:
   support-bundle [file] Write a .tar.gz of this machine's state, with secrets taken out, to share when debugging
   uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete its database and node config
                         (stop the service first). Incus and its instances stay
+  plan, apply, stacks   Plan and apply YAML stacks through the API (cloudhatch plan --help)
+  upgrade [--to <version>] [--yes]
+                        Show what a release changes (migrations, changed defaults), then upgrade and restart;
+                        upgrade the control plane first, then the nodes one at a time
 ```

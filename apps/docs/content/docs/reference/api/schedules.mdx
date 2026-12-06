@@ -87,3 +87,20 @@ description: The Schedules endpoints, from the API's OpenAPI spec.
 | ---------- | ------------- | -------- | ----- |
 | `project`  | string (path) | yes      |       |
 | `schedule` | string (path) | yes      |       |
+
+## The next 5 times a cron expression would run, in a time zone
+
+`POST /v1/projects/{project}/schedules/preview`
+
+**Parameters**
+
+| Name      | Type          | Required | Notes |
+| --------- | ------------- | -------- | ----- |
+| `project` | string (path) | yes      |       |
+
+**Body** (JSON)
+
+| Name       | Type   | Required | Notes                   |
+| ---------- | ------ | -------- | ----------------------- |
+| `cron`     | string | yes      | At most 255 characters. |
+| `timeZone` | string | no       | At most 64 characters.  |

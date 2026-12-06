@@ -12,10 +12,7 @@ A load balancer listens on an address and sends each connection or request to a 
 
 HAProxy runs once per node with the `edge` [role](/docs/concepts/nodes), shared by every load balancer, and reloads without dropping connections when one changes. When no node has the `edge` role, it runs on every ready node.
 
-<Callout type="warn">
-  The installer doesn't install HAProxy on nodes yet, so HAProxy load balancers can't start until you install it yourself. The pinned version is in
-  `vendor/haproxy/`.
-</Callout>
+When the control plane starts as root, it installs HAProxy from the distribution's packages (the version is pinned in `vendor/haproxy/`).
 
 ## Target groups
 

@@ -1,0 +1,116 @@
+---
+title: Quick start
+description: From a fresh install to an instance and a bucket, with curl and the AWS CLI.
+---
+
+This walks through the first hour on one Linux machine: set up the cluster, make keys, launch an instance in a private network and use a bucket. It assumes cloudhatch is [installed](/docs/getting-started/linux) and running as root (the service, or `sudo cloudhatch serve`), which also sets up Incus and the object store on this machine.
+
+The examples run on the machine itself against `http://localhost:8080`; use its address from elsewhere.
+
+## 1. Set up the cluster
+
+Find the one-time setup token in the service's log (`journalctl -u cloudhatch`) or the `serve` output, then:
+
+```sh
+curl -X POST -H 'content-type: application/json' http://localhost:8080/v1/setup -d '{
+  "token": "<setup token>",
+  "admin": { "username": "alice", "password": "a long password" },
+  "clusterName": "home",
+  "roles": ["control", "compute", "storage"]
+}'
+```
+
+The answer holds the `default` project. Keep its ID:
+
+```sh
+PROJECT=prj-…
+```
+
+You can do the same in the [console](/docs/console) at `http://localhost:8080/`.
+
+## 2. Sign in and make an API token and an access key
+
+```sh
+curl -c cookies -H 'content-type: application/json' \
+  http://localhost:8080/v1/iam/sessions -d '{ "username": "alice", "password": "a long password" }'
+
+curl -b cookies -H 'content-type: application/json' \
+  http://localhost:8080/v1/iam/tokens -d '{ "name": "laptop", "expiresInDays": 90 }'
+TOKEN=cht_…   # the answer's token, shown once
+
+curl -b cookies -H 'content-type: application/json' \
+  http://localhost:8080/v1/iam/access-keys -d '{ "name": "aws-cli" }'
+# the answer's id (CHAK…) and secret, shown once
+```
+
+Give the access key to the AWS CLI:
+
+```sh
+aws configure --profile cloudhatch
+# AWS Access Key ID: CHAK…
+# AWS Secret Access Key: <secret>
+# Default region name: <your project ID, prj-…>
+```
+
+## 3. Make a VPC and a subnet
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/vpcs -d '{ "name": "main", "cidr": "10.0.0.0/16" }'
+# keep the answer's id as VPC=vpc-…
+
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/vpcs/$VPC/subnets -d '{ "name": "web", "cidr": "10.0.1.0/24" }'
+# keep the answer's id as SUBNET=subnet-…; it is available a moment later
+```
+
+The subnet reaches the internet through the node (`nat` is on by default). See [VPCs and networking](/docs/services/vpcs) for security groups and elastic IPs.
+
+## 4. Launch an instance in the subnet
+
+Make a key pair, then launch with the cloudhatch API:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/key-pairs \
+  -d "{ \"name\": \"laptop\", \"publicKey\": \"$(cat ~/.ssh/id_ed25519.pub)\" }"
+
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/instances \
+  -d "{ \"name\": \"web-1\", \"instanceType\": \"t-small\", \"imageId\": \"debian-12\", \"keyPairId\": \"key-…\", \"subnetId\": \"$SUBNET\" }"
+```
+
+or with the AWS CLI, whose region is the project:
+
+```sh
+aws --profile cloudhatch --endpoint-url http://localhost:8080/ec2 ec2 run-instances \
+  --image-id debian-12 --instance-type t-small --key-name laptop --subnet-id $SUBNET
+aws --profile cloudhatch --endpoint-url http://localhost:8080/ec2 ec2 describe-instances
+```
+
+The instance is `pending` while Incus makes it, then `running`. Without a machine with KVM, launch a container instead: add `"kind": "container"` to the API request.
+
+## 5. Use a bucket
+
+Create the bucket and give your access key read-write access to it:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/buckets -d '{ "name": "photos-alice" }'
+
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/buckets/photos-alice/grants/CHAK… -d '{ "access": "read-write" }'
+```
+
+Then use it through the S3 endpoint on port 8333:
+
+```sh
+aws --profile cloudhatch --endpoint-url http://localhost:8333 s3 cp cat.jpg s3://photos-alice/
+aws --profile cloudhatch --endpoint-url http://localhost:8333 s3 ls s3://photos-alice/
+```
+
+## Next
+
+- [Projects and roles](/docs/concepts/projects): add users and give them roles.
+- [VPCs](/docs/services/vpcs) and [load balancers](/docs/services/load-balancers): put instances on a private network behind one address.
+- [Cluster health and backups](/docs/services/cluster-operations): what to watch, and the daily database backup.

@@ -27,9 +27,9 @@ description: The Elastic IPs endpoints, from the API's OpenAPI spec.
 
 **Body** (JSON)
 
-| Name      | Type   | Required | Notes                                                             |
-| --------- | ------ | -------- | ----------------------------------------------------------------- |
-| `address` | string | yes      | An IPv4 address the node answers on, its own or one routed to it. |
+| Name      | Type   | Required | Notes                                                                                                  |
+| --------- | ------ | -------- | ------------------------------------------------------------------------------------------------------ |
+| `address` | string | no       | An IPv4 address the node answers on; without one, the next free address in the cluster's public range. |
 
 ## Get an elastic IP
 

@@ -5,10 +5,7 @@ description: S3-compatible object storage, reached with access keys and the usua
 
 Buckets are stored in [SeaweedFS](https://github.com/seaweedfs/seaweedfs), which serves the S3 API on port 8333 of the node. You manage buckets through the cloudhatch API, and read and write objects through the S3 endpoint with any S3 client.
 
-<Callout type="warn">
-  cloudhatch doesn't start SeaweedFS yet. Run it with `vendor/seaweedfs/4.56/run.sh`, and give the control plane its admin key in `CLOUDHATCH_S3_ADMIN_KEY` and
-  `CLOUDHATCH_S3_ADMIN_SECRET` ([Environment variables](/docs/reference/environment)). Without them, bucket requests fail.
-</Callout>
+When the control plane starts as root, it installs SeaweedFS as a service on its machine and makes the admin key the control plane uses on it (kept in `/etc/cloudhatch/object-store.env`).
 
 ## Create a bucket
 

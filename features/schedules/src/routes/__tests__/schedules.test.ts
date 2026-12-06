@@ -87,8 +87,6 @@ test('an HTTPS target is called through the SSRF guard, and each run is recorded
   ])
   expect((await (await call('GET', `/${id}`)).json()).nextRunAt).toBe('2026-12-08T03:00:00.000Z')
   // The real guard refuses a private address.
-  const real = scheduleHandlers({})
-  await db.update(jobs).set({ runAt: new Date() }).where(eq(jobs.resourceId, id))
   await call('PATCH', `/${id}`, { target: { type: 'https', url: 'https://127.0.0.1/' } })
   await fireAt(id, '2027-01-01T00:00:00Z', scheduleHandlers({}))
   expect((await runs(id))[0]).toMatchObject({ status: 'failed', detail: expect.stringContaining('private or reserved') })

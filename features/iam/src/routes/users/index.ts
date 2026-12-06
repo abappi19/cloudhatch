@@ -3,7 +3,7 @@ import { guard, isClusterAdmin } from '@cloudhatch/core/middlewares/guard'
 import { Password, Username } from '../../consts/auth.const'
 import { record } from '../../services/activity.service'
 import { createUser, listUsers } from '../../services/users.service'
-import { userRoute } from './[user].route'
+import { userRoute } from './[user]'
 
 export const usersRoutes = new Elysia({ prefix: '/users' })
   .use(guard)

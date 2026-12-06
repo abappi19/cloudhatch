@@ -1,7 +1,9 @@
 import { Elysia } from 'elysia'
 import { guard, isClusterAdmin } from '@cloudhatch/core/middlewares/guard'
-import { record } from '../../services/activity.service'
-import { deleteUser, getUser } from '../../services/users.service'
+import { record } from '../../../services/activity.service'
+import { deleteUser, getUser } from '../../../services/users.service'
+
+import { userPasswordRoute } from './password.route'
 
 export const userRoute = new Elysia()
   .use(guard)
@@ -24,3 +26,4 @@ export const userRoute = new Elysia()
     },
     { detail: { summary: 'Remove a user', description: 'Also ends their sessions and deletes their tokens, access keys and project roles.' } },
   )
+  .use(userPasswordRoute)

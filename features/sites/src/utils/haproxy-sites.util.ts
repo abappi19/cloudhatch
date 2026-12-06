@@ -43,8 +43,13 @@ export function renderSites(sites: HaproxySite[], upstreams: SiteUpstreams) {
     '  mode http',
     '  use_backend cloudhatch-acme if { path_beg /.well-known/acme-challenge/ }',
   ]
-  if (secure.length) http.push(`  http-request redirect scheme https code 301 if ${host(secure.map((s) => s.hostname))}`)
-  for (const site of sites.filter((s) => !s.certificate)) http.push(`  use_backend ${site.id} if ${host([site.hostname])}`)
+  // Port 80 is this frontend's alone once sites exist, so every name but the sites still without a
+  // certificate (the console's too) goes to HTTPS, except ACME challenges.
+  const plain = sites.filter((s) => !s.certificate)
+  http.push(
+    `  http-request redirect scheme https code 301 if !{ path_beg /.well-known/acme-challenge/ }${plain.length ? ` !${host(plain.map((s) => s.hostname))}` : ''}`,
+  )
+  for (const site of plain) http.push(`  use_backend ${site.id} if ${host([site.hostname])}`)
   sections.push(http.join('\n') + '\n')
 
   if (secure.length) {

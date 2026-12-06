@@ -47,7 +47,10 @@ test('serves a site over HTTP from its bucket prefix, with its cache, until it h
 test('with a certificate, redirects HTTP to HTTPS and serves HTTPS with it', () => {
   const { config, certificates } = renderSites([site({ certificate: 'PEM' }), site({ id: 'site-fedcba98765432100', hostname: 'new.example.org' })], upstreams)
   expect(certificates).toEqual({ 'site-0123456789abcdef0.pem': 'PEM' })
-  expect(config).toContain('  http-request redirect scheme https code 301 if { hdr(host),field(1,:) -i www.example.com }')
+  // Every other name, the console's too, goes to HTTPS; the site without a certificate stays on HTTP.
+  expect(config).toContain(
+    '  http-request redirect scheme https code 301 if !{ path_beg /.well-known/acme-challenge/ } !{ hdr(host),field(1,:) -i new.example.org }',
+  )
   expect(config).toContain('  use_backend site-fedcba98765432100 if { hdr(host),field(1,:) -i new.example.org }') // no certificate yet: HTTP
   expect(config).toContain(
     'frontend sites-https\n  bind 127.0.0.1:9446 accept-proxy ssl crt /etc/cloudhatch/haproxy/certs/site-0123456789abcdef0.pem\n  mode http\n',

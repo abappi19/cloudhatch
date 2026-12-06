@@ -23,8 +23,9 @@ import { setup } from '@cloudhatch/feature-setup'
 import { snapshotsFeature } from '@cloudhatch/feature-snapshots'
 import { volumesFeature } from '@cloudhatch/feature-volumes'
 import { vpcsFeature } from '@cloudhatch/feature-vpcs'
-import { dnsZonesFeature } from '@cloudhatch/feature-dns-zones'
-import { exposureFeature } from '@cloudhatch/feature-exposure'
+import { dnsZonesFeature, ownsZone } from '@cloudhatch/feature-dns-zones'
+import { exposureFeature, issueCertificate } from '@cloudhatch/feature-exposure'
+import { configureSites, sitesFeature } from '@cloudhatch/feature-sites'
 import { healthRoute } from './health.route'
 
 // Every route, laid out like the URLs: a path with one endpoint is a `<segment>.route.ts`, and a prefix
@@ -32,6 +33,8 @@ import { healthRoute } from './health.route'
 // join here too.
 // Bucket grants become identities on the object store, with each access key's secret from IAM.
 configureBuckets({ accessKeySecret })
+// Sites get their certificates from the ACME issuer, and count a hostname in the project's own DNS zone as verified.
+configureSites({ issueCertificate: (hostname) => issueCertificate(hostname), ownsZone })
 
 export const routes = new Elysia()
   .use(exposureFeature)
@@ -58,6 +61,7 @@ export const routes = new Elysia()
   .use(volumesFeature)
   .use(snapshotsFeature)
   .use(bucketsFeature)
+  .use(sitesFeature)
   .use(loadBalancersFeature)
   .use(managedServicesFeature)
   .use(secretsFeature)

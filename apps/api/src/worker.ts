@@ -2,7 +2,7 @@ import { Elysia } from 'elysia'
 import { alarmHandlers } from '@cloudhatch/feature-alarms'
 import { imageJobs } from '@cloudhatch/feature-images'
 import { instanceJobs } from '@cloudhatch/feature-instances'
-import { loadBalancerJobs } from '@cloudhatch/feature-load-balancers'
+import { haproxyOnEdgeNodes, loadBalancerJobs } from '@cloudhatch/feature-load-balancers'
 import { managedJobs } from '@cloudhatch/feature-managed-services'
 import { incusFor } from '@cloudhatch/feature-nodes'
 import { projectJobs } from '@cloudhatch/feature-projects'
@@ -10,9 +10,6 @@ import { snapshotJobs } from '@cloudhatch/feature-snapshots'
 import { volumeJobs } from '@cloudhatch/feature-volumes'
 import { vpcJobs } from '@cloudhatch/feature-vpcs'
 import { combineHandlers, runWorker } from '@cloudhatch/jobs'
-
-// ponytail: L7 load balancers wait for the per-node HAProxy (agent9); until then their jobs fail with this.
-const noHaproxy = () => Promise.reject(new Error('L7 load balancers are not available yet.'))
 
 /**
  * Every feature's job handlers, for the one worker. A feature whose jobs are ready adds its set here. Each
@@ -28,7 +25,7 @@ export const handlers = combineHandlers(
   volumeJobs(incusFor),
   snapshotJobs(incusFor),
   vpcJobs(incusFor()),
-  loadBalancerJobs({ incus: incusFor(), haproxy: noHaproxy }),
+  loadBalancerJobs({ incus: incusFor(), haproxy: haproxyOnEdgeNodes }),
 )
 
 let stopping: AbortController | undefined

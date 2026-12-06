@@ -14,7 +14,7 @@ const params = t.Object({ project: t.String(), service: t.String() })
 // /v1/projects/:project/managed-services/:service
 export const serviceRoute = new Elysia({ prefix: '/:service' })
   .use(guard)
-  .use(projectScope('managed-service'))
+  .use(projectScope('managed'))
   .get('/', async ({ params, status }) => (await findService(params.project, params.service)) ?? status(404, 'Managed service not found'), {
     params,
     response: { 200: Service, 404: t.String() },

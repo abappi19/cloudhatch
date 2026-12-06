@@ -8,7 +8,7 @@ import { serviceRoute } from './[service]'
 // /v1/projects/:project/managed-services
 export const managedServicesRoute = new Elysia({ prefix: '/managed-services' })
   .use(guard)
-  .use(projectScope('managed-service'))
+  .use(projectScope('managed'))
   .get('/', ({ params }) => listServices(params.project), {
     params: t.Object({ project: t.String() }),
     response: t.Array(Service),
@@ -20,6 +20,7 @@ export const managedServicesRoute = new Elysia({ prefix: '/managed-services' })
       const result = await createService(params.project, body, principal!.id)
       if (result === 'version') return status(400, `${body.engine} has no version ${body.version}`)
       if (result === 'taken') return status(409, `A managed service named ${body.name} already exists`)
+      if (result === 'quota') return status(403, "The project's quotas have no room for it")
       return status(202, result)
     },
     {
@@ -33,7 +34,7 @@ export const managedServicesRoute = new Elysia({ prefix: '/managed-services' })
         subnetId: t.String({ description: 'The subnet the service gets its private IP in' }),
         ...Retention,
       }),
-      response: { 202: Service, 400: t.String(), 409: t.String() },
+      response: { 202: Service, 400: t.String(), 403: t.String(), 409: t.String() },
       detail: detail('Managed services', 'Create a managed service'),
     },
   )

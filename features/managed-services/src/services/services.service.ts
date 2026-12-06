@@ -6,6 +6,7 @@ import { record, seal, unseal } from '@cloudhatch/feature-iam'
 import { enqueue } from '@cloudhatch/jobs'
 import { engines, newCredentials, type EngineName, type Size } from '@cloudhatch/managed'
 import { managedServices, type serviceStatuses } from '../db/managed-services.schema'
+import { giveQuota, takeQuota, usageOf } from './quota.service'
 
 export type Service = typeof managedServices.$inferSelect
 type Status = (typeof serviceStatuses)[number]
@@ -93,13 +94,18 @@ const taken = async (projectId: string, name: string) =>
 /**
  * Records a new service and queues its creation. An engine that keeps its data in another (Umami in
  * PostgreSQL) gets that one too, as `<name>-db`, created first. Returns 'version' for a version the engine
- * doesn't offer and 'taken' when the project has the name.
+ * doesn't offer, 'taken' when the project has the name and 'quota' when the project's quotas can't fit it.
  */
 export async function createService(projectId: string, input: Input, actor: string) {
   const engine = engines[input.engine]
   if (!engine.versions[input.version]) return 'version'
   const dbName = `${input.name}-db`
   if ((await taken(projectId, input.name)) || (engine.requires && (await taken(projectId, dbName)))) return 'taken'
+  if (!(await takeQuota(projectId, usageOf(input.size, input.storageGb)))) return 'quota'
+  if (engine.requires && !(await takeQuota(projectId, usageOf(input.size, input.storageGb)))) {
+    await giveQuota(projectId, usageOf(input.size, input.storageGb))
+    return 'quota'
+  }
   let linked
   if (engine.requires) {
     linked = await insert(projectId, { ...input, ...engine.requires, engine: engine.requires.engine as EngineName, name: dbName })

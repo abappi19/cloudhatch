@@ -10,7 +10,7 @@ const params = t.Object({ project: t.String(), site: t.String() })
 // /v1/projects/:project/analytics/sites/:site
 export const siteRoute = new Elysia({ prefix: '/:site' })
   .use(guard)
-  .use(projectScope('analytics-site'))
+  .use(projectScope('managed'))
   .get('/', async ({ params, status }) => (await getSite(params.project, params.site)) ?? status(404, 'Site not found'), {
     params,
     response: { 200: Site, 404: t.String() },

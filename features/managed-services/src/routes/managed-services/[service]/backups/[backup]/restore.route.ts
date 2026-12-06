@@ -11,7 +11,7 @@ import { answerChange, findService, requestChange } from '../../../../../service
 // /v1/projects/:project/managed-services/:service/backups/:backup/restore
 export const restoreRoute = new Elysia()
   .use(guard)
-  .use(projectScope('managed-service'))
+  .use(projectScope('managed'))
   .post(
     '/:backup/restore',
     async ({ params, principal, status }) => {

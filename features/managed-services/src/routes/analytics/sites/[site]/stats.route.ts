@@ -7,7 +7,7 @@ import { siteStats } from '../../../../services/sites.service'
 // /v1/projects/:project/analytics/sites/:site/stats
 export const statsRoute = new Elysia()
   .use(guard)
-  .use(projectScope('analytics-site'))
+  .use(projectScope('managed'))
   .get(
     '/stats',
     async ({ params, query, status }) => (await siteStats(params.project, params.site, query.startAt, query.endAt)) ?? status(404, 'Site not found'),

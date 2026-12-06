@@ -7,7 +7,7 @@ import { answerChange, requestChange } from '../../../services/services.service'
 // /v1/projects/:project/managed-services/:service/start
 export const startRoute = new Elysia()
   .use(guard)
-  .use(projectScope('managed-service'))
+  .use(projectScope('managed'))
   .post(
     '/start',
     async ({ params, principal }) =>

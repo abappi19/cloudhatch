@@ -12,7 +12,7 @@ const mayReveal = async (principal: Principal | null, projectId: string) => isCl
 // /v1/projects/:project/managed-services/:service/credentials
 export const credentialsRoute = new Elysia()
   .use(guard)
-  .use(projectScope('managed-service'))
+  .use(projectScope('managed'))
   .get(
     '/credentials',
     async ({ params, principal, status }) => {

@@ -10,7 +10,7 @@ const params = t.Object({ project: t.String() })
 // /v1/projects/:project/analytics/sites
 export const sitesRoute = new Elysia({ prefix: '/analytics/sites' })
   .use(guard)
-  .use(projectScope('analytics-site'))
+  .use(projectScope('managed'))
   .get('/', ({ params }) => listSites(params.project), { params, response: t.Array(Site), detail: detail('Analytics', 'List the analytics sites') })
   .post('/', async ({ params, body, principal, status }) => status(201, await createSite(params.project, body, principal)), {
     params,

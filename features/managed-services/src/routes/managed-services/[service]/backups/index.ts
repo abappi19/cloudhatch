@@ -14,7 +14,7 @@ const { key: _, ...shown } = getTableColumns(managedBackups)
 // /v1/projects/:project/managed-services/:service/backups
 export const backupsRoute = new Elysia({ prefix: '/backups' })
   .use(guard)
-  .use(projectScope('managed-service'))
+  .use(projectScope('managed'))
   .get(
     '/',
     async ({ params, status }) => {

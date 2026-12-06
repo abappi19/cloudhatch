@@ -1,4 +1,6 @@
 import type { Handler } from '@cloudhatch/jobs'
+import type { Size } from '@cloudhatch/managed'
+import { giveQuota, usageOf } from '../quota.service'
 import { loadService, queueJob, updateService } from '../services.service'
 import { takeBackup } from './backup.service'
 import { context, unlessMissing } from './context.service'
@@ -20,6 +22,7 @@ export const deleteJob: Handler = async (job) => {
       if (instance?.status === 'Running') await incus.operations.wait((await incus.instances.setState(service.id, { action: 'stop', force: true })).id)
       if (instance) await incus.operations.wait((await incus.instances.delete(service.id)).id)
       await updateService(service.id, { status: 'deleted' })
+      await giveQuota(service.projectId, usageOf(service.size as Size, service.storageGb))
       if (service.linkedId) {
         const linked = await loadService(service.linkedId)
         if (linked.status !== 'deleting' && linked.status !== 'deleted') {

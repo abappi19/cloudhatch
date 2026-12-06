@@ -90,3 +90,10 @@ test('a job whose worker died goes on from its saved step on another worker', as
   expect(calls).toEqual(['a:start', 'a:two', 'b:two:{"made":true}'])
   expect(await log(queued.id)).toMatchObject([{ action: 'test.steps.done' }])
 })
+
+test("combining the features' handlers refuses a kind two of them claim", async () => {
+  const { combineHandlers } = await import('../index')
+  const done = () => Promise.resolve({ done: true } as const)
+  expect(Object.keys(combineHandlers({ 'a.run': done }, { 'b.run': done }))).toEqual(['a.run', 'b.run'])
+  expect(() => combineHandlers({ 'a.run': done }, { 'a.run': done })).toThrow('Two features handle the job kind a.run.')
+})

@@ -16,3 +16,8 @@ test('the OpenAPI spec is open and lists the routes', async () => {
   expect(spec.info.title).toBe('cloudhatch API')
   expect(Object.keys(spec.paths)).toContain('/health')
 })
+
+test("the worker runs every feature's jobs that are wired in", async () => {
+  const { handlers } = await import('../worker')
+  expect(Object.keys(handlers)).toEqual(expect.arrayContaining(['instance.create', 'alarm.evaluate']))
+})

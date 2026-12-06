@@ -21,7 +21,7 @@ const edge = liveEdge ? startLiveEdge({ httpPort: 18_190, httpsPort: 18_191 }) :
 describe.skipIf(!liveEdge)(
   'a site through HAProxy and SeaweedFS (set CLOUDHATCH_TEST_SEAWEEDFS=1, CLOUDHATCH_SEAWEEDFS_BIN and CLOUDHATCH_HAPROXY_BIN)',
   () => {
-    const { apply, get, publicBucket } = edge!
+    const { apply, get, publicBucket } = edge ?? ({} as NonNullable<typeof edge>) // skipIf still runs this body
 
     test('serves index, SPA and error documents from the bucket, caches, and a purge empties the cache', { timeout: 120_000 }, async () => {
       const [org] = await db.insert(orgs).values({ name: 'acme' }).returning()

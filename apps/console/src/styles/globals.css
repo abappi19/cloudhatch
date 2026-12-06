@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/ibm-plex-sans/wght.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+
+/*
+ * cloudhatch's palette: a cool grey ground, a cobalt accent for actions and links, and a slate top bar
+ * that stays dark in both themes, carrying the amber hatch of the mark. Each token is
+ * light-dark(light theme, dark theme). The theme follows the system unless <html data-theme> says
+ * light or dark (public/theme.js).
+ */
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-bg: light-dark(#eef1f4, #0e1217);
+  --color-surface: light-dark(#ffffff, #161b22);
+  --color-fg: light-dark(#17202a, #e2e7ee);
+  --color-muted: light-dark(#566273, #94a0b0);
+  --color-subtle: light-dark(#e6ebf1, #1e252e);
+  --color-line: light-dark(#d4dae2, #2a313b);
+  --color-line-strong: light-dark(#7d8898, #5d6878);
+
+  --color-accent: light-dark(#2453b8, #8cabf5);
+  --color-accent-hover: light-dark(#1b4296, #a9c1f8);
+  --color-on-accent: light-dark(#ffffff, #0e1217);
+  --color-ring: light-dark(#2453b8, #8cabf5);
+
+  /* The top bar, dark in both themes. */
+  --color-bar: #151b23;
+  --color-bar-fg: #dfe5ec;
+  --color-bar-muted: #9aa6b5;
+  --color-bar-line: #2b3440;
+  --color-hatch: #f2b632;
+
+  --color-ok: light-dark(#157a3c, #5ad07f);
+  --color-warn: light-dark(#9a5b00, #f0b44c);
+  --color-danger: light-dark(#bf3120, #ff8a7a);
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-sm text-fg antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+/* The mark's diagonal hatch. */
+.hatch {
+  background: repeating-linear-gradient(-45deg, var(--color-hatch) 0 3px, transparent 3px 6px);
+}

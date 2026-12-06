@@ -1,0 +1,44 @@
+// Every service in the console, by category, in the order the services menu shows them. `kind` is the
+// API's collection under /v1/projects/:project (or /v1 for the cluster-wide ones), and the console path.
+
+export const CATEGORIES = ['Compute', 'Storage', 'Networking', 'Databases', 'Analytics', 'Monitoring', 'Identity'] as const
+export type Category = (typeof CATEGORIES)[number]
+
+export type Service = { kind: string; name: string; category: Category; summary: string; cluster?: boolean }
+
+export const SERVICES: Service[] = [
+  { kind: 'instances', name: 'Instances', category: 'Compute', summary: 'Virtual machines' },
+  { kind: 'images', name: 'Images', category: 'Compute', summary: 'Disk images to launch instances from' },
+  { kind: 'key-pairs', name: 'Key pairs', category: 'Compute', summary: 'SSH keys for signing in to instances' },
+  { kind: 'autoscaling-groups', name: 'Auto-scaling groups', category: 'Compute', summary: 'Groups of instances that grow and shrink with load' },
+  { kind: 'volumes', name: 'Volumes', category: 'Storage', summary: 'Block disks for instances' },
+  { kind: 'snapshots', name: 'Snapshots', category: 'Storage', summary: 'Point-in-time copies of volumes' },
+  { kind: 'buckets', name: 'Buckets', category: 'Storage', summary: 'S3-compatible object storage' },
+  { kind: 'vpcs', name: 'VPCs', category: 'Networking', summary: 'Private networks' },
+  { kind: 'subnets', name: 'Subnets', category: 'Networking', summary: 'Address ranges inside a VPC' },
+  { kind: 'security-groups', name: 'Security groups', category: 'Networking', summary: 'Firewall rules for instances' },
+  { kind: 'elastic-ips', name: 'Elastic IPs', category: 'Networking', summary: 'Public addresses you keep' },
+  { kind: 'load-balancers', name: 'Load balancers', category: 'Networking', summary: 'Spread traffic across instances' },
+  { kind: 'postgres', name: 'Postgres', category: 'Databases', summary: 'Managed PostgreSQL databases' },
+  { kind: 'valkey', name: 'Valkey', category: 'Databases', summary: 'Managed in-memory key-value stores' },
+  { kind: 'queues', name: 'Queues', category: 'Databases', summary: 'Message queues' },
+  { kind: 'analytics-sites', name: 'Web analytics', category: 'Analytics', summary: 'Visitor counts for your sites' },
+  { kind: 'alarms', name: 'Alarms', category: 'Monitoring', summary: 'Alerts when a metric crosses a threshold' },
+  { kind: 'activity', name: 'Activity', category: 'Monitoring', summary: 'Every change made in the project' },
+  { kind: 'users', name: 'Users', category: 'Identity', summary: 'People who can sign in', cluster: true },
+  { kind: 'roles', name: 'Roles', category: 'Identity', summary: 'What users may do in a project', cluster: true },
+  { kind: 'access-keys', name: 'Access keys', category: 'Identity', summary: 'Keys for the API and S3 clients', cluster: true },
+]
+
+export const findService = (kind: string) => SERVICES.find((s) => s.kind === kind)
+
+/** Each category's tile colour in the services menu. */
+export const CATEGORY_TONE: Record<Category, string> = {
+  Compute: 'bg-[#e8892a]',
+  Storage: 'bg-[#3f8f4f]',
+  Networking: 'bg-[#7a52c7]',
+  Databases: 'bg-[#2f6fd6]',
+  Analytics: 'bg-[#1f8f8f]',
+  Monitoring: 'bg-[#c2416b]',
+  Identity: 'bg-[#bf3a2b]',
+}

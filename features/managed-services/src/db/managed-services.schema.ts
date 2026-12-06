@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import { createdAt, id } from '@cloudhatch/db/schema/columns.schema'
+import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { projects } from '@cloudhatch/db/schema/orgs.schema'
 
 export const serviceStatuses = ['creating', 'available', 'starting', 'stopping', 'stopped', 'resizing', 'restoring', 'deleting', 'deleted', 'failed'] as const
@@ -28,6 +29,9 @@ export const managedServices = sqliteTable(
     username: text('username').notNull(),
     password: text('password').notNull(), // sealed
     linkedId: text('linked_id'), // the service this one keeps its data in (Umami's PostgreSQL)
+    nodeId: text('node_id').references(() => nodes.id), // set when the create job places it
+    keepBackups: integer('keep_backups').notNull().default(7), // the newest scheduled backups kept
+    keepDays: integer('keep_days'), // and those younger than this many days, when set
     createdAt: createdAt(),
   },
   (t) => [

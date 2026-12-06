@@ -44,6 +44,25 @@ try {
     // A node that joined another control plane runs only its agent; otherwise this is the control plane.
     if (existsSync(NODE_CONFIG)) runAgent(readNodeConfig(NODE_CONFIG))
     else await (await import('./services/serve.service')).serveControlPlane()
+  } else if (command === 'init') {
+    if (!values['non-interactive']) {
+      console.log('Open the console to set up cloudhatch: the service prints its address and a one-time setup token (journalctl -u cloudhatch).')
+      console.log('For automation: cloudhatch init --non-interactive (see cloudhatch --help).')
+    } else {
+      const { initCluster, initInput } = await import('./services/init.service')
+      const input = initInput(values)
+      if (input.roles.includes('compute')) {
+        needsRoot()
+        await prepareNode()
+      }
+      const { admin } = await initCluster(input)
+      console.log(`Set up ${input.clusterName} with the admin ${admin.username}. Start the service: systemctl enable --now cloudhatch`)
+    }
+  } else if (command === 'status') {
+    const { env } = await import('@cloudhatch/core/consts/env')
+    const { up, lines } = await status(`http://localhost:${env.CLOUDHATCH_PORT}`, NODE_CONFIG)
+    console.log(lines.join('\n'))
+    process.exitCode = up ? 0 : 3 // 3: not running, as systemctl and init scripts say it
   } else if (command === 'preflight') process.exitCode = printPreflight() ? 0 : 1
   else if (command === 'join' && token) {
     needsRoot()

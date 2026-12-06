@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { expect, test } from 'vitest'
 import { db } from '@cloudhatch/db'
+import { managedProjectHooks } from '../services/project-hooks.service'
 import { call, drain, project } from './fixtures'
 
 // features/projects keeps the quotas; set a limit straight in its table.
@@ -27,4 +28,15 @@ test('a service takes its instance, CPUs, memory and disk from the quotas, and g
   await call('DELETE', `/managed-services/${body.id}`)
   await drain()
   expect([await used('instances'), await used('vcpus'), await used('memoryMb'), await used('diskGb')]).toEqual([0, 0, 0, 0])
+})
+
+test("a deleted project's services are deleted, and its usage counted until then", async () => {
+  await call('POST', '/managed-services', { name: 'q3', engine: 'valkey', version: '9', size: 'small', subnetId: 'subnet-1', storageGb: 5 })
+  await drain()
+  expect(await managedProjectHooks.countUsage!(project!.id)).toEqual({ instances: 1, vcpus: 1, memoryMb: 1024, diskGb: 5 })
+  await managedProjectHooks.onProjectDelete!(project!.id)
+  await managedProjectHooks.onProjectDelete!(project!.id) // safe twice
+  await drain()
+  expect((await call('GET', '/managed-services')).body).toEqual([])
+  expect(await managedProjectHooks.countUsage!(project!.id)).toEqual({ instances: 0, vcpus: 0, memoryMb: 0, diskGb: 0 })
 })

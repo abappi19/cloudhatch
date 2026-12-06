@@ -6,7 +6,7 @@ import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { createUser, iam, projectMembers } from '@cloudhatch/feature-iam'
-import { putSecret, secretValue, secretsFeature } from '..'
+import { putSecret, secretValue, secretsFeature, secretsProjectHooks } from '..'
 import { secretVersions } from '../db/secrets.schema'
 
 const app = new Elysia().use(guard).use(iam).use(secretsFeature)
@@ -89,4 +89,12 @@ test('deletes a secret with its versions', async () => {
   const [secret] = (await call('GET', '')).body
   expect((await call('DELETE', `/${secret.id}`)).status).toBe(204)
   expect((await call('GET', `/${secret.id}`)).status).toBe(404)
+})
+
+test("a deleted project's secrets go with it", async () => {
+  await putSecret(project!.id, 'gone/soon', 'x')
+  await secretsProjectHooks.onProjectDelete!(project!.id)
+  await secretsProjectHooks.onProjectDelete!(project!.id)
+  expect((await call('GET', '')).body).toEqual([])
+  expect(await db.select().from(secretVersions)).toEqual([])
 })

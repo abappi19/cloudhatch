@@ -182,7 +182,9 @@ try {
   } else if (command === 'init') {
     if (values['print-config']) process.stdout.write(configTemplate())
     else if (!values['non-interactive']) {
-      console.log('Open the console to set up cloudhatch: the service prints its address and a one-time setup token (journalctl -u cloudhatch).')
+      const start = await serviceStart() // adds the service file of a plain binary install, as root
+      console.log(`Start cloudhatch with: ${start}`)
+      console.log('Then open the console to set it up: the service prints its address and a one-time setup token (journalctl -u cloudhatch).')
       console.log('For automation: cloudhatch init --non-interactive (see cloudhatch --help).')
     } else {
       // Loading the init service opens the database and its master key, which only root can read: say so, with the checks.

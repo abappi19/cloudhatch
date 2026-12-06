@@ -1,11 +1,7 @@
 import { Elysia } from 'elysia'
 import type { Principal } from '@cloudhatch/core/middlewares/guard'
-import { getUser } from '@cloudhatch/feature-iam'
+import { allowedWithoutTotp, getUser } from '@cloudhatch/feature-iam'
 import { getExposure } from '../services/settings.service'
-
-// What a cluster admin without TOTP may still do in public mode: see who they are, set up TOTP, sign out.
-const allowedWithoutTotp = (method: string, path: string) =>
-  path === '/v1/iam/me' || path.startsWith('/v1/iam/totp') || (method === 'DELETE' && path === '/v1/iam/sessions')
 
 /**
  * While cloudhatch is exposed publicly: the admin token from the environment is refused, and a cluster

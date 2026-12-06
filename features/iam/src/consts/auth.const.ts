@@ -19,6 +19,9 @@ export const sessionCookie = (session: { token: string; expiresAt: Date }, reque
     expires: session.expiresAt,
   }) as const
 
+/** How long a new cluster admin may work before TOTP is required. */
+export const TOTP_GRACE_MS = 7 * 24 * 60 * 60 * 1000
+
 /** Failed sign-ins in a row before an address is locked out of a username, and for how long. */
 export const LOGIN_FAILURES = 5
 export const LOCKOUT_MS = 15 * 60 * 1000

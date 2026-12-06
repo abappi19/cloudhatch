@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia'
 import { authenticators, openRoutes } from '@cloudhatch/core/middlewares/guard'
+import { adminMfa } from './middlewares/admin-mfa.middleware'
 import { routes } from './routes'
 import { authenticateSigV4, keepSignedBody } from './services/auth/sigv4.service'
 import { authenticateToken } from './services/auth/token.service'
@@ -9,7 +10,7 @@ import { authenticateToken } from './services/auth/token.service'
 authenticators.push(authenticateToken, authenticateSigV4)
 openRoutes.add('POST /v1/iam/sessions')
 
-export const iam = new Elysia({ name: 'feature-iam' }).onRequest(keepSignedBody).use(routes)
+export const iam = new Elysia({ name: 'feature-iam' }).onRequest(keepSignedBody).use(adminMfa).use(routes)
 
 export { projectMembers, roles, users, type Role } from './db/iam.schema'
 export { Password, SESSION_COOKIE, sessionCookie, Username } from './consts/auth.const'
@@ -19,3 +20,4 @@ export { seal, unseal } from './services/seal.service'
 export { accessKeySecret, createAccessKey, createToken, deleteAccessKey, deleteToken, listAccessKeys, listTokens } from './services/credentials.service'
 export { createServiceAccount, createUser, deleteUser, getUser } from './services/users.service'
 export { isClusterAdmin as isAdmin } from '@cloudhatch/core/middlewares/guard'
+export { allowedWithoutTotp, totpRequiredBy } from './middlewares/admin-mfa.middleware'

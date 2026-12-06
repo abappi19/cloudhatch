@@ -1,6 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { env } from '@cloudhatch/core/consts/env'
 import { isClusterAdmin, guard } from '@cloudhatch/core/middlewares/guard'
+import { publicUrl } from '@cloudhatch/core/utils/public-url'
 import { nodeRoles } from '@cloudhatch/db/schema/nodes.schema'
 import { INSTALL_SCRIPT } from '../../../consts/nodes.const'
 import { createJoinToken } from '../../../services/join.service'
@@ -10,9 +11,8 @@ export const joinTokensRoute = new Elysia().use(guard).post(
   '/join-tokens',
   async ({ principal, request, body, status }) => {
     if (!isClusterAdmin(principal)) return status(403)
-    // The join listener on the host the console was reached by. ponytail: behind a proxy that host may not
-    // reach this machine; CLOUDHATCH_PUBLIC_URL (plan) will say which one does.
-    const made = await createJoinToken(`https://${new URL(request.url).hostname}:${env.CLOUDHATCH_JOIN_PORT}`, principal!.id, body.roles)
+    // The join listener on the cluster's public host (CLOUDHATCH_PUBLIC_URL, else the host the console was reached by).
+    const made = await createJoinToken(`https://${new URL(publicUrl(request)).hostname}:${env.CLOUDHATCH_JOIN_PORT}`, principal!.id, body.roles)
     return { ...made, command: `curl -fsSL ${INSTALL_SCRIPT} | sh -s -- --join ${made.token}` }
   },
   {

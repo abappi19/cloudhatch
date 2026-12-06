@@ -38,6 +38,9 @@ const url = (name: string) => {
   return value
 }
 const victoriaMetrics = url('CLOUDHATCH_VICTORIAMETRICS_URL')
+// The console and API's public address (https://cloud.example.com), for join tokens, ACME, links and anything
+// else that names this cluster to the outside. Unset, each request's own origin is used (utils/public-url.util.ts).
+const publicUrl = url('CLOUDHATCH_PUBLIC_URL')
 const victoriaLogs = url('CLOUDHATCH_VICTORIALOGS_URL')
 // The node's object store (features/buckets, vendor/seaweedfs/<version>/run.sh): the run script's ports on this
 // machine unless set, and the control plane's own key on it, which the installer makes. The public URL is the
@@ -83,6 +86,8 @@ export const env = {
   /** Where the control plane's backups are written. */
   CLOUDHATCH_BACKUP_DIR: backupDir,
   /** VictoriaMetrics' URL, where instance and node metrics go; undefined when not set. */
+  /** The console and API's public address; undefined when not set (publicUrl() then uses the request's origin). */
+  CLOUDHATCH_PUBLIC_URL: publicUrl,
   CLOUDHATCH_VICTORIAMETRICS_URL: victoriaMetrics,
   /** VictoriaLogs' URL, where logs go; undefined when not set. */
   CLOUDHATCH_VICTORIALOGS_URL: victoriaLogs,

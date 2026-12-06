@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, statfsSync } from 'node:fs'
 import { totalmem } from 'node:os'
 import { INCUS } from '../consts/incus.const'
-import { distroKey, parseOsRelease, type OsRelease } from '../utils/os-release.util'
+import { parseOsRelease, type OsRelease } from '../utils/os-release.util'
+import { describePath, type HostFacts, hostFacts, hostPath } from './host-path.service'
 import type { StorageDriver } from '../utils/preseed.util'
 
 /** What the preflight checks look at, read from the machine by `machineFacts`. */
@@ -15,6 +16,7 @@ export type MachineFacts = {
   memoryGb: number
   zfs: boolean
   lvm: boolean
+  host: HostFacts
 }
 
 export type Check = { name: string; ok: boolean; detail: string; required: boolean }
@@ -36,6 +38,7 @@ export function machineFacts(): MachineFacts {
     memoryGb: Math.floor(totalmem() / 1024 ** 3),
     zfs: existsSync('/sys/module/zfs'),
     lvm: Bun.which('lvcreate') !== null,
+    host: hostFacts(),
   }
 }
 
@@ -44,16 +47,15 @@ export const storageDriver = (facts: MachineFacts): StorageDriver => (facts.zfs 
 
 /** Checks the facts against what a node needs. A failed required check stops the install. */
 export function preflight(facts: MachineFacts): Check[] {
-  const distro = distroKey(facts.os)
-  const supported = distro in INCUS.apt.suites || INCUS.dnf.distros.includes(facts.os.id)
+  let path: Check
+  try {
+    path = { name: 'distro', ok: true, required: true, detail: describePath(facts.os, hostPath(facts.os, facts.host)) }
+  } catch (error) {
+    path = { name: 'distro', ok: false, required: true, detail: (error as Error).message }
+  }
   return [
     { name: 'root', ok: facts.root, required: true, detail: facts.root ? 'running as root' : 'run it with sudo' },
-    {
-      name: 'distro',
-      ok: supported,
-      required: true,
-      detail: supported ? distro : `${distro || 'unknown'} is not supported yet (${Object.keys(INCUS.apt.suites).join(', ')}, fedora)`,
-    },
+    path,
     { name: 'arch', ok: INCUS.arches.includes(facts.arch), required: true, detail: facts.arch },
     { name: 'cgroup2', ok: facts.cgroup2, required: true, detail: facts.cgroup2 ? 'cgroups v2' : 'cgroups v2 is needed (systemd.unified_cgroup_hierarchy=1)' },
     { name: 'disk', ok: facts.freeDiskGb >= MIN_DISK_GB, required: true, detail: `${facts.freeDiskGb} GB free under /var/lib, ${MIN_DISK_GB} GB needed` },

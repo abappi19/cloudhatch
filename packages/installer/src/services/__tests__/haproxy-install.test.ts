@@ -15,12 +15,12 @@ test("moves the control plane's ports once, keeping what the file sets already",
   expect(readFileSync(path, 'utf8')).toBe('CLOUDHATCH_PORT=9090\nCLOUDHATCH_HTTP_PORT=8088\nCLOUDHATCH_HTTPS_PORT=9443\n')
 })
 
-test('installs HAProxy with apt or dnf and starts it', () => {
-  expect(haproxySteps({ id: 'ubuntu', versionId: '24.04', idLike: ['debian'] })).toEqual([
+test('installs HAProxy with the distro package manager and starts it', () => {
+  expect(haproxySteps({ id: 'ubuntu', versionId: '24.04', idLike: ['debian'] }, undefined, 'systemd')).toEqual([
     { run: ['apt-get', 'update'] },
     { run: ['apt-get', 'install', '-y', 'haproxy'] },
     { run: ['systemctl', 'enable', '--now', 'haproxy'] },
   ])
   expect(haproxySteps({ id: 'fedora', versionId: '41', idLike: [] })[0]).toEqual({ run: ['dnf', 'install', '-y', 'haproxy'] })
-  expect(() => haproxySteps({ id: 'arch', versionId: '', idLike: [] })).toThrow('not supported yet')
+  expect(() => haproxySteps({ id: 'plan9', versionId: '', idLike: [] }, () => null)).toThrow('not supported yet')
 })

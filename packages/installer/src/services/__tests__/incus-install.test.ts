@@ -12,7 +12,10 @@ test('on Debian and Ubuntu it adds the pinned repo after checking its key, then 
 })
 
 test("on Fedora it installs the distro's package, and elsewhere it refuses", () => {
-  expect(incusInstallSteps(parseOsRelease('ID=fedora\nVERSION_ID=43\n'))).toEqual([{ run: ['dnf', 'install', '-y', 'incus'] }])
+  expect(incusInstallSteps(parseOsRelease('ID=fedora\nVERSION_ID=43\n'), INCUS, undefined, 'systemd')).toEqual([
+    { run: ['dnf', 'install', '-y', 'incus'] },
+    { run: ['systemctl', 'enable', '--now', 'incus'] },
+  ])
   expect(() => incusInstallSteps(parseOsRelease('ID=debian\nVERSION_ID=11\n'))).toThrow('Installing incus on debian-11 is not supported yet.')
 })
 

@@ -1,6 +1,8 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { OsRelease } from '../utils/os-release.util'
+import { initSystem, type InitSystem, startService } from '../utils/init-system.util'
+import { nativeInstall, type PackageNames } from '../utils/package-manager.util'
 import { type InstallStep, runSteps } from './incus-install.service'
 import { machineFacts } from './preflight.service'
 
@@ -28,16 +30,20 @@ export function edgePorts(path = CLOUDHATCH_ENV) {
   for (const [name, value] of Object.entries(EDGE_PORTS)) process.env[name] ??= value
 }
 
+/** HAProxy under each package manager. */
+export const HAPROXY: PackageNames = {
+  apt: ['haproxy'],
+  dnf: ['haproxy'],
+  pacman: ['haproxy'],
+  zypper: ['haproxy'],
+  apk: ['haproxy'],
+  xbps: ['haproxy'],
+  emerge: ['net-proxy/haproxy'],
+}
+
 /** The steps that install HAProxy from the distro (vendor/haproxy/2.6) and start it; the agent writes its config. */
-export function haproxySteps(os: OsRelease): InstallStep[] {
-  const family = [os.id, ...os.idLike]
-  const install: InstallStep[] = family.some((f) => f === 'debian' || f === 'ubuntu')
-    ? [{ run: ['apt-get', 'update'] }, { run: ['apt-get', 'install', '-y', 'haproxy'] }]
-    : family.some((f) => f === 'fedora' || f === 'rhel')
-      ? [{ run: ['dnf', 'install', '-y', 'haproxy'] }]
-      : []
-  if (!install.length) throw new Error(`Installing HAProxy on ${os.id} ${os.versionId} is not supported yet.`)
-  return [...install, { run: ['systemctl', 'enable', '--now', 'haproxy'] }]
+export function haproxySteps(os: OsRelease, which?: (bin: string) => string | null, init: InitSystem = initSystem()): InstallStep[] {
+  return [...nativeInstall(os, 'HAProxy', HAPROXY, which), ...startService(init, { systemd: 'haproxy', openrc: 'haproxy' })]
 }
 
 /** Makes this machine an edge: the control plane's ports moved, then, as root and once, HAProxy. */

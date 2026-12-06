@@ -1,4 +1,5 @@
 import { checkIncusVersion, incusInstallSteps, incusState, incusVersion, runSteps } from '@cloudhatch/installer/incus-install'
+import { describePath, hostPath } from '@cloudhatch/installer/host-path'
 import { machineFacts, preflight } from '@cloudhatch/installer/preflight'
 import { qemuImgInstallSteps } from '@cloudhatch/installer/qemu-img-install'
 import { wireguardInstallSteps } from '@cloudhatch/installer/wireguard-install'
@@ -48,7 +49,9 @@ export function printPreflight() {
  */
 export async function prepareNode() {
   if (!printPreflight()) throw new Error('This machine can’t be a node yet: fix the checks marked ✗ above.')
-  const { os } = machineFacts()
+  const { os, host } = machineFacts()
+  const path = hostPath(os, host)
+  if ('vm' in path) throw new Error(`${describePath(os, path)}. Run cloudhatch without sudo to start that VM.`)
   // An Incus already here is used whatever installed it, when it's new enough; the distro's own package is checked the same way.
   if ((await incusState()) === 'missing') await runSteps(incusInstallSteps(os))
   checkIncusVersion(await incusVersion())

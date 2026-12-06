@@ -63,5 +63,9 @@ export function powerdnsSteps(os: OsRelease, key: string, address = listenAddres
 /** Gives the control plane its DNS server: the key (into this process's environment too), then, as root and once, PowerDNS. */
 export async function preparePowerDns() {
   const key = powerdnsKey()
-  if (key && process.getuid?.() === 0 && !existsSync(DATABASE)) await runSteps(powerdnsSteps(machineFacts().os, key))
+  if (!key || process.getuid?.() !== 0 || existsSync(DATABASE)) return
+  const { os } = machineFacts()
+  // The DNS service is the only one that needs PowerDNS, so a distro without its package runs without it.
+  if (!manifest.apt.distros.includes(distroKey(os))) return console.warn(`PowerDNS has no package cloudhatch knows on ${os.id}, so the DNS service is off.`)
+  await runSteps(powerdnsSteps(os, key))
 }

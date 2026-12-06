@@ -2,7 +2,9 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { INCUS } from '../consts/incus.const'
 import type { PackageManifest } from '../types/manifest.type'
+import { initSystem, type InitSystem, startService } from '../utils/init-system.util'
 import { distroKey, type OsRelease } from '../utils/os-release.util'
+import { installPackages, packageManager, type PackageNames } from '../utils/package-manager.util'
 import { preseed, type ClusterMember, type StorageDriver } from '../utils/preseed.util'
 
 /** One thing the install does: run a command, write a file, or download a file after checking its SHA-256. */
@@ -11,7 +13,12 @@ export type InstallStep = { run: string[]; stdin?: string } | { write: string; c
 const KEYRING = '/etc/apt/keyrings/zabbly.asc'
 
 /** The steps that install Incus from its manifest on this distro. Throws for a distro the manifest doesn't cover. */
-export function incusInstallSteps(os: OsRelease, manifest: PackageManifest = INCUS): InstallStep[] {
+export function incusInstallSteps(
+  os: OsRelease,
+  manifest: PackageManifest = INCUS,
+  which?: (bin: string) => string | null,
+  init: InitSystem = initSystem(),
+): InstallStep[] {
   const suite = manifest.apt.suites[distroKey(os)]
   if (suite) {
     const { repo, component, key, packages, pin } = manifest.apt
@@ -27,8 +34,23 @@ export function incusInstallSteps(os: OsRelease, manifest: PackageManifest = INC
       { run: ['apt-get', 'install', '-y', ...packages] },
     ]
   }
-  if (manifest.dnf.distros.includes(os.id)) return [{ run: ['dnf', 'install', '-y', ...manifest.dnf.packages] }]
-  throw new Error(`Installing ${manifest.name} on ${distroKey(os)} is not supported yet.`)
+  if (os.id === 'nixos')
+    throw new Error('On NixOS, add `virtualisation.incus.enable = true;` to your configuration.nix, run `nixos-rebuild switch`, then run this again.')
+  const manager = packageManager(os, which)
+  // The distro's own Incus, checked against the manifest's minimum once it's installed. On Debian and Ubuntu
+  // only the pinned repo above; with dnf only Fedora, which packages Incus (RHEL and its clones don't).
+  const packages = manager === 'dnf' ? (os.id === 'fedora' ? manifest.dnf.packages : undefined) : manager !== 'apt' && manager && INCUS_PACKAGES[manager]
+  if (!packages) throw new Error(`Installing ${manifest.name} on ${distroKey(os)} is not supported yet.`)
+  return [...installPackages(manager!, packages), ...startService(init, { systemd: 'incus', openrc: os.id === 'alpine' ? 'incusd' : 'incus' })]
+}
+
+/** The distros' own Incus packages, for the managers other than apt (the pinned repo) and dnf (the manifest). */
+const INCUS_PACKAGES: PackageNames = {
+  pacman: ['incus'],
+  zypper: ['incus'],
+  apk: ['incus', 'incus-client'],
+  xbps: ['incus', 'incus-client'],
+  emerge: ['app-containers/incus'],
 }
 
 /** The step that sets up a fresh Incus as a member of the cluster: starting it, or joining it with a token. */

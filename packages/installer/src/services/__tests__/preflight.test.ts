@@ -18,6 +18,7 @@ const node: MachineFacts = {
   memoryGb: 8,
   zfs: false,
   lvm: true,
+  host: { which: () => null, init: 'systemd', immutable: false },
 }
 const failed = (facts: MachineFacts) =>
   preflight(facts)
@@ -35,7 +36,7 @@ test('a supported machine passes, and a machine without KVM still passes as cont
 })
 
 test('each missing requirement is named', () => {
-  expect(failed({ ...node, root: false, os: parseOsRelease('ID=arch\n'), arch: 'riscv64', cgroup2: false, freeDiskGb: 5, memoryGb: 1 })).toEqual([
+  expect(failed({ ...node, root: false, os: parseOsRelease('ID=nixos\n'), arch: 'riscv64', cgroup2: false, freeDiskGb: 5, memoryGb: 1 })).toEqual([
     'root',
     'distro',
     'arch',

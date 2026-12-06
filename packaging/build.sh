@@ -8,6 +8,9 @@ cd "$(dirname "$0")/.."
 version=$(bun -e 'console.log(require("./apps/cloudhatch/package.json").version)')
 mkdir -p dist
 
+# The console's built files go into the binary at compile time (apps/cloudhatch's console-files macro).
+bun run --cwd apps/console build
+
 for target in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
   bun build --compile --target="bun-$target" apps/cloudhatch/src/main.ts --outfile "dist/cloudhatch-$target"
 done

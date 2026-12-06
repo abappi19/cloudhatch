@@ -19,7 +19,9 @@ export const instancesRoute = new Elysia({ prefix: '/v1/projects/:project/instan
     '/',
     async ({ projectId, params, body, principal, status }) => {
       const result = await launchInstance(projectId, { kind: 'vm', ...body }, principal!.id)
-      return 'error' in result ? status(400, String(result.error)) : status(202, await describeInstance(result.instance))
+      return 'error' in result
+        ? status(String(result.error).endsWith('quota is used up') ? 403 : 400, String(result.error))
+        : status(202, await describeInstance(result.instance))
     },
     {
       body: t.Object({
@@ -34,7 +36,7 @@ export const instancesRoute = new Elysia({ prefix: '/v1/projects/:project/instan
         rootDiskGb: t.Optional(t.Integer({ minimum: 1, maximum: 65536, description: 'The root disk in GB; the instance type’s when left out' })),
         clientToken: t.Optional(t.String({ maxLength: 64, description: 'Launching again with the same token returns the same instance' })),
       }),
-      response: { 202: InstanceSchema, 400: t.String() },
+      response: { 202: InstanceSchema, 400: t.String(), 403: t.String() },
       detail: { tags: ['Compute'], summary: 'Launch an instance' },
     },
   )

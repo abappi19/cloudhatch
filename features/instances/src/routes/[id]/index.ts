@@ -28,7 +28,7 @@ export const instanceRoute = new Elysia()
     async ({ projectId, params, body, principal, status }) => {
       const result = await requestResize(projectId, params.id, body, principal!.id)
       if (result === undefined) return status(404, 'Instance not found')
-      if (result !== true) return status(result.startsWith('Stop') ? 409 : 400, result)
+      if (result !== true) return status(result.startsWith('Stop') ? 409 : result.endsWith('quota is used up') ? 403 : 400, result)
       return status(202, await describeInstance((await findInstance(projectId, params.id))!))
     },
     {

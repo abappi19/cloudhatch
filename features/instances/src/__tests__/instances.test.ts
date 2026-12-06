@@ -179,12 +179,12 @@ test('takes quota at launch and on a bigger resize, and gives it back at termina
   await quota(before + 2)
   const { body: instance } = await launch({ kind: 'container', instanceType: 't-medium' })
   expect(await quota()).toBe(before + 2)
-  expect(await launch({ kind: 'container' })).toMatchObject({ status: 400, body: 'The project’s vcpus quota is used up' })
+  expect(await launch({ kind: 'container' })).toMatchObject({ status: 403, body: 'The project’s vcpus quota is used up' })
 
   await runJobs()
   await call('POST', `/${instance.id}/stop`)
   await runJobs()
-  expect(await call('PATCH', `/${instance.id}`, { instanceType: 't-xlarge' })).toMatchObject({ status: 400, body: 'The project’s vcpus quota is used up' })
+  expect(await call('PATCH', `/${instance.id}`, { instanceType: 't-xlarge' })).toMatchObject({ status: 403, body: 'The project’s vcpus quota is used up' })
   // A smaller type gives back what it frees once the resize is done.
   await call('PATCH', `/${instance.id}`, { instanceType: 't-small' })
   expect(await quota()).toBe(before + 2)

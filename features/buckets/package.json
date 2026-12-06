@@ -18,8 +18,10 @@
     "@cloudhatch/db": "workspace:*",
     "@cloudhatch/feature-projects": "workspace:*",
     "@cloudhatch/jobs": "workspace:*",
+    "@cloudhatch/resources": "workspace:*",
     "aws4fetch": "1.0.20",
-    "drizzle-orm": "0.45.4"
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudhatch/testing": "workspace:*",

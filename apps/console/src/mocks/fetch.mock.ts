@@ -16,6 +16,15 @@ const state = {
   cluster: seedCluster(),
   projects: new Map(projects.map((p, i) => [p.id, i === 0 ? seed() : emptyLike(seed())])),
   activity: new Map<string, Activity[]>(),
+  records: {} as Record<string, Resource[]>,
+  node: 'online',
+  draining: 0,
+  moves: [
+    { instanceId: 'i-web1', name: 'web-1', project: 'default', to: 'node-2' },
+    { instanceId: 'i-web2', name: 'web-2', project: 'default', to: 'node-2' },
+    { instanceId: 'i-cache', name: 'build-cache', project: 'default', to: null },
+  ],
+  secretValues: {} as Record<string, string>,
   backups: [{ name: 'cloudhatch-nightly.db', size: 4_194_304, createdAt: new Date(Date.now() - 6 * 3600_000).toISOString() }],
 }
 for (const [id, data] of state.projects) state.activity.set(id, id === projects[0]!.id ? seedActivity(data.instances!) : [])
@@ -24,6 +33,7 @@ function emptyLike(collections: Record<string, Resource[]>) {
   return Object.fromEntries(Object.keys(collections).map((k) => [k, [] as Resource[]]))
 }
 
+const r0 = (prefix: string, name: string, extra: object): Resource => ({ id: mockId(prefix), name, createdAt: new Date().toISOString(), ...extra })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const fail = (status: number, message: string, extra: object = {}) => json({ message, ...extra }, status)
 
@@ -87,6 +97,28 @@ async function answer(method: string, path: string, query: URLSearchParams, body
   }
   if (path === '/v1/cluster/backups') return json(state.backups)
 
+  // Node maintenance: the drain preview (agent7's coming route), drain, and its end. The moves finish one
+  // every few seconds once the node drains.
+  const drain = path.match(/^\/v1\/nodes\/([^/]+)\/drain(\/preview)?$/)
+  if (drain) {
+    if (drain[2])
+      return json({
+        moves: state.draining ? state.moves.slice(0, Math.max(0, state.moves.length - Math.floor((Date.now() - state.draining) / 2500))) : state.moves,
+      })
+    state.node = method === 'POST' ? 'draining' : 'online'
+    state.draining = method === 'POST' ? Date.now() : 0
+    return json({ id: drain[1], status: state.node })
+  }
+  if (path === '/v1/iam/access-keys' && method === 'POST') {
+    const key = {
+      id: `CHAK${mockId('x').slice(2, 18).toUpperCase()}`,
+      name: body.name ?? null,
+      createdAt: new Date().toISOString(),
+      secret: 'mock-secret-0123456789abcdef',
+    }
+    state.cluster['access-keys']!.unshift({ ...key, secret: undefined, name: String(key.name ?? key.id) } as unknown as Resource)
+    return json(key, 201)
+  }
   const cluster = path.match(/^\/v1\/iam\/(users|access-keys)(?:\/([^/]+))?$/)
   if (cluster) return collection(method, state.cluster[cluster[1]!]!, cluster[2], body, cluster[1]!)
 
@@ -113,12 +145,43 @@ async function answer(method: string, path: string, query: URLSearchParams, body
     if (method === 'GET' && !subnet[2]) return json(rows.filter((r) => r.vpcId === subnet[1]))
     return collection(method, rows, subnet[2], { ...body, vpcId: subnet[1] }, 'subnets')
   }
+  const record = rest.match(/^dns-zones\/([^/]+)\/records(?:\/([^/]+))?$/)
+  if (record) {
+    state.records[record[1]!] ??= [r0('rec', '@', { type: 'A', ttl: 300, values: ['203.0.113.11'] })]
+    const rows = state.records[record[1]!]!
+    return collection(method, rows, record[2], { ...body, zoneId: record[1] }, 'records')
+  }
+  const secret = rest.match(/^secrets\/([^/]+)\/(value|versions)$/)
+  if (secret) {
+    const row = data.secrets!.find((x) => x.id === secret[1])
+    if (!row) return fail(404, 'Secret not found')
+    if (secret[2] === 'value') return json(state.secretValues[row.id] ?? 'hunter2-but-longer')
+    state.secretValues[row.id] = String(body.value)
+    row.latestVersion = Number(row.latestVersion) + 1
+    return json(row, 201)
+  }
   const [kind, id, action] = rest.split('/') as [string, string?, string?]
+  // A new secret keeps its value apart and starts at version 1, as in the API.
+  if (kind === 'secrets' && method === 'POST' && !id) {
+    const { value, ...meta } = body
+    const created = { id: mockId('sec'), createdAt: new Date().toISOString(), latestVersion: 1, ...meta } as unknown as Resource
+    state.secretValues[created.id] = String(value)
+    data.secrets!.unshift(created)
+    return json(created, 201)
+  }
+  if (id && kind === 'secrets' && method === 'GET') {
+    const row = data.secrets!.find((x) => x.id === id)
+    return row
+      ? json({ ...row, versions: Array.from({ length: Number(row.latestVersion) }, (_, i) => ({ version: i + 1, createdAt: row.createdAt })).reverse() })
+      : fail(404, 'Secret not found')
+  }
+  if (action === 'restore' && method === 'POST') return json({ ok: true }, 202)
   const rows = data[kind]
   if (!rows) return fail(404, `No route for ${method} ${path} in the mock layer.`)
   const row = id ? rows.find((x) => x.id === id) : undefined
   if (id && !row) return fail(404, `No ${kind} has the ID ${id}.`)
 
+  if (kind === 'instances' && row && action === 'user-data') return json({ userData: row.userData ?? null })
   if (kind === 'instances' && row && action && method === 'POST') {
     const step = ACTIONS[action]
     if (!step) return fail(404, `Unknown action ${action}.`)
@@ -173,7 +236,9 @@ function health() {
   return {
     status: failed.length ? 'degraded' : 'ok',
     database: true,
-    nodes: [{ id: 'node-5f1c0a7e2b9d84c63', name: 'node-1', status: 'online', roles: ['control', 'compute', 'storage'], lastSeenAt: new Date().toISOString() }],
+    nodes: [
+      { id: 'node-5f1c0a7e2b9d84c63', name: 'node-1', status: state.node, roles: ['control', 'compute', 'storage'], lastSeenAt: new Date().toISOString() },
+    ],
     services: [
       { name: 'incus', configured: true, up: true },
       { name: 'object store', configured: true, up: true },

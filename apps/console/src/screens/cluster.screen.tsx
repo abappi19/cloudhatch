@@ -1,8 +1,11 @@
+import { useState } from 'react'
+import { MaintenanceDialog } from '../components/maintenance-dialog.component'
 import { Button } from '../components/ui/button.ui'
 import { KeyValues, Panel } from '../components/ui/panel.ui'
 import { StatusBadge } from '../components/ui/status-badge.ui'
 import { Time } from '../components/ui/time.ui'
 import { useBackUpNow, useBackups, useClusterHealth } from '../hooks/use-cluster'
+import { useEndMaintenance } from '../hooks/use-maintenance'
 import { useMe } from '../hooks/use-session'
 import { toast } from '../stores/toast.store'
 import { bytes } from '../utils/format.util'
@@ -16,6 +19,8 @@ export function ClusterScreen() {
   const health = useClusterHealth()
   const backups = useBackups()
   const backUp = useBackUpNow()
+  const end = useEndMaintenance()
+  const [maintaining, setMaintaining] = useState<{ id: string; name: string } | null>(null)
   if (!me?.admin) return <p className="text-muted">Only a cluster admin can see the cluster's status.</p>
   if (health.isPending) return <p className="text-muted">Loading…</p>
   if (!health.data) return <p className="text-danger">{health.error?.message}</p>
@@ -46,6 +51,7 @@ export function ClusterScreen() {
                 <th className={th}>Status</th>
                 <th className={th}>Roles</th>
                 <th className={th}>Last seen</th>
+                <th className={th} />
               </tr>
             </thead>
             <tbody>
@@ -57,6 +63,23 @@ export function ClusterScreen() {
                   </td>
                   <td className={td}>{[n.roles].flat().join(', ')}</td>
                   <td className={td}>{n.lastSeenAt ? <Time iso={n.lastSeenAt} /> : 'Never'}</td>
+                  <td className={`${td} text-right`}>
+                    {n.status === 'draining' ? (
+                      <Button
+                        size="sm"
+                        disabled={end.isPending}
+                        onClick={() =>
+                          end.mutate(n.id, { onSuccess: () => toast(`${n.name} is out of maintenance.`), onError: (e) => toast(e.message, 'error') })
+                        }
+                      >
+                        End maintenance
+                      </Button>
+                    ) : (
+                      <Button size="sm" onClick={() => setMaintaining({ id: n.id, name: n.name })}>
+                        Maintenance
+                      </Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -101,6 +124,7 @@ export function ClusterScreen() {
           </table>
         </Panel>
       )}
+      {maintaining && <MaintenanceDialog node={maintaining.id} name={maintaining.name} onClose={() => setMaintaining(null)} />}
       <Panel
         title="Database backups"
         actions={

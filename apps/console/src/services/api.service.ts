@@ -36,3 +36,15 @@ export async function ok<T>(call: Promise<{ data: T; error: unknown; status: num
 
 const messageOf = (body: unknown) =>
   typeof body === 'string' && body ? body : body && typeof body === 'object' && 'message' in body ? String(body.message) : undefined
+
+/**
+ * A call to a route that isn't in the API's `App` type yet. ponytail: untyped on purpose, for the few
+ * routes master has announced but not landed (the node drain preview); move each to `api` once it lands.
+ */
+export async function untyped<T>(method: 'GET' | 'POST' | 'DELETE', path: string): Promise<T> {
+  const res = await fetcher(path, { method })
+  signedOut(res)
+  const body = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text()
+  if (!res.ok) throw new ApiError(res.status, messageOf(body) ?? `The API answered ${res.status}.`, body)
+  return body as T
+}

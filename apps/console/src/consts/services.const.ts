@@ -9,16 +9,18 @@ export type Service = { kind: string; name: string; category: Category; summary:
 export const SERVICES: Service[] = [
   { kind: 'instances', name: 'Instances', category: 'Compute', summary: 'Virtual machines' },
   { kind: 'images', name: 'Images', category: 'Compute', summary: 'Disk images to launch instances from' },
+  { kind: 'instance-snapshots', name: 'Instance snapshots', category: 'Compute', summary: "Copies of an instance's disk and settings" },
   { kind: 'key-pairs', name: 'Key pairs', category: 'Compute', summary: 'SSH keys for signing in to instances' },
   { kind: 'autoscaling-groups', name: 'Auto-scaling groups', category: 'Compute', summary: 'Groups of instances that grow and shrink with load' },
   { kind: 'volumes', name: 'Volumes', category: 'Storage', summary: 'Block disks for instances' },
-  { kind: 'snapshots', name: 'Snapshots', category: 'Storage', summary: 'Point-in-time copies of volumes' },
+  { kind: 'snapshots', name: 'Volume snapshots', category: 'Storage', summary: 'Point-in-time copies of volumes' },
   { kind: 'buckets', name: 'Buckets', category: 'Storage', summary: 'S3-compatible object storage' },
   { kind: 'vpcs', name: 'VPCs', category: 'Networking', summary: 'Private networks' },
   { kind: 'subnets', name: 'Subnets', category: 'Networking', summary: 'Address ranges inside a VPC' },
   { kind: 'security-groups', name: 'Security groups', category: 'Networking', summary: 'Firewall rules for instances' },
   { kind: 'elastic-ips', name: 'Elastic IPs', category: 'Networking', summary: 'Public addresses you keep' },
   { kind: 'load-balancers', name: 'Load balancers', category: 'Networking', summary: 'Spread traffic across instances' },
+  { kind: 'dns-zones', name: 'DNS zones', category: 'Networking', summary: 'Domains and their records' },
   { kind: 'target-groups', name: 'Target groups', category: 'Networking', summary: 'The instances a load balancer sends traffic to' },
   { kind: 'postgres', name: 'Postgres', category: 'Databases', summary: 'Managed PostgreSQL databases' },
   { kind: 'valkey', name: 'Valkey', category: 'Databases', summary: 'Managed in-memory key-value stores' },
@@ -29,6 +31,7 @@ export const SERVICES: Service[] = [
   { kind: 'cluster', name: 'Cluster status', category: 'Monitoring', summary: 'Nodes, services, jobs and backups', cluster: true },
   { kind: 'users', name: 'Users', category: 'Identity', summary: 'People who can sign in', cluster: true },
   { kind: 'members', name: 'Project members', category: 'Identity', summary: 'Who can use this project, and their role' },
+  { kind: 'secrets', name: 'Secrets', category: 'Identity', summary: 'Passwords and keys your apps read' },
   { kind: 'access-keys', name: 'Access keys', category: 'Identity', summary: 'Keys for the API and S3 clients', cluster: true },
 ]
 

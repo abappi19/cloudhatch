@@ -3,6 +3,9 @@ import { useLocation } from 'wouter'
 import { ActivityTable } from '../components/activity-table.component'
 import { DeleteDialog } from '../components/resource/delete-dialog.component'
 import { DetailPage } from '../components/resource/detail-page.component'
+import { RestoreButton } from '../components/restore-button.component'
+import { DnsRecords } from '../components/dns-records.component'
+import { SecretVersions } from '../components/secret-versions.component'
 import { Button } from '../components/ui/button.ui'
 import { KeyValues, Panel } from '../components/ui/panel.ui'
 import { FIELDS } from '../consts/columns.const'
@@ -42,11 +45,14 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
         id={data.id}
         status={statusOf(data)}
         actions={
-          canDelete(kind) && (
-            <Button variant="danger" onClick={() => setDeleting(true)}>
-              Delete
-            </Button>
-          )
+          <>
+            {(kind === 'snapshots' || kind === 'instance-snapshots') && <RestoreButton kind={kind} id={data.id} name={data.name} />}
+            {canDelete(kind) && (
+              <Button variant="danger" onClick={() => setDeleting(true)}>
+                Delete
+              </Button>
+            )}
+          </>
         }
         tabs={{
           Details: () => (
@@ -54,6 +60,8 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
               <KeyValues items={fields} />
             </Panel>
           ),
+          ...(kind === 'dns-zones' && { Records: () => <DnsRecords zone={data.id} domain={data.name} /> }),
+          ...(kind === 'secrets' && { Value: () => <SecretVersions id={data.id} /> }),
           Activity: () => <ActivityTable resourceId={data.id} title={`Activity of ${data.name}`} />,
         }}
       />

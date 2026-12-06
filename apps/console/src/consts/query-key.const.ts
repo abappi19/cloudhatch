@@ -5,7 +5,13 @@ export const QUERY_KEYS = {
   projects: ['projects'],
   clusterHealth: ['cluster', 'health'],
   backups: ['cluster', 'backups'],
+  drain: (node: string) => ['cluster', 'drain', node],
   members: (project: string) => ['members', project],
+  userData: (project: string, id: string) => ['user-data', project, id],
+  // Under the zone's and the secret's rows, so reloading the list reloads them.
+  records: (project: string, zone: string) => ['resources', project, 'dns-zones', zone, 'records'],
+  secret: (project: string, id: string) => ['resources', project, 'secrets', id],
+  secretValue: (project: string, id: string) => ['resources', project, 'secrets', id, 'value'],
   instanceTypes: ['instance-types'],
   // A project's collection of one kind (`instances`, `volumes`…), and one resource under it.
   resources: (project: string, kind: string) => ['resources', project, kind],

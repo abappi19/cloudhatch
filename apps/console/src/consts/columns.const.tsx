@@ -29,9 +29,15 @@ export const FIELDS: Record<string, [string, string][]> = {
     ['instanceId', 'Attached to'],
     ['pool', 'Pool'],
   ],
+  'instance-snapshots': [['instanceId', 'Instance']],
+  'dns-zones': [],
+  secrets: [
+    ['description', 'Description'],
+    ['latestVersion', 'Version'],
+  ],
   snapshots: [
-    ['source', 'Volume'],
-    ['sizeGb', 'Size'],
+    ['volumeId', 'Volume'],
+    ['sizeGib', 'Size'],
   ],
   buckets: [
     ['public', 'Public read'],
@@ -92,7 +98,7 @@ export const FIELDS: Record<string, [string, string][]> = {
 }
 
 // The kinds whose rows have no status.
-const NO_STATUS = new Set(['key-pairs', 'users', 'access-keys'])
+const NO_STATUS = new Set(['key-pairs', 'users', 'access-keys', 'secrets'])
 
 /** Name (a link to the resource), ID, status, the service's own fields, then when it was created. */
 export function columnsFor<T extends Resource>(kind: string): Column<T>[] {

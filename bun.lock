@@ -79,6 +79,17 @@
         "vitest": "5.0.5",
       },
     },
+    "packages/installer": {
+      "name": "@cloudhatch/installer",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+    },
     "packages/jobs": {
       "name": "@cloudhatch/jobs",
       "version": "0.1.0",
@@ -103,6 +114,17 @@
       },
       "devDependencies": {
         "oxlint": "1.90.0",
+      },
+    },
+    "packages/scheduler": {
+      "name": "@cloudhatch/scheduler",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
       },
     },
     "packages/testing": {
@@ -132,7 +154,11 @@
 
     "@cloudhatch/incus": ["@cloudhatch/incus@workspace:packages/incus"],
 
+    "@cloudhatch/installer": ["@cloudhatch/installer@workspace:packages/installer"],
+
     "@cloudhatch/jobs": ["@cloudhatch/jobs@workspace:packages/jobs"],
+
+    "@cloudhatch/scheduler": ["@cloudhatch/scheduler@workspace:packages/scheduler"],
 
     "@cloudhatch/testing": ["@cloudhatch/testing@workspace:packages/testing"],
 

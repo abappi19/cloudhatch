@@ -9,7 +9,15 @@ test('signing in sets a secure HTTP-only cookie that signs the user in', async (
   const res = await call('POST', '/v1/iam/sessions', { token: null, body: { username, password } })
   expect(res.status).toBe(200)
   expect(res.setCookie).toMatch(/HttpOnly/)
-  expect(res.setCookie).toMatch(/Secure/)
+  expect(res.setCookie).not.toMatch(/Secure/) // plain HTTP, as on a LAN before cloudhatch is exposed
+  const https = await app.handle(
+    new Request('https://localhost/v1/iam/sessions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    }),
+  )
+  expect(https.headers.get('set-cookie')).toMatch(/Secure/)
   expect(res.setCookie).toMatch(/SameSite=Strict/)
   const cookie = res.setCookie!.match(/cloudhatch_session=([^;]+)/)![1]!
   const me = await call('GET', '/v1/iam/me', { token: null, cookie })

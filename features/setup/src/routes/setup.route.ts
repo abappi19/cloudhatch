@@ -17,13 +17,13 @@ export const setupRoute = new Elysia()
   )
   .post(
     '/v1/setup',
-    async ({ body, cookie, status }) => {
+    async ({ body, cookie, request, status }) => {
       const { token, ...input } = body
       const result = await setUpWithToken(token, input)
       if (result === 'bad-token') return status(401, { message: 'That setup token is wrong or already used. Restart cloudhatch to print a new one.' })
       if (result === 'taken') return status(409, { message: `The username ${input.admin.username} is taken.` })
       // Signs the new admin in, so the wizard goes on without asking for the password just chosen.
-      cookie[SESSION_COOKIE]!.set(sessionCookie(await startSession(result.admin.id)))
+      cookie[SESSION_COOKIE]!.set(sessionCookie(await startSession(result.admin.id), request))
       return status(201, result)
     },
     {

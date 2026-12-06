@@ -19,7 +19,7 @@ export const sessionsRoute = new Elysia()
         if (result.reason === 'totp-needed') return status(401, { message: 'Enter the code from your authenticator app.', totp: true })
         return status(401, { message: 'Wrong username, password or code.' })
       }
-      cookie[SESSION_COOKIE]!.set(sessionCookie(result))
+      cookie[SESSION_COOKIE]!.set(sessionCookie(result, request))
       const user = result.user
       await record(
         { kind: 'user', id: user.id, admin: user.admin, via: 'session', credentialId: '' },

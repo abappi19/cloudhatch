@@ -4,9 +4,20 @@ import { t } from 'elysia'
 export const SESSION_COOKIE = 'cloudhatch_session'
 export const SESSION_MS = 12 * 60 * 60 * 1000
 
-/** The session cookie's value and attributes: HTTP-only, HTTPS-only, never sent from another site. */
-export const sessionCookie = (session: { token: string; expiresAt: Date }) =>
-  ({ value: session.token, httpOnly: true, secure: true, sameSite: 'strict', path: '/', expires: session.expiresAt }) as const
+/**
+ * The session cookie's value and attributes for a response to `request`: HTTP-only, never sent from another
+ * site, and HTTPS-only once cloudhatch is served over HTTPS. Before that (the first-run setup on a LAN
+ * address over plain HTTP) a Secure cookie would be dropped by the browser.
+ */
+export const sessionCookie = (session: { token: string; expiresAt: Date }, request: Request) =>
+  ({
+    value: session.token,
+    httpOnly: true,
+    secure: new URL(request.url).protocol === 'https:',
+    sameSite: 'strict',
+    path: '/',
+    expires: session.expiresAt,
+  }) as const
 
 /** Failed sign-ins in a row before an address is locked out of a username, and for how long. */
 export const LOGIN_FAILURES = 5

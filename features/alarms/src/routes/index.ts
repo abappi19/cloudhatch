@@ -1,8 +1,6 @@
-import { eq } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
-import { db } from '@cloudhatch/db'
-import { projects } from '@cloudhatch/db/schema/orgs.schema'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { metricNames } from '@cloudhatch/feature-metrics'
 import { comparisons } from '../db/alarms.schema'
 import { createAlarm, deleteAlarm, findAlarm, listAlarms } from '../services/alarms.service'
@@ -11,11 +9,7 @@ const detail = (summary: string) => ({ tags: ['Monitoring'], summary })
 
 export const alarmsRoute = new Elysia({ prefix: '/v1/projects/:project/alarms' })
   .use(guard)
-  // ponytail: each project-scoped feature checks the project itself until features/projects exports a resolver.
-  .onBeforeHandle(async ({ params, status }) => {
-    const project = (params as { project: string }).project
-    if (!(await db.select({ id: projects.id }).from(projects).where(eq(projects.id, project)).get())) return status(404, 'Project not found')
-  })
+  .use(projectScope('alarm'))
   .get('/', ({ params }) => listAlarms(params.project), { detail: detail('List the alarms') })
   .post(
     '/',

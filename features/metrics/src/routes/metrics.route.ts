@@ -1,8 +1,6 @@
-import { eq } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
-import { db } from '@cloudhatch/db'
-import { projects } from '@cloudhatch/db/schema/orgs.schema'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { metricNames, metrics } from '../consts/metrics.const'
 import { queryMetric } from '../services/query.service'
 
@@ -11,11 +9,7 @@ const HOUR = 3_600_000
 // /v1/projects/:project/metrics
 export const metricsRoute = new Elysia()
   .use(guard)
-  // ponytail: each project-scoped feature checks the project itself until features/projects exports a resolver.
-  .onBeforeHandle(async ({ params, status }) => {
-    const project = (params as { project: string }).project
-    if (!(await db.select({ id: projects.id }).from(projects).where(eq(projects.id, project)).get())) return status(404, 'Project not found')
-  })
+  .use(projectScope('metrics'))
   .get(
     '/',
     async ({ params, query }) => {

@@ -1,8 +1,6 @@
-import { eq } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
-import { db } from '@cloudhatch/db'
-import { projects } from '@cloudhatch/db/schema/orgs.schema'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { metricNames } from '@cloudhatch/feature-metrics'
 import { createGroup, deleteGroup, findGroup, listGroups, updateGroup } from '../services/groups.service'
 
@@ -32,11 +30,7 @@ const sizes = 'minSize ≤ desiredCapacity ≤ maxSize must hold'
 
 export const groupsRoute = new Elysia({ prefix: '/v1/projects/:project/autoscaling-groups' })
   .use(guard)
-  // ponytail: each project-scoped feature checks the project itself until features/projects exports a resolver.
-  .onBeforeHandle(async ({ params, status }) => {
-    const project = (params as { project: string }).project
-    if (!(await db.select({ id: projects.id }).from(projects).where(eq(projects.id, project)).get())) return status(404, 'Project not found')
-  })
+  .use(projectScope('autoscaling-group'))
   .get('/', ({ params }) => listGroups(params.project), { detail: detail('List the auto-scaling groups') })
   .post(
     '/',

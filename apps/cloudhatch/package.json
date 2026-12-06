@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@cloudhatch/api": "workspace:*",
+    "@cloudhatch/backup": "workspace:*",
     "@cloudhatch/core": "workspace:*",
     "@cloudhatch/db": "workspace:*",
     "@cloudhatch/feature-iam": "workspace:*",

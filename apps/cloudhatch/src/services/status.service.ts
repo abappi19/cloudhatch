@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs'
 import { incusState } from '@cloudhatch/installer/incus-install'
 import { readNodeConfig } from './config.service'
 
-const reachable = (url: string) =>
+/** Whether cloudhatch answers at `url`. */
+export const reachable = (url: string) =>
   fetch(`${url}/health`, { signal: AbortSignal.timeout(3000) })
     .then((res) => res.ok)
     .catch(() => false)

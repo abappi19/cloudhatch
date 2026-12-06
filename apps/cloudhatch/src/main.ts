@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { existsSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { NODE_CONFIG } from './consts/node.const'
+import { DB_PATH, NODE_CONFIG } from './consts/paths.const'
 import { runAgent } from './services/agent.service'
 import { readNodeConfig, saveNodeConfig } from './services/config.service'
 import { joinCluster, prepareNode, printPreflight } from './services/join.service'
@@ -22,6 +22,8 @@ Commands:
   join <token> [--name <name>]
                         Install and set up Incus if needed, join the cluster, and run the agent (needs root)
   agent                 Run the agent of a node that has joined (needs root)
+  restore <file>        Put a backup in place of the control plane's database (stop the service first); the
+                        database it replaces is kept beside it
   uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete its database and node config
                         (stop the service first). Incus and its instances stay
 `
@@ -81,7 +83,7 @@ try {
     process.exitCode = up ? 0 : 3 // 3: not running, as systemctl and init scripts say it
   } else if (command === 'uninstall') {
     const { env } = await import('@cloudhatch/core/consts/env')
-    const files = dataFiles(process.env.CLOUDHATCH_DB ?? 'data/cloudhatch.db', NODE_CONFIG)
+    const files = dataFiles(DB_PATH, NODE_CONFIG)
     if (!values.purge) {
       console.log('Remove cloudhatch with your package manager: apt remove cloudhatch, dnf remove cloudhatch or brew uninstall cloudhatch.')
       console.log(`Then \`cloudhatch uninstall --purge\` deletes its data too: ${files.join(', ')}. Incus and its instances stay.`)
@@ -91,6 +93,13 @@ try {
         removed.length ? `Deleted ${removed.join(', ')}. Incus and its instances stay; \`incus list\` shows them.` : 'There was no cloudhatch data to delete.',
       )
     }
+  } else if (command === 'restore' && token) {
+    const { env } = await import('@cloudhatch/core/consts/env')
+    const { restoreBackup } = await import('./services/restore.service')
+    const saved = await restoreBackup(`http://localhost:${env.CLOUDHATCH_PORT}`, token, DB_PATH)
+    console.log(
+      `Restored ${token} to ${DB_PATH}.${saved ? ` The database it replaced is at ${saved}.` : ''} Start cloudhatch again: systemctl start cloudhatch`,
+    )
   } else if (command === 'preflight') process.exitCode = printPreflight() ? 0 : 1
   else if (command === 'join' && token) {
     needsRoot()

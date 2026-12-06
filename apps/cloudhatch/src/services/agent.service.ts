@@ -117,7 +117,15 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
     }
     ws.onmessage = (event) => {
       const frame = JSON.parse(String(event.data)) as ControlFrame
-      if (frame.type === 'call') answer(frame).then(send)
+      if (frame.type === 'call')
+        answer(frame)
+          // A call that throws (HAProxy's files without root, `wg` missing) is answered with the error; the
+          // agent and its other calls carry on.
+          .catch((error: Error): AgentFrame => {
+            console.error(`Answering ${frame.method} ${frame.path} failed: ${error.message}`)
+            return { type: 'result', id: frame.id, status: 500, body: { type: 'error', error: error.message, error_code: 500 } }
+          })
+          .then(send)
       if (frame.type === 'certificate' && renewing) {
         // From the next connection on, which the server's check of the old one doesn't care about.
         ;({ certificate, ca } = frame)

@@ -36,3 +36,9 @@ test('an unknown command prints the help and fails', async () => {
   expect(code).toBe(1)
   expect(out).toContain('Usage: cloudhatch <command>')
 })
+
+test('uninstall without --purge says how, and deletes nothing', async () => {
+  const { code, out } = await run('uninstall')
+  expect(code).toBe(0)
+  expect(out).toContain('apt remove cloudhatch')
+})

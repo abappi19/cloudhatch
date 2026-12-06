@@ -6,6 +6,7 @@ import { runAgent } from './services/agent.service'
 import { readNodeConfig, saveNodeConfig } from './services/config.service'
 import { joinCluster, prepareNode, printPreflight } from './services/join.service'
 import { status } from './services/status.service'
+import { dataFiles, purge } from './services/uninstall.service'
 import { nodeName } from './utils/node-name.util'
 
 const HELP = `Usage: cloudhatch <command>
@@ -21,6 +22,8 @@ Commands:
   join <token> [--name <name>]
                         Install and set up Incus if needed, join the cluster, and run the agent (needs root)
   agent                 Run the agent of a node that has joined (needs root)
+  uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete its database and node config
+                        (stop the service first). Incus and its instances stay
 `
 
 const { positionals, values } = parseArgs({
@@ -32,6 +35,7 @@ const { positionals, values } = parseArgs({
     'admin-username': { type: 'string' },
     'cluster-name': { type: 'string' },
     roles: { type: 'string' },
+    purge: { type: 'boolean' },
   },
 })
 const [command, token] = positionals
@@ -63,6 +67,18 @@ try {
     const { up, lines } = await status(`http://localhost:${env.CLOUDHATCH_PORT}`, NODE_CONFIG)
     console.log(lines.join('\n'))
     process.exitCode = up ? 0 : 3 // 3: not running, as systemctl and init scripts say it
+  } else if (command === 'uninstall') {
+    const { env } = await import('@cloudhatch/core/consts/env')
+    const files = dataFiles(process.env.CLOUDHATCH_DB ?? 'data/cloudhatch.db', NODE_CONFIG)
+    if (!values.purge) {
+      console.log('Remove cloudhatch with your package manager: apt remove cloudhatch, dnf remove cloudhatch or brew uninstall cloudhatch.')
+      console.log(`Then \`cloudhatch uninstall --purge\` deletes its data too: ${files.join(', ')}. Incus and its instances stay.`)
+    } else {
+      const removed = await purge(`http://localhost:${env.CLOUDHATCH_PORT}`, files)
+      console.log(
+        removed.length ? `Deleted ${removed.join(', ')}. Incus and its instances stay; \`incus list\` shows them.` : 'There was no cloudhatch data to delete.',
+      )
+    }
   } else if (command === 'preflight') process.exitCode = printPreflight() ? 0 : 1
   else if (command === 'join' && token) {
     needsRoot()

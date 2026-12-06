@@ -28,7 +28,7 @@ const root = process.getuid?.() === 0 ? '' : 'sudo '
 test('Debian and Ubuntu get the .deb, which starts the service', () => {
   const { code, out } = install({ os: 'Linux', osRelease: 'ID=debian\nVERSION_ID="13"\n' })
   expect(code).toBe(0)
-  expect(out).toContain('Downloading cloudhatch-linux-x64.deb')
+  expect(out).toContain('Download cloudhatch-linux-x64.deb')
   expect(out).toMatch(new RegExp(`\\+ ${root}apt-get install -y /.*/cloudhatch-linux-x64.deb`))
   expect(install({ os: 'Linux', arch: 'aarch64', osRelease: 'ID=pop\nID_LIKE="ubuntu debian"\n' }).out).toContain('cloudhatch-linux-arm64.deb')
 })
@@ -39,11 +39,10 @@ test('Fedora gets the .rpm, other Linux the plain binary', () => {
   expect(other).toMatch(/install -m 755 \/.*cloudhatch-linux-x64 \/usr\/local\/bin\/cloudhatch/)
 })
 
-test('a Mac installs with brew and starts it with brew services, or takes the binary without brew', () => {
+test('a Mac installs with brew, or takes the binary without brew', () => {
   const brew = install({ os: 'Darwin', arch: 'arm64', brew: true }).out
   expect(brew).toContain('+ brew install abappi19/tap/cloudhatch')
-  expect(brew).toContain('+ brew services restart cloudhatch')
-  expect(install({ os: 'Darwin', arch: 'arm64' }).out).toContain('Downloading cloudhatch-darwin-arm64')
+  expect(install({ os: 'Darwin', arch: 'arm64' }).out).toContain('Download cloudhatch-darwin-arm64')
 })
 
 test('--join joins after installing, with the token out of argv; unknown systems and options are refused', () => {

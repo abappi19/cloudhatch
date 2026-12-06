@@ -2,6 +2,7 @@ import { Elysia, t } from 'elysia'
 import { Name } from '../../../consts/name.const'
 import { guard, isClusterAdmin } from '@cloudhatch/core/middlewares/guard'
 import { record } from '@cloudhatch/feature-iam'
+import { enqueue } from '@cloudhatch/jobs'
 import { projectScope } from '../../../middlewares/project-scope.middleware'
 import { roleOn } from '../../../services/access.service'
 import { deleteProject, getProject, renameProject } from '../../../services/projects.service'
@@ -30,10 +31,16 @@ export const projectRoutes = new Elysia({ prefix: '/:project' })
     async ({ principal, projectId, status }) => {
       if (!isClusterAdmin(principal)) return status(403, { message: 'Only a cluster admin can delete projects.' })
       await deleteProject(projectId)
-      await record(principal, { resourceType: 'project', resourceId: projectId, projectId, action: 'project.delete' })
-      return { ok: true }
+      const job = await enqueue({ kind: 'project.delete', resourceType: 'project', resourceId: projectId, projectId, actor: principal!.id })
+      await record(principal, { resourceType: 'project', resourceId: projectId, projectId, action: 'project.delete', jobId: job.id })
+      return status(202, { jobId: job.id })
     },
-    { detail: { summary: 'Delete a project', description: 'It leaves every list and takes no new resources. Its name stays taken in its org.' } },
+    {
+      detail: {
+        summary: 'Delete a project',
+        description: 'It leaves every list and takes no new resources at once; a job then deletes its resources. Its name stays taken in its org.',
+      },
+    },
   )
   .use(membersRoutes)
   .use(serviceAccountsRoutes)

@@ -2,20 +2,37 @@ import { timingSafeEqual } from 'node:crypto'
 import { Elysia } from 'elysia'
 import { env } from '../consts/env.const'
 
+/** `METHOD /path` pairs a feature opens to callers without a token, such as signing in or the first-run setup. */
+export const openRoutes = new Set<string>()
+
 /** The only paths open without a token. Everything else, including any new route, needs one. */
-export const isOpen = (method: string, path: string) => method === 'GET' && (path === '/health' || path === '/openapi' || path.startsWith('/openapi/'))
+export const isOpen = (method: string, path: string) =>
+  openRoutes.has(`${method} ${path}`) || (method === 'GET' && (path === '/health' || path === '/openapi' || path.startsWith('/openapi/')))
 
 const sha256 = (text: string) => new Bun.CryptoHasher('sha256').update(text).digest()
 const admin = sha256(env.CLOUDHATCH_ADMIN_TOKEN)
 
-/** Who is calling. Only the admin token exists so far; users, sessions and access keys come in M8. */
-export type Principal = { kind: 'admin'; id: 'admin' }
+/**
+ * Who is calling: the admin token from the environment, or a user signed in through a session cookie, an
+ * API token or an access key (features/iam). `admin` is a cluster admin, who may do anything.
+ */
+export type Principal = { kind: 'admin'; id: 'admin' } | { kind: 'user'; id: string; admin: boolean; via: 'session' | 'token' | 'key'; credentialId: string }
+
+/** A sign-in method: the caller it finds in the request, or undefined when the request doesn't carry it. */
+export type Authenticate = (request: Request) => Principal | undefined | Promise<Principal | undefined>
+
+/** The sign-in methods features add (features/iam), tried in order after the admin token. */
+export const authenticators: Authenticate[] = []
 
 // The one guard. It runs before every route mounted after it, so a route is private unless `isOpen` lists
 // it. Handlers get `principal`. Comparing hashes keeps the comparison constant-time whatever the length.
-export const guard = new Elysia({ name: 'guard' }).derive({ as: 'scoped' }, ({ request, headers, status }) => {
+export const guard = new Elysia({ name: 'guard' }).derive({ as: 'scoped' }, async ({ request, headers, status }) => {
   if (isOpen(request.method, new URL(request.url).pathname)) return { principal: null }
   const token = headers.authorization?.match(/^Bearer (.+)$/)?.[1]
   if (token && timingSafeEqual(sha256(token), admin)) return { principal: { kind: 'admin', id: 'admin' } as Principal }
+  for (const authenticate of authenticators) {
+    const principal = await authenticate(request)
+    if (principal) return { principal }
+  }
   return status(401)
 })

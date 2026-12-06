@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { Elysia } from 'elysia'
-import { guard } from '../guard.middleware'
+import { authenticators, guard, openRoutes } from '../guard.middleware'
 
 // The token is the one @cloudhatch/testing/setup sets.
 const app = new Elysia()
@@ -19,4 +19,15 @@ test('every other path needs the admin token', async () => {
   const res = await get('/v1/whoami', 'test-admin-token')
   expect(res.status).toBe(200)
   expect(await res.json()).toEqual({ kind: 'admin', id: 'admin' })
+})
+
+test('features add open routes and sign-in methods', async () => {
+  openRoutes.add('GET /v1/whoami')
+  expect((await get('/v1/whoami')).status).toBe(200)
+  openRoutes.delete('GET /v1/whoami')
+  authenticators.push((request) =>
+    request.headers.get('authorization') === 'Bearer user-token' ? { kind: 'user', id: 'usr-1', admin: false, via: 'token', credentialId: 'tok-1' } : undefined,
+  )
+  expect(await (await get('/v1/whoami', 'user-token')).json()).toMatchObject({ kind: 'user', id: 'usr-1' })
+  expect((await get('/v1/whoami', 'other-token')).status).toBe(401)
 })

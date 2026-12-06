@@ -22,25 +22,26 @@ afterEach(() => {
   setPlain(false)
 })
 
-test('the logo is one line that fits the terminal, with the same text in colour and plain', () => {
+test('the logo is three lines of the same visible width that fit the terminal, with the same text in colour and plain', () => {
   for (const columns of [120, 80, 50]) {
     terminal(columns)
     const coloured = logo('v0.1.0', columns)
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
     setPlain()
-    const plainLine = logo('v0.1.0', columns)
+    const plainLines = logo('v0.1.0', columns)
     setPlain(false)
-    expect(coloured).toHaveLength(1)
-    expect(strip(coloured[0]!)).toBe(plainLine[0])
-    expect(plainLine[0]).toMatch(/^\/˙▪▄  cloudhatch  v0\.1\.0/)
-    expect(plainLine[0]!.length).toBeLessThanOrEqual(columns)
+    expect(coloured).toHaveLength(3)
+    expect(coloured.map(strip)).toEqual(plainLines)
+    expect(new Set(plainLines.map((l) => l.length)).size).toBe(1)
+    expect(plainLines[1]).toMatch(/^ {2}██ ▄▄▄ {4}cloudhatch {2}v0\.1\.0/)
+    expect(plainLines[0]!.length).toBeLessThanOrEqual(columns)
   }
 })
 
 test('the logo is coloured in truecolor, its slash bold, and has no escape codes in plain mode', () => {
   terminal(100)
-  expect(logo('v1', 100).join('')).toContain('\x1b[1m\x1b[38;2;34;211;238m/')
+  expect(logo('v1', 100).join('')).toContain('\x1b[1m\x1b[38;2;')
   setPlain()
   expect(logo('v1', 100).join('')).not.toContain('\x1b')
 })

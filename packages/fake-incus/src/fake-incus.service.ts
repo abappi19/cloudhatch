@@ -111,6 +111,12 @@ export function startFakeIncus(
     )
     if (storageAnswer) return storageAnswer
     if (area === 'images') {
+      // An uploaded image tarball, named by its SHA-256 as Incus names images.
+      if (req.method === 'POST' && typeof body === 'string') {
+        const fingerprint = new Bun.CryptoHasher('sha256').update(body).digest('hex')
+        published.set(fingerprint, { fingerprint, source: 'upload' })
+        return operation(`/1.0/images/${fingerprint}`, '', { fingerprint })
+      }
       if (req.method === 'POST') {
         const source = instances.get(body.source?.name)
         if (!source || source.project !== project) return error(404, 'Instance not found')

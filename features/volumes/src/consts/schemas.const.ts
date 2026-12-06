@@ -1,5 +1,4 @@
 import { t } from 'elysia'
-import { volumeFormats } from '../db/volumes.schema'
 
 const Limit = t.String({
   pattern: '^[1-9][0-9]*(iops|kB|MB|GB|KiB|MiB|GiB)$',

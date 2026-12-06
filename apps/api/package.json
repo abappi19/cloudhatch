@@ -32,6 +32,8 @@
     "@cloudhatch/feature-operations": "workspace:*",
     "@cloudhatch/feature-projects": "workspace:*",
     "@cloudhatch/feature-setup": "workspace:*",
+    "@cloudhatch/feature-snapshots": "workspace:*",
+    "@cloudhatch/feature-volumes": "workspace:*",
     "@cloudhatch/feature-vpcs": "workspace:*",
     "@cloudhatch/jobs": "workspace:*",
     "@elysiajs/openapi": "1.4.17",

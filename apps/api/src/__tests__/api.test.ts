@@ -19,5 +19,5 @@ test('the OpenAPI spec is open and lists the routes', async () => {
 
 test("the worker runs every feature's jobs that are wired in", async () => {
   const { handlers } = await import('../worker')
-  expect(Object.keys(handlers)).toEqual(expect.arrayContaining(['instance.create', 'alarm.evaluate']))
+  expect(Object.keys(handlers)).toEqual(expect.arrayContaining(['instance.create', 'alarm.evaluate', 'volume.create']))
 })

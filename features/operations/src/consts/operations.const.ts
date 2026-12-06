@@ -1,16 +1,14 @@
-import { dirname, join } from 'node:path'
+import { env } from '@cloudhatch/core/consts/env'
 
-// ponytail: read here, not through @cloudhatch/core's env, until core checks them with the rest.
-/** The control plane's database file, as @cloudhatch/db opens it. */
+/** The control plane's database file, read by name as @cloudhatch/db reads it; core checks it. */
 export const DB_PATH = process.env.CLOUDHATCH_DB ?? 'data/cloudhatch.db'
-/** Where backups go: CLOUDHATCH_BACKUP_DIR, or `backups/` beside the database. */
-export const BACKUP_DIR = process.env.CLOUDHATCH_BACKUP_DIR ?? join(dirname(DB_PATH), 'backups')
+export const BACKUP_DIR = env.CLOUDHATCH_BACKUP_DIR
 export const BACKUP_EVERY_MS = 24 * 3_600_000
 export const BACKUPS_KEPT = 7
 /** The services the health page checks, when they are set up: name and URL of its `/health`. */
 export const SERVICES = [
-  ['metrics', process.env.CLOUDHATCH_VICTORIAMETRICS_URL],
-  ['logs', process.env.CLOUDHATCH_VICTORIALOGS_URL],
+  ['metrics', env.CLOUDHATCH_VICTORIAMETRICS_URL],
+  ['logs', env.CLOUDHATCH_VICTORIALOGS_URL],
 ] as const
 
 /** The backup job's resource: there is one, for the whole cluster. */

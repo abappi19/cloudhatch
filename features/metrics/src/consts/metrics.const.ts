@@ -1,6 +1,8 @@
-// ponytail: read here, not through @cloudhatch/core's env, until core checks it with the rest. Unset means
-// no VictoriaMetrics: samples are dropped and queries come back empty, so alarms read INSUFFICIENT_DATA.
-export const VICTORIAMETRICS_URL = process.env.CLOUDHATCH_VICTORIAMETRICS_URL
+import { env } from '@cloudhatch/core/consts/env'
+
+// Unset means no VictoriaMetrics: samples are dropped and queries come back empty, so alarms read
+// INSUFFICIENT_DATA.
+export const VICTORIAMETRICS_URL = env.CLOUDHATCH_VICTORIAMETRICS_URL
 
 /** The series written per instance, Prometheus-style: counters end in `_total`. */
 export const series = {

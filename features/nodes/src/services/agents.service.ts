@@ -1,6 +1,7 @@
 import { and, eq, lt } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
+import { issueNodeCertificate } from '@cloudhatch/feature-pki'
 import { incus, type IncusTransport } from '@cloudhatch/incus'
 import type { AgentFrame, ControlFrame } from '@cloudhatch/protocol'
 import { accepts, PROTOCOL } from '@cloudhatch/protocol/version'
@@ -56,6 +57,12 @@ export async function onFrame(nodeId: string, ws: AgentSocket, frame: AgentFrame
   if (frame.type === 'event') {
     for (const listener of incusEventListeners) listener(nodeId, frame.event).catch((e) => console.error(`An Incus event listener failed for ${nodeId}:`, e))
     return
+  }
+  if (frame.type === 'renew') {
+    const issued = await issueNodeCertificate(nodeId, frame.csr).catch((error: Error) => error)
+    // A removed node's certificates are revoked, so it gets no new one: it is told why, and goes.
+    if (issued instanceof Error) return ws.close(4003, issued.message)
+    return send(ws, { type: 'certificate', certificate: issued.certificate, ca: issued.ca })
   }
   connection.pending.get(frame.id)?.resolve({ status: frame.status, body: frame.body })
   connection.pending.delete(frame.id)

@@ -67,7 +67,7 @@ const needsRoot = () => {
 try {
   if (command === 'serve') {
     // A node that joined another control plane runs only its agent; otherwise this is the control plane.
-    if (existsSync(NODE_CONFIG)) runAgent(readNodeConfig(NODE_CONFIG))
+    if (existsSync(NODE_CONFIG)) runAgent(readNodeConfig(NODE_CONFIG), { onRenewed: (renewed) => saveNodeConfig(NODE_CONFIG, renewed) })
     else {
       // Before core's env loads (serve.service): it makes the object store's admin key the env reads.
       await (await import('@cloudhatch/installer/object-store')).prepareObjectStore()
@@ -141,7 +141,7 @@ try {
     console.log(`Joined as ${name} (${config.nodeId}). The cloudhatch service runs its agent; restart it if it is already running.`)
   } else if (command === 'agent') {
     needsRoot()
-    runAgent(readNodeConfig(NODE_CONFIG))
+    runAgent(readNodeConfig(NODE_CONFIG), { onRenewed: (renewed) => saveNodeConfig(NODE_CONFIG, renewed) })
   } else {
     console.log(HELP)
     process.exitCode = command && !values.help ? 1 : 0

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest'
 import { Elysia } from 'elysia'
 import { agentListenerTls } from '@cloudhatch/feature-pki'
 import { connectAgent } from '@cloudhatch/protocol/connect'
+import { newNodeKey } from '@cloudhatch/protocol/node-key'
 import { PROTOCOL } from '@cloudhatch/protocol/version'
 import { agentListener, callAgent, incusFor, incusJoinFor, incusOn, joinIncusCluster } from '../index'
 import { ADMIN, call, joinAs } from './helpers'
@@ -131,6 +132,12 @@ test('hello makes the node ready, calls go through the agent, and closing makes 
   expect(init).toMatchObject({ method: 'POST', path: '/cloudhatch/incus-init', body: { name: nodeId, address: '100.96.0.1', bootstrap: true } })
   a.send({ type: 'result', id: init.id, status: 200, body: { type: 'sync', status: 'Success', status_code: 200, metadata: null } })
   await setUp
+
+  // A new certificate for a new key, before the old one runs out.
+  const { csr } = await newNodeKey(nodeId)
+  a.send({ type: 'renew', csr })
+  await until(() => a.frames.length > 6)
+  expect(a.frames[6]).toMatchObject({ type: 'certificate', certificate: expect.stringContaining('BEGIN CERTIFICATE'), ca: joined.ca })
 
   a.ws.close()
   await a.closed

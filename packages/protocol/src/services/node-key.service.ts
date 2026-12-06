@@ -14,3 +14,9 @@ export async function newNodeKey(name: string) {
   const key = x509.PemConverter.encode(await crypto.subtle.exportKey('pkcs8', keys.privateKey), 'PRIVATE KEY')
   return { key, csr: csr.toString('pem') }
 }
+
+/** When the certificate (PEM) runs out. */
+export const certificateExpires = (certificate: string) => new x509.X509Certificate(certificate).notAfter
+
+/** How long before its certificate runs out an agent asks for a new one. */
+export const RENEW_BEFORE_MS = 10 * 24 * 3600_000

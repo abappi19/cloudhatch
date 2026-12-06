@@ -1,9 +1,10 @@
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app } from '@cloudhatch/api'
 import { startFakeIncus } from '@cloudhatch/fake-incus'
 import { incusEventListeners, incusOn } from '@cloudhatch/feature-nodes'
+import { certificateExpires } from '@cloudhatch/protocol/node-key'
 import { runAgent } from '../services/agent.service'
 import { joinCluster } from '../services/join.service'
 import { startListeners } from './listeners'
@@ -76,4 +77,18 @@ test('a used token is refused with the reason', async () => {
   const { token } = await (await fetch(`${url}/v1/nodes/join-tokens`, { method: 'POST', headers: admin, body: '{}' })).json()
   await joinCluster(token, 'node-once')
   await expect(joinCluster(token, 'node-twice')).rejects.toThrow('The join token is wrong, used or expired.')
+})
+
+test('an agent whose certificate runs out within 10 days gets a new one, and hands it over to be kept', async () => {
+  const { token } = await (await fetch(`${url}/v1/nodes/join-tokens`, { method: 'POST', headers: admin, body: '{}' })).json()
+  const config = await joinCluster(token, 'node-renew')
+  // 25 of the certificate's 30 days later, by the clock both sides read.
+  vi.setSystemTime(Date.now() + 25 * 24 * 3600_000)
+  let renewed: typeof config | undefined
+  const agent = runAgent(config, { socket, onRenewed: (next) => (renewed = next) })
+  await until(async () => renewed !== undefined)
+  vi.useRealTimers()
+  agent.stop()
+  expect(renewed!.key).not.toBe(config.key)
+  expect(certificateExpires(renewed!.certificate).getTime()).toBeGreaterThan(certificateExpires(config.certificate).getTime())
 })

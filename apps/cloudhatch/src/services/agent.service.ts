@@ -4,6 +4,7 @@ import { unixTransport } from '@cloudhatch/incus'
 import { INCUS_SOCKET } from '@cloudhatch/installer/consts/incus'
 import { HEARTBEAT_MS, type AgentFrame, type ControlFrame } from '@cloudhatch/protocol'
 import { connectAgent } from '@cloudhatch/protocol/connect'
+import { certificateExpires, newNodeKey, RENEW_BEFORE_MS } from '@cloudhatch/protocol/node-key'
 import { HAPROXY_PATH } from '@cloudhatch/protocol/haproxy'
 import { INCUS_INIT_PATH } from '@cloudhatch/protocol/incus-init'
 import { OVERLAY_PATH } from '@cloudhatch/protocol/overlay'
@@ -40,9 +41,13 @@ const hello = (incus: Awaited<ReturnType<typeof incusReadiness>>): AgentFrame =>
  * The node agent: keeps the websocket to the control plane open (reconnecting with backoff up to 30 s),
  * says hello, sends a heartbeat every HEARTBEAT_MS with the disk and where Incus is, and passes each call
  * to the Incus on `socket`.
- * Incus's lifecycle events on the node are relayed as `event` frames.
+ * Incus's lifecycle events on the node are relayed as `event` frames. Before its certificate runs out it
+ * asks for a new one, uses it from the next connection, and hands it to `onRenewed` to keep.
  */
-export function runAgent({ url, nodeId, secret, key, certificate, ca }: NodeConfig, { socket = INCUS_SOCKET }: { socket?: string } = {}) {
+export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed }: { socket?: string; onRenewed?: (config: NodeConfig) => void } = {}) {
+  const { url, nodeId, secret } = config
+  let { key, certificate, ca } = config
+  let renewing: string | undefined // the key whose certificate request is out
   const local = unixTransport(socket)
   let ws: WebSocket | undefined
   let beat: ReturnType<typeof setInterval> | undefined
@@ -83,17 +88,40 @@ export function runAgent({ url, nodeId, secret, key, certificate, ca }: NodeConf
     }
   }
 
+  // Asks for a new certificate when this one runs out within RENEW_BEFORE_MS, once per key.
+  async function renewIfDue() {
+    if (renewing || certificateExpires(certificate).getTime() - Date.now() > RENEW_BEFORE_MS) return
+    const next = await newNodeKey(nodeId)
+    renewing = next.key
+    send({ type: 'renew', csr: next.csr })
+  }
+
   function connect() {
     ws = connectAgent(url, nodeId, secret, { ca, cert: certificate, key })
     ws.onopen = () => {
       delay = 1000
-      incusReadiness(local).then((incus) => send(hello(incus)))
+      // A request left unanswered by the last connection is asked again; nothing counts before `hello`.
+      renewing = undefined
+      incusReadiness(local).then((incus) => {
+        send(hello(incus))
+        renewIfDue()
+      })
       relayEvents()
-      beat = setInterval(async () => send({ type: 'heartbeat', diskFreeGb: disk().diskFreeGb, incus: await incusReadiness(local) }), HEARTBEAT_MS)
+      beat = setInterval(async () => {
+        send({ type: 'heartbeat', diskFreeGb: disk().diskFreeGb, incus: await incusReadiness(local) })
+        renewIfDue()
+      }, HEARTBEAT_MS)
     }
     ws.onmessage = (event) => {
       const frame = JSON.parse(String(event.data)) as ControlFrame
       if (frame.type === 'call') answer(frame).then(send)
+      if (frame.type === 'certificate' && renewing) {
+        // From the next connection on, which the server's check of the old one doesn't care about.
+        ;({ certificate, ca } = frame)
+        key = renewing
+        renewing = undefined
+        onRenewed?.({ ...config, key, certificate, ca })
+      }
     }
     ws.onclose = (event) => {
       clearInterval(beat)

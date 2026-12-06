@@ -45,8 +45,14 @@ export const Call = t.Object({
 /** Agent → control plane: one Incus lifecycle event from the node (an instance started, a volume was made), as Incus sent it. */
 export const IncusEvent = t.Object({ type: t.Literal('event'), event: t.Unknown() })
 
-export const AgentFrame = t.Union([Hello, Heartbeat, Result, IncusEvent])
-export const ControlFrame = t.Union([Welcome, Call])
+/** Agent → control plane: a request for a new certificate (its new key stays on the node), sent before the current one runs out. */
+export const Renew = t.Object({ type: t.Literal('renew'), csr: t.String({ maxLength: 8192 }) })
+
+/** Control plane → agent: the certificate the internal CA signed for that request, which the agent uses from its next connection. */
+export const Certificate = t.Object({ type: t.Literal('certificate'), certificate: t.String(), ca: t.String() })
+
+export const AgentFrame = t.Union([Hello, Heartbeat, Result, IncusEvent, Renew])
+export const ControlFrame = t.Union([Welcome, Call, Certificate])
 export type AgentFrame = typeof AgentFrame.static
 export type ControlFrame = typeof ControlFrame.static
 

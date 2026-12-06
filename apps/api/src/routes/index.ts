@@ -2,8 +2,10 @@ import { Elysia } from 'elysia'
 import { activityFeature } from '@cloudhatch/feature-activity'
 import { alarmsFeature } from '@cloudhatch/feature-alarms'
 import { autoscalingFeature } from '@cloudhatch/feature-autoscaling'
+import { imagesFeature } from '@cloudhatch/feature-images'
 import { instanceTypesFeature } from '@cloudhatch/feature-instance-types'
 import { keyPairsFeature } from '@cloudhatch/feature-keypairs'
+import { instancesFeature } from '@cloudhatch/feature-instances'
 import { logsFeature } from '@cloudhatch/feature-logs'
 import { metricsFeature } from '@cloudhatch/feature-metrics'
 import { nodesFeature } from '@cloudhatch/feature-nodes'
@@ -19,6 +21,8 @@ export const routes = new Elysia()
   .use(healthRoute)
   .use(instanceTypesFeature)
   .use(keyPairsFeature)
+  .use(imagesFeature)
+  .use(instancesFeature)
   .use(nodesFeature)
   .use(iam)
   .use(projects)

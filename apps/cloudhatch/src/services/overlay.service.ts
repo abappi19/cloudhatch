@@ -19,17 +19,23 @@ const CONF_FILE = '/etc/wireguard/wg0.conf'
 // The interfaces Incus, OVN and the overlay make on the node: never an address another node should dial.
 const VIRTUAL = /^(lo|wg|ch|incus|veth|tap|br-int|ovs|genev)/
 
+/** A WireGuard key in `text`: `wg genkey` prints a warning beside it when its umask isn't 077. */
+const keyIn = (text: string) => text.match(/^[A-Za-z0-9+/]{43}=$/m)?.[0]
+/** The node's private key, read from `keyFile`, or undefined when there is none (an older file with the warning in it still reads). */
+const privateKey = (keyFile: string) => (existsSync(keyFile) ? keyIn(readFileSync(keyFile, 'utf8')) : undefined)
+
 const error = (status: number, message: string) => ({ status, body: { type: 'error', error: message, error_code: status } })
 
 /** `GET /cloudhatch/overlay`: the node's WireGuard public key, made on first use, and its IPv4 addresses. */
 export function overlayInfo({ keyFile = KEY_FILE, run = exec }: Paths = {}) {
-  if (!existsSync(keyFile)) {
+  if (!privateKey(keyFile)) {
     const made = run(['wg', 'genkey'])
-    if (!made.ok) return error(500, `Making the WireGuard key failed (is wireguard-tools installed?): ${made.output}`)
+    const key = keyIn(made.output)
+    if (!made.ok || !key) return error(500, `Making the WireGuard key failed (is wireguard-tools installed?): ${made.output}`)
     mkdirSync(dirname(keyFile), { recursive: true })
-    writeFileSync(keyFile, `${made.output}\n`, { mode: 0o600 })
+    writeFileSync(keyFile, `${key}\n`, { mode: 0o600 })
   }
-  const publicKey = run(['wg', 'pubkey'], readFileSync(keyFile, 'utf8'))
+  const publicKey = run(['wg', 'pubkey'], `${privateKey(keyFile)}\n`)
   if (!publicKey.ok) return error(500, `Reading the WireGuard public key failed: ${publicKey.output}`)
   const addresses = Object.entries(networkInterfaces())
     .filter(([name]) => !VIRTUAL.test(name))
@@ -54,9 +60,10 @@ const render = (key: string, { address, peers }: OverlayConfig) =>
  */
 export function applyOverlay(body: unknown, { keyFile = KEY_FILE, confFile = CONF_FILE, run = exec }: Paths = {}) {
   if (!isOverlayConfig(body)) return error(400, 'The body is not an overlay config.')
-  if (!existsSync(keyFile)) return error(409, 'The node has no WireGuard key yet; read GET /cloudhatch/overlay first.')
+  const key = privateKey(keyFile)
+  if (!key) return error(409, 'The node has no WireGuard key yet; read GET /cloudhatch/overlay first.')
   mkdirSync(dirname(confFile), { recursive: true })
-  writeFileSync(confFile, render(readFileSync(keyFile, 'utf8').trim(), body), { mode: 0o600 })
+  writeFileSync(confFile, render(key, body), { mode: 0o600 })
   run(['sysctl', '-w', 'net.ipv4.ip_forward=1'])
   let result: ReturnType<Run>
   if (run(['ip', 'link', 'show', 'wg0']).ok) {

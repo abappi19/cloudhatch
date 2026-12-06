@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { applyOverlay, overlayInfo, type Run } from '../services/overlay.service'
@@ -28,6 +28,23 @@ test('makes a key once and reports the public one', () => {
   overlayInfo(paths)
   expect(commands.filter((c) => c === 'wg genkey')).toHaveLength(1)
   expect(readFileSync(paths.keyFile, 'utf8').trim()).toBe(PRIVATE)
+})
+
+test('keeps only the key when wg genkey warns beside it, and reads a key file saved with the warning in it', () => {
+  const { paths } = setup(false)
+  const warned = {
+    ...paths,
+    run: ((cmd) =>
+      cmd[1] === 'genkey'
+        ? { ok: true, output: `${PRIVATE}\nWarning: writing to world accessible file.\nConsider setting the umask to 077 and trying again.` }
+        : paths.run(cmd)) as Run,
+  }
+  expect(overlayInfo(warned)).toMatchObject({ status: 200, body: { publicKey: PUBLIC } })
+  expect(readFileSync(paths.keyFile, 'utf8')).toBe(`${PRIVATE}\n`)
+  writeFileSync(paths.keyFile, `${PRIVATE}\nWarning: writing to world accessible file.\n`) // as saved before
+  const piped: string[] = []
+  overlayInfo({ ...paths, run: (cmd, input) => (piped.push(input ?? ''), paths.run(cmd)) })
+  expect(piped).toEqual([`${PRIVATE}\n`])
 })
 
 test('writes wg0.conf, brings wg0 up the first time and syncs it after', () => {

@@ -55,7 +55,6 @@ test('makes an image from a stopped instance, launches from it, and deletes it',
   expect(fake.images.has(made.fingerprint)).toBe(true)
   expect(await imageSource(project!.id, image.id)).toEqual({
     source: { type: 'image', fingerprint: made.fingerprint },
-    nodeId: node!.id,
     arch: 'x86_64',
     vm: false,
   })

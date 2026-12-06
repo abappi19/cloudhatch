@@ -29,8 +29,8 @@ export async function findImage(projectId: string, id: string) {
 }
 
 /**
- * Where an instance launched from image `id` gets it: the Incus `source`, and for a project's own image the
- * node that holds it (an instance placed elsewhere copies it from there), its arch and whether it's a VM's.
+ * Where an instance launched from image `id` gets it: the Incus `source`, and for a project's own image its
+ * arch and whether it's a VM's. A cluster shares its images, so any node can launch from one.
  * Undefined when there's no such image or it isn't available yet.
  */
 export async function imageSource(projectId: string, id: string) {
@@ -38,7 +38,7 @@ export async function imageSource(projectId: string, id: string) {
   if (image) return { source: { type: 'image', alias: image.alias, ...IMAGE_SERVER } satisfies InstancesPost['source'] }
   const mine = await own(projectId, id)
   if (mine?.status !== 'available' || !mine.fingerprint) return undefined
-  return { source: { type: 'image', fingerprint: mine.fingerprint } satisfies InstancesPost['source'], nodeId: mine.nodeId, arch: mine.arch, vm: mine.vm }
+  return { source: { type: 'image', fingerprint: mine.fingerprint } satisfies InstancesPost['source'], arch: mine.arch, vm: mine.vm }
 }
 
 /** Starts making an image from a stopped instance (the `image.create` job). */

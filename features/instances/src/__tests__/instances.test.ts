@@ -10,12 +10,7 @@ import { instanceJobs, instancesApi } from '..'
 import { call, fake, insertKey, node, project, runJobs } from './fixtures'
 
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-instances-${process.pid}.sock`)
-// Each node's Incus is a fake: `socket` unless `sockets` names another.
-const sockets = vi.hoisted((): Record<string, string> => ({}))
-vi.mock('@cloudhatch/feature-nodes', async () => {
-  const { incus } = await import('@cloudhatch/incus')
-  return { incusOn: (nodeId: string) => incus({ socket: sockets[nodeId] ?? socket }) }
-})
+vi.mock('@cloudhatch/feature-nodes', async () => ({ incusOn: (await import('@cloudhatch/incus')).incus.bind(null, { socket }) }))
 const incus = fake(socket)
 afterEach(() => vi.useRealTimers())
 
@@ -82,7 +77,7 @@ test('stops, starts, reboots, resizes and reads the console of an instance', asy
   ])
 })
 
-test('makes an image from a stopped instance, and copies it to the node an instance from it lands on', async () => {
+test('makes an image from a stopped instance and launches from it', async () => {
   const { body: source } = await launch({ kind: 'container' })
   await runJobs()
   expect((await call('POST', `/${source.id}/create-image`, { name: 'golden' })).status).toBe(409)
@@ -93,24 +88,12 @@ test('makes an image from a stopped instance, and copies it to the node an insta
   await runJobs()
   expect(await launch({ imageId: image.id })).toMatchObject({ status: 400, body: `Image ${image.id} is for containers` })
 
-  // Only a second node is open, and its Incus doesn't have the image yet.
-  const otherSocket = `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-instances-2-${process.pid}.sock`
-  const other = fake(otherSocket)
-  const [node2] = await db
-    .insert(nodes)
-    .values({ name: 'node-2', roles: ['compute'], status: 'ready', arch: 'x86_64', cpus: 64, memoryMb: 262144, kvm: true })
-    .returning()
-  sockets[node2!.id] = otherSocket
-  await db.update(nodes).set({ status: 'draining' }).where(eq(nodes.id, node!.id))
   const { body: copy } = await launch({ imageId: image.id, kind: 'container' })
   await runJobs()
-  await db.update(nodes).set({ status: 'ready' }).where(eq(nodes.id, node!.id))
-  await db.update(nodes).set({ status: 'offline' }).where(eq(nodes.id, node2!.id)) // the tests after this use the first node
-
-  expect((await call('GET', `/${copy.id}`)).body).toMatchObject({ state: 'running', nodeId: node2!.id })
+  expect((await call('GET', `/${copy.id}`)).body).toMatchObject({ state: 'running', nodeId: node!.id })
   const [{ fingerprint }] = await db.select({ fingerprint: images.fingerprint }).from(images).where(eq(images.id, image.id))
-  expect(other.images.has(fingerprint!)).toBe(true)
-  expect(other.instances.has(copy.id)).toBe(true)
+  expect(incus.instances.get(copy.id)).toBeDefined()
+  expect(incus.images.has(fingerprint!)).toBe(true)
 })
 
 test('terminates an instance and deletes it from Incus', async () => {
@@ -139,8 +122,7 @@ test('resumes a create that crashed after Incus made the instance, without makin
   // A worker places it and makes it in Incus, then dies before the engine saves the step.
   const job = (await claim('dead-worker'))!
   const placed = await instanceJobs['instance.create']!(job)
-  expect(placed).toEqual({ next: 'copy' })
-  expect(await instanceJobs['instance.create']!({ ...job, step: 'copy' })).toEqual({ next: 'create' })
+  expect(placed).toEqual({ next: 'create' })
   await instanceJobs['instance.create']!({ ...job, step: 'create' })
   expect(incus.instances.has(instance.id)).toBe(true)
 

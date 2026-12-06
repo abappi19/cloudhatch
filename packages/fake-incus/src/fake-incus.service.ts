@@ -53,7 +53,7 @@ export function startFakeIncus(
   const operations = new Map<string, Operation>()
   const network = fakeNetworks()
   const storage = fakeStorage(instances, pools)
-  const address = `${socket.split('/').pop()}:8443` // what it reports as its HTTPS address
+  const address = `${socket.split('/').pop()}:8443` // the cluster address a join token carries
   const published = new Map<string, { fingerprint: string; source: string }>() // images made from instances, by fingerprint
 
   const operation = (resource: string, err = '', metadata: Record<string, unknown> | null = null) => {
@@ -82,7 +82,7 @@ export function startFakeIncus(
       return sync({
         api_version: '1.0',
         auth: 'trusted',
-        environment: { server_version: '6.0-fake', architectures: ['x86_64'], addresses: [address], certificate: 'fake-certificate' },
+        environment: { server_version: '6.0-fake', architectures: ['x86_64'] },
       })
     if (area === 'operations' && id && operations.has(id)) return sync(operations.get(id))
     if (area === 'cluster' && id === 'members' && !sub && req.method === 'POST') {
@@ -109,14 +109,6 @@ export function startFakeIncus(
     )
     if (storageAnswer) return storageAnswer
     if (area === 'images') {
-      // A pull from another Incus: the fake takes the image on trust, given a secret.
-      if (req.method === 'POST' && !id && body.source?.mode === 'pull') {
-        if (!body.source.secret) return error(403, 'Not authorized')
-        published.set(body.source.fingerprint, { fingerprint: body.source.fingerprint, source: body.source.server })
-        return operation(`/1.0/images/${body.source.fingerprint}`)
-      }
-      if (req.method === 'POST' && id && sub === 'secret' && published.has(id)) return operation(`/1.0/images/${id}`, '', { secret: crypto.randomUUID() })
-      if (req.method === 'GET' && id && published.has(id)) return sync({ fingerprint: id, architecture: 'x86_64' })
       if (req.method === 'POST') {
         const source = instances.get(body.source?.name)
         if (!source || source.project !== project) return error(404, 'Instance not found')

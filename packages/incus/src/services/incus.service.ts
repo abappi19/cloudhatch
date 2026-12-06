@@ -1,7 +1,6 @@
 import type { NetworkAcl, NetworkForward, NetworkLoadBalancer, NetworksPost, Network } from '../types/network.type'
 import type { StorageVolume, StorageVolumePut, StorageVolumeSnapshot, StorageVolumesPost } from '../types/storage.type'
 import type {
-  ImagePull,
   Instance,
   InstanceExecPost,
   InstancePut,
@@ -129,12 +128,6 @@ export function incus({
       publish: (instance: string, properties: Record<string, string> = {}) =>
         async_('POST', '/1.0/images', { source: { type: 'instance', name: instance }, properties }),
       delete: (fingerprint: string) => async_('DELETE', `/1.0/images/${fingerprint}`),
-      get: (fingerprint: string) => sync<{ fingerprint: string; architecture: string }>('GET', `/1.0/images/${fingerprint}`),
-      /** A one-time secret another Incus pulls this image with: the operation's `metadata.secret`. The operation runs until it is used. */
-      secret: (fingerprint: string) => async_('POST', `/1.0/images/${fingerprint}/secret`),
-      /** Pulls an image from another Incus over HTTPS. */
-      pull: ({ server, fingerprint, secret, certificate }: ImagePull) =>
-        async_('POST', '/1.0/images', { source: { type: 'image', mode: 'pull', protocol: 'incus', server, fingerprint, secret, certificate } }),
     },
     networks: {
       ...collection<Network, NetworksPost>('/1.0/networks'),

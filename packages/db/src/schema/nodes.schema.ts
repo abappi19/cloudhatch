@@ -15,6 +15,7 @@ export const nodes = sqliteTable('nodes', {
   cpus: integer('cpus'),
   memoryMb: integer('memory_mb'),
   kvm: integer('kvm', { mode: 'boolean' }),
+  kvmReason: text('kvm_reason'), // why the node can't run VMs, as its agent said
   // The disk under Incus's storage, in GB: its size, and what's free as of the last heartbeat.
   diskGb: integer('disk_gb'),
   diskFreeGb: integer('disk_free_gb'),

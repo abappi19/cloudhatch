@@ -38,12 +38,9 @@ test('a viewer reads but may not change; as an editor they may', async ({ page, 
     .getByRole('button', { name: /Create/ })
     .last()
     .click()
+  // The console leaves /users/new only once the create call is accepted; going on sooner aborts it.
+  await expect(page).toHaveURL(/\/users$/)
   await page.goto('/members')
-  // ponytail: the Members page sometimes comes up without the newest user until it loads again; find out why.
-  await expect(async () => {
-    await page.reload()
-    await expect(page.getByRole('option', { name: user.username })).toBeAttached({ timeout: 3000 })
-  }).toPass({ timeout: 20_000 })
   await page.getByLabel('User').selectOption({ label: user.username })
   await page.getByLabel('Role', { exact: true }).selectOption('viewer')
   await page.getByRole('button', { name: /Add/ }).click()

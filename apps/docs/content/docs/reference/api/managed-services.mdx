@@ -27,16 +27,16 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 
 **Body** (JSON)
 
-| Name          | Type                                           | Required | Notes                                                                         |
-| ------------- | ---------------------------------------------- | -------- | ----------------------------------------------------------------------------- |
-| `name`        | string                                         | yes      | Lower-case letters, digits and dashes, starting with a letter.                |
-| `engine`      | "postgresql", "valkey", "nats", "umami", "zot" | yes      | Default "postgresql".                                                         |
-| `version`     | string                                         | yes      | One of the engine's versions, such as `17` for PostgreSQL.                    |
-| `size`        | "small", "medium", "large"                     | yes      | Default "small".                                                              |
-| `storageGb`   | integer                                        | yes      | Default 10. From 1 to 4096.                                                   |
-| `subnetId`    | string                                         | yes      | The subnet the service gets its private IP in.                                |
-| `keepBackups` | integer                                        | no       | How many of the newest daily backups to keep (7 unless given). From 1 to 365. |
-| `keepDays`    | integer or null                                | no       | Also keep daily backups younger than this many days.                          |
+| Name          | Type                                                                         | Required | Notes                                                                         |
+| ------------- | ---------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------- |
+| `name`        | string                                                                       | yes      | Lower-case letters, digits and dashes, starting with a letter.                |
+| `engine`      | "postgresql", "postgresql-pitr", "mariadb", "valkey", "nats", "umami", "zot" | yes      | Default "postgresql".                                                         |
+| `version`     | string                                                                       | yes      | One of the engine's versions, such as `17` for PostgreSQL.                    |
+| `size`        | "small", "medium", "large"                                                   | yes      | Default "small".                                                              |
+| `storageGb`   | integer                                                                      | yes      | Default 10. From 1 to 4096.                                                   |
+| `subnetId`    | string                                                                       | yes      | The subnet the service gets its private IP in.                                |
+| `keepBackups` | integer                                                                      | no       | How many of the newest daily backups to keep (7 unless given). From 1 to 365. |
+| `keepDays`    | integer or null                                                              | no       | Also keep daily backups younger than this many days.                          |
 
 ## Get a managed service
 
@@ -124,7 +124,7 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 | `project` | string (path) | yes      |       |
 | `service` | string (path) | yes      |       |
 
-## List a PostgreSQL service's databases
+## List an SQL service's databases
 
 `GET /v1/projects/{project}/managed-services/{service}/databases`
 
@@ -135,7 +135,7 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 | `project` | string (path) | yes      |       |
 | `service` | string (path) | yes      |       |
 
-## Create a database in a PostgreSQL service
+## Create a database in an SQL service (PostgreSQL or MariaDB)
 
 `POST /v1/projects/{project}/managed-services/{service}/databases`
 
@@ -164,6 +164,34 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 | `project`  | string (path) | yes      |                                             |
 | `service`  | string (path) | yes      |                                             |
 | `database` | string (path) | yes      | Lower-case letters, digits and underscores. |
+
+## Publish a registry over HTTPS at a hostname, with a certificate from ACME
+
+`PUT /v1/projects/{project}/managed-services/{service}/hostname`
+
+**Parameters**
+
+| Name      | Type          | Required | Notes |
+| --------- | ------------- | -------- | ----- |
+| `project` | string (path) | yes      |       |
+| `service` | string (path) | yes      |       |
+
+**Body** (JSON)
+
+| Name       | Type     | Required | Notes                                                                                             |
+| ---------- | -------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `hostname` | hostname | yes      | A name in one of the project's DNS zones, such as `registry.example.com`. At most 253 characters. |
+
+## Stop publishing a registry at its hostname
+
+`DELETE /v1/projects/{project}/managed-services/{service}/hostname`
+
+**Parameters**
+
+| Name      | Type          | Required | Notes |
+| --------- | ------------- | -------- | ----- |
+| `project` | string (path) | yes      |       |
+| `service` | string (path) | yes      |       |
 
 ## List a NATS service's queues
 
@@ -273,6 +301,24 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 | Name   | Type                       | Required | Notes            |
 | ------ | -------------------------- | -------- | ---------------- |
 | `size` | "small", "medium", "large" | yes      | Default "small". |
+
+## Make a new PostgreSQL service from this one's backups and WAL, as it was at a point in time
+
+`POST /v1/projects/{project}/managed-services/{service}/restore-to-time`
+
+**Parameters**
+
+| Name      | Type          | Required | Notes |
+| --------- | ------------- | -------- | ----- |
+| `project` | string (path) | yes      |       |
+| `service` | string (path) | yes      |       |
+
+**Body** (JSON)
+
+| Name   | Type      | Required | Notes                                                |
+| ------ | --------- | -------- | ---------------------------------------------------- |
+| `name` | string    | yes      | The new service.                                     |
+| `time` | date-time | yes      | The moment to restore to, since the source was made. |
 
 ## Start a stopped managed service
 
@@ -433,7 +479,7 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 | ---------- | -------- | -------- | ----- |
 | `receipts` | string[] | yes      |       |
 
-## List a PostgreSQL service's users
+## List an SQL service's users
 
 `GET /v1/projects/{project}/managed-services/{service}/users`
 
@@ -444,7 +490,7 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 | `project` | string (path) | yes      |       |
 | `service` | string (path) | yes      |       |
 
-## Create a PostgreSQL user, with a generated password shown once
+## Create a database user, with a generated password shown once
 
 `POST /v1/projects/{project}/managed-services/{service}/users`
 
@@ -461,7 +507,7 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 | ------ | ------ | -------- | ------------------------------------------- |
 | `name` | string | yes      | Lower-case letters, digits and underscores. |
 
-## Drop a PostgreSQL user
+## Drop a database user
 
 `DELETE /v1/projects/{project}/managed-services/{service}/users/{user}`
 
@@ -473,7 +519,7 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 | `service` | string (path) | yes      |       |
 | `user`    | string (path) | yes      |       |
 
-## Reset a PostgreSQL user's password to a new generated one, shown once
+## Reset a database user's password to a new generated one, shown once
 
 `POST /v1/projects/{project}/managed-services/{service}/users/{user}/password`
 

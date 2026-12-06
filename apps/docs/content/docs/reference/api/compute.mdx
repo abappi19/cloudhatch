@@ -183,7 +183,7 @@ description: The Compute endpoints, from the API's OpenAPI spec.
 | `project` | string (path) | yes      |       |
 | `id`      | string (path) | yes      |       |
 
-## Resize a stopped instance to another type
+## Resize an instance: another type, or a bigger root disk
 
 `PATCH /v1/projects/{project}/instances/{id}`
 
@@ -196,9 +196,10 @@ description: The Compute endpoints, from the API's OpenAPI spec.
 
 **Body** (JSON)
 
-| Name           | Type   | Required | Notes |
-| -------------- | ------ | -------- | ----- |
-| `instanceType` | string | yes      |       |
+| Name           | Type    | Required | Notes                                                                         |
+| -------------- | ------- | -------- | ----------------------------------------------------------------------------- |
+| `instanceType` | string  | no       | Another type; the instance must be stopped.                                   |
+| `rootDiskGb`   | integer | no       | A bigger root disk, in GB; it grows while the instance runs. From 1 to 65536. |
 
 ## Terminate an instance
 
@@ -217,11 +218,11 @@ description: The Compute endpoints, from the API's OpenAPI spec.
 
 **Parameters**
 
-| Name      | Type                             | Required | Notes            |
-| --------- | -------------------------------- | -------- | ---------------- |
-| `project` | string (path)                    | yes      |                  |
-| `id`      | string (path)                    | yes      |                  |
-| `action`  | "start", "stop", "reboot" (path) | yes      | Default "start". |
+| Name      | Type          | Required | Notes |
+| --------- | ------------- | -------- | ----- |
+| `project` | string (path) | yes      |       |
+| `id`      | string (path) | yes      |       |
+| `action`  | string (path) | yes      |       |
 
 ## Read what the instance has written to its console
 

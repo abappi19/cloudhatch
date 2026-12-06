@@ -124,6 +124,33 @@ description: The Buckets endpoints, from the API's OpenAPI spec.
 | `bucket`  | string (path) | yes      |                   |
 | `key`     | string (path) | yes      | An access key ID. |
 
+## List a bucket's objects
+
+`GET /v1/projects/{project}/buckets/{bucket}/objects`
+
+One level at a time: the objects under the prefix and the folders below it.
+
+**Parameters**
+
+| Name                | Type           | Required | Notes                                        |
+| ------------------- | -------------- | -------- | -------------------------------------------- |
+| `project`           | string (path)  | yes      |                                              |
+| `bucket`            | string (path)  | yes      |                                              |
+| `prefix`            | string (query) | no       | List under this prefix, such as `images/`.   |
+| `continuationToken` | string (query) | no       | The previous page’s `nextContinuationToken`. |
+
+## Delete an object
+
+`DELETE /v1/projects/{project}/buckets/{bucket}/objects`
+
+**Parameters**
+
+| Name      | Type           | Required | Notes             |
+| --------- | -------------- | -------- | ----------------- |
+| `project` | string (path)  | yes      |                   |
+| `bucket`  | string (path)  | yes      |                   |
+| `key`     | string (query) | yes      | The object's key. |
+
 ## Make a presigned URL for one object
 
 `POST /v1/projects/{project}/buckets/{bucket}/presign`

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { Elysia } from 'elysia'
-import { authenticators, guard, openRoutes } from '../guard.middleware'
+import { authenticators, guard, isOpen, openRoutes } from '../guard.middleware'
 
 // The token is the one @cloudhatch/testing/setup sets.
 const app = new Elysia()
@@ -25,6 +25,12 @@ test('features add open routes and sign-in methods', async () => {
   openRoutes.add('GET /v1/whoami')
   expect((await get('/v1/whoami')).status).toBe(200)
   openRoutes.delete('GET /v1/whoami')
+  openRoutes.add('GET /v1/who*') // not a /* entry: no prefix match
+  openRoutes.add('GET /v1/open/*')
+  expect((await get('/v1/whoami')).status).toBe(401)
+  expect(isOpen('GET', '/v1/open/abc')).toBe(true)
+  expect(isOpen('POST', '/v1/open/abc')).toBe(false)
+  expect(isOpen('GET', '/v1/opener')).toBe(false)
   authenticators.push((request) =>
     request.headers.get('authorization') === 'Bearer user-token' ? { kind: 'user', id: 'usr-1', admin: false, via: 'token', credentialId: 'tok-1' } : undefined,
   )

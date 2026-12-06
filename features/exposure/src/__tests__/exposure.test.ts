@@ -6,7 +6,7 @@ import { httpApp } from '../index'
 import { challenges } from '../services/acme.service'
 import { renewIfDue } from '../services/jobs/certificate.job'
 import { saveExposure } from '../services/settings.service'
-import { call, user } from './fixtures'
+import { app, call, user } from './fixtures'
 
 const certJobs = () => db.select().from(jobs).where(eq(jobs.kind, 'exposure.certificate'))
 
@@ -54,4 +54,13 @@ test('public mode refuses the admin token and makes cluster admins turn TOTP on 
   const plain = await user(false)
   expect((await call('GET', '/v1/ping', { token: plain.token })).status).toBe(200)
   await saveExposure({ public: false })
+})
+
+test('the API port answers challenges for any name being issued, without a token', async () => {
+  challenges.set('site-token', 'site-token.thumbprint')
+  const res = await app.handle(new Request('http://static.example.org/.well-known/acme-challenge/site-token'))
+  expect(res.status).toBe(200)
+  expect(await res.text()).toBe('site-token.thumbprint')
+  expect((await app.handle(new Request('http://static.example.org/.well-known/acme-challenge/other'))).status).toBe(404)
+  expect((await app.handle(new Request('http://static.example.org/v1/exposure'))).status).toBe(401)
 })

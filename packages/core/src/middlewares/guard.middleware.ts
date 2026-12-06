@@ -2,12 +2,19 @@ import { timingSafeEqual } from 'node:crypto'
 import { Elysia } from 'elysia'
 import { env } from '../consts/env.const'
 
-/** `METHOD /path` pairs a feature opens to callers without a token, such as signing in or the first-run setup. */
+/**
+ * `METHOD /path` pairs a feature opens to callers without a token, such as signing in or the first-run
+ * setup. One ending in `/*` opens every path under it (`GET /.well-known/acme-challenge/*`).
+ */
 export const openRoutes = new Set<string>()
+
+const openUnder = (route: string) => [...openRoutes].some((open) => open.endsWith('/*') && route.startsWith(open.slice(0, -1)))
 
 /** The only paths open without a token. Everything else, including any new route, needs one. */
 export const isOpen = (method: string, path: string) =>
-  openRoutes.has(`${method} ${path}`) || (method === 'GET' && (path === '/health' || path === '/openapi' || path.startsWith('/openapi/')))
+  openRoutes.has(`${method} ${path}`) ||
+  openUnder(`${method} ${path}`) ||
+  (method === 'GET' && (path === '/health' || path === '/openapi' || path.startsWith('/openapi/')))
 
 const sha256 = (text: string) => new Bun.CryptoHasher('sha256').update(text).digest()
 const admin = env.CLOUDHATCH_ADMIN_TOKEN ? sha256(env.CLOUDHATCH_ADMIN_TOKEN) : undefined

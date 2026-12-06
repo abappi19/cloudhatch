@@ -3,13 +3,13 @@ import { db } from '@cloudhatch/db'
 import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { enqueue, type Handlers } from '@cloudhatch/jobs'
 import { RENEW_BEFORE_MS } from '../../consts/exposure.const'
-import { issueCertificate } from '../acme.service'
+import { issueConsoleCertificate } from '../acme.service'
 import { getExposure } from '../settings.service'
 
 /** `exposure.certificate`: one ACME order, start to finish. A failed order is retried with the engine's backoff. */
 export const exposureJobs: Handlers = {
   'exposure.certificate': async () => {
-    const expiresAt = await issueCertificate()
+    const expiresAt = await issueConsoleCertificate()
     return { done: true, state: { expiresAt: expiresAt.toISOString() } }
   },
 }

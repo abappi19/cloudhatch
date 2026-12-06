@@ -14,6 +14,14 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) problems.push('CLOUDHAT
 const adminToken = process.env.CLOUDHATCH_ADMIN_TOKEN ?? ''
 if (adminToken && adminToken.length < 16) problems.push('CLOUDHATCH_ADMIN_TOKEN must be at least 16 characters.')
 read('CLOUDHATCH_DB', 'data/cloudhatch.db')
+// Where metrics and logs go (features/metrics, features/logs): optional, since a cluster runs without them.
+const url = (name: string) => {
+  const value = process.env[name] || undefined
+  if (value && !URL.canParse(value)) problems.push(`${name} must be a URL, such as http://127.0.0.1:8428.`)
+  return value
+}
+const victoriaMetrics = url('CLOUDHATCH_VICTORIAMETRICS_URL')
+const victoriaLogs = url('CLOUDHATCH_VICTORIALOGS_URL')
 
 if (problems.length) throw new Error(`The environment is not right:\n${problems.join('\n')}`)
 
@@ -22,4 +30,8 @@ export const env = {
   CLOUDHATCH_PORT: port,
   /** A bearer token that signs in as a cluster admin, for automation; empty when not set. */
   CLOUDHATCH_ADMIN_TOKEN: adminToken,
+  /** VictoriaMetrics' URL, where instance and node metrics go; undefined when not set. */
+  CLOUDHATCH_VICTORIAMETRICS_URL: victoriaMetrics,
+  /** VictoriaLogs' URL, where logs go; undefined when not set. */
+  CLOUDHATCH_VICTORIALOGS_URL: victoriaLogs,
 }

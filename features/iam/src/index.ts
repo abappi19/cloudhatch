@@ -17,6 +17,7 @@ export { Password, SESSION_COOKIE, sessionCookie, Username } from './consts/auth
 export { startSession } from './services/login.service'
 export { record, type Change } from './services/activity.service'
 export { seal, unseal } from './services/seal.service'
+export { principalFromAccessKey } from './services/auth/access-key.service'
 export { accessKeySecret, createAccessKey, createToken, deleteAccessKey, deleteToken, listAccessKeys, listTokens } from './services/credentials.service'
 export { createServiceAccount, createUser, deleteUser, getUser } from './services/users.service'
 export { isClusterAdmin as isAdmin } from '@cloudhatch/core/middlewares/guard'

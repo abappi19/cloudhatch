@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia'
 import { guard, type Principal } from '@cloudhatch/core/middlewares/guard'
+import { principalFromAccessKey } from '@cloudhatch/feature-iam'
 import { can } from '@cloudhatch/feature-projects'
 import { engines, type EngineName } from '@cloudhatch/managed'
 import { detail } from '../../consts/shapes.const'
@@ -16,17 +17,19 @@ async function principalOf(token: string) {
 const TTL = 300
 
 // /v1/registry/token: the token service registries send clients to (`docker login` and every push or pull).
-// The client signs in with HTTP Basic, any user name and an API token as the password. It gets pull where
+// The client signs in with HTTP Basic: an access key's ID and secret, or any user name and an API token. It gets pull where
 // its role reads the project's managed services, and push and delete where it changes them.
 export const registryTokenRoute = new Elysia().get(
   '/v1/registry/token',
   async ({ query, headers, request, status, set }) => {
     const basic = headers.authorization?.match(/^Basic (.+)$/)?.[1]
-    const token = basic && Buffer.from(basic, 'base64').toString().split(':').slice(1).join(':')
-    const principal = token ? await principalOf(token) : undefined
+    const [user = '', ...rest] = basic ? Buffer.from(basic, 'base64').toString().split(':') : []
+    const password = rest.join(':')
+    // An access key's ID and secret, or any user name and an API token.
+    const principal = password ? ((await principalFromAccessKey(user, password)) ?? (await principalOf(password))) : undefined
     if (!principal) {
       set.headers['www-authenticate'] = 'Basic realm="cloudhatch"'
-      return status(401, 'Sign in with an API token as the password')
+      return status(401, 'Sign in with an access key (ID and secret) or an API token as the password')
     }
     const service = await loadService(query.service).catch(() => undefined)
     if (!service || service.status === 'deleted' || !engines[service.engine as EngineName].tokenAuth) return status(404, 'No such registry')

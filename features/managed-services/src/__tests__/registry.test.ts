@@ -1,5 +1,6 @@
 import { verify } from 'node:crypto'
 import { expect, test } from 'vitest'
+import { createAccessKey, createUser } from '@cloudhatch/feature-iam'
 import { managedServicesFeature, registryHaproxy } from '..'
 import { call, drain, edge, execs, fake, serviceBuckets } from './fixtures'
 
@@ -36,6 +37,22 @@ test('issues an ES256 token for the scopes the caller may use, which the key in 
     sub: 'admin',
     access: [{ type: 'repository', name: 'web/api', actions: ['pull', 'push'] }],
   })
+})
+
+test('takes an access key as the user name and password, as docker login sends them', async () => {
+  const user = (await createUser({ username: 'pusher', password: 'correct horse battery', admin: true }))!
+  const key = await createAccessKey(user.id)
+  const signIn = (secret: string) =>
+    managedServicesFeature.handle(
+      new Request(`http://localhost/v1/registry/token?service=${registry.id}&scope=repository:web:push`, {
+        headers: { authorization: `Basic ${Buffer.from(`${key.id}:${secret}`).toString('base64')}` },
+      }),
+    )
+  const res = await signIn(key.secret)
+  expect(res.status).toBe(200)
+  const claims = JSON.parse(Buffer.from((await res.json()).token.split('.')[1], 'base64url').toString())
+  expect(claims).toMatchObject({ sub: user.id, access: [{ name: 'web', actions: ['push'] }] })
+  expect((await signIn(`${key.secret}x`)).status).toBe(401)
 })
 
 test('refuses a caller without a valid API token, and a service that is not a registry', async () => {

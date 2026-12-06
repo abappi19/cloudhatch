@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { ownsZone } from '../index'
 import { deleteProjectZones } from '../services/project-cleanup.service'
 import { call, project, runJobs, zones } from './fixtures'
 
@@ -56,4 +57,14 @@ test('deleting a project deletes its zones, and can run twice', async () => {
   await runJobs()
   expect(zones.has('gone.example.')).toBe(false)
   expect((await call('GET', `/v1/projects/${p.id}/dns-zones`)).body).toEqual([])
+})
+
+test('ownsZone: the zone and the names under it, for its project only', async () => {
+  const p = await project('dns-c')
+  const other = await project('dns-d')
+  await call('POST', `/v1/projects/${p.id}/dns-zones`, { name: 'mine.example' })
+  expect(await ownsZone(p.id, 'mine.example')).toBe(true)
+  expect(await ownsZone(p.id, 'WWW.mine.example.')).toBe(true)
+  expect(await ownsZone(p.id, 'notmine.example')).toBe(false)
+  expect(await ownsZone(other.id, 'www.mine.example')).toBe(false)
 })

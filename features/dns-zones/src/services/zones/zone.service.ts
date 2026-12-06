@@ -36,3 +36,9 @@ export async function deleteZone(projectId: string, id: string, actor: string) {
   await enqueue({ kind: 'dns-zone.delete', resourceType: 'dns-zone', resourceId: id, projectId, actor })
   return zone!
 }
+
+/** Whether the project serves `hostname` from one of its zones: the zone's name itself, or a name under it. */
+export async function ownsZone(projectId: string, hostname: string) {
+  const name = hostname.toLowerCase().replace(/\.$/, '')
+  return (await listZones(projectId)).some((z) => z.status !== 'deleting' && (name === z.name || name.endsWith(`.${z.name}`)))
+}

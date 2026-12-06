@@ -9,4 +9,5 @@ registerProjectHooks({ name: 'dns-zones', onProjectDelete: deleteProjectZones })
 export const dnsZonesFeature = new Elysia({ name: 'feature-dns-zones' }).use(routes)
 
 export { dnsZoneJobs } from './services/jobs/zone-jobs.service'
+export { ownsZone } from './services/zones/zone.service'
 export { powerdns, type PowerDns } from './services/powerdns.service'

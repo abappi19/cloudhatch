@@ -1,7 +1,7 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { createdAt, id, time } from './columns.schema'
 
-export const nodeRoles = ['control', 'compute', 'storage'] as const
+export const nodeRoles = ['control', 'compute', 'storage', 'edge'] as const // edge: runs the shared HAProxy for load balancers
 export const nodeStatuses = ['joining', 'ready', 'offline', 'draining'] as const
 
 /** A machine in the cluster, as its agent reports it on `hello` and each heartbeat. */

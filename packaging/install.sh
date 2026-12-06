@@ -7,14 +7,21 @@
 #   … | sh -s -- --dry-run          print what it would do, and do nothing
 #
 # On Debian, Ubuntu and Fedora it installs our .deb or .rpm, which starts the cloudhatch service. On a Mac it
-# installs with Homebrew and starts it with brew services. Elsewhere it installs the plain binary. Every
-# download is checked against the release's SHA256SUMS. Incus is installed by cloudhatch itself, from its
-# pinned manifest, when the node is set up or joins.
+# installs with Homebrew and starts it with brew services. Elsewhere it installs the plain binary. The
+# release's SHA256SUMS must carry our minisign signature, and every download must match it. Incus is
+# installed by cloudhatch itself, from its pinned manifest, when the node is set up or joins.
 #
 # Nothing runs until the last line, so a download cut off midway does nothing.
 set -eu
 
 REPO=abappi19/cloudhatch
+# The key release.yml signs SHA256SUMS with. ponytail: empty until the release key is made (plan M9).
+RELEASE_PUBLIC_KEY=
+# minisign 0.12, as pinned in vendor/minisign/0.12/manifest.json (a test checks they match).
+MINISIGN_LINUX_URL=https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz
+MINISIGN_LINUX_SHA256=9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73
+MINISIGN_MACOS_URL=https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-macos.zip
+MINISIGN_MACOS_SHA256=89000b19535765f9cffc65a65d64a820f433ef6db8020667f7570e06bf6aac63
 
 say() { printf '%s\n' "$*"; }
 fail() { say "$*" >&2; exit 1; }
@@ -23,11 +30,40 @@ as_root() { if [ "$(id -u)" = 0 ]; then run "$@"; else run sudo "$@"; fi; }
 
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 
-# Downloads a release file into $tmp and checks it against SHA256SUMS.
+# Downloads $1 to $2 and checks it against the SHA-256 $3.
+fetch_pinned() {
+  curl -fsSL -o "$2" "$1"
+  [ "$(sha256 "$2")" = "$3" ] || fail "$1 doesn't match its pinned SHA-256. Not using it."
+}
+
+# Puts a minisign in $tmp unless one is installed, and prints its path.
+minisign_tool() {
+  if command -v minisign >/dev/null; then command -v minisign; return; fi
+  if [ "$os" = Darwin ]; then
+    fetch_pinned "$MINISIGN_MACOS_URL" "$tmp/minisign.zip" "$MINISIGN_MACOS_SHA256"
+    unzip -q -o "$tmp/minisign.zip" minisign -d "$tmp"
+  else
+    fetch_pinned "$MINISIGN_LINUX_URL" "$tmp/minisign.tar.gz" "$MINISIGN_LINUX_SHA256"
+    tar -xzf "$tmp/minisign.tar.gz" -C "$tmp" 2>/dev/null
+    if [ "$arch" = x64 ]; then mv "$tmp/minisign-linux/x86_64/minisign" "$tmp/minisign"; else mv "$tmp/minisign-linux/aarch64/minisign" "$tmp/minisign"; fi
+  fi
+  echo "$tmp/minisign"
+}
+
+# Downloads SHA256SUMS and its signature once, and refuses them unless the signature is ours.
+signed_sums() {
+  [ -f "$tmp/SHA256SUMS" ] && return
+  [ -n "$RELEASE_PUBLIC_KEY" ] || fail "This install.sh has no release signing key yet, so it can't check a release."
+  curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
+  curl -fsSL -o "$tmp/SHA256SUMS.minisig" "$base/SHA256SUMS.minisig"
+  "$(minisign_tool)" -Vqm "$tmp/SHA256SUMS" -P "$RELEASE_PUBLIC_KEY" || fail "SHA256SUMS isn't signed by the cloudhatch release key. Not installing."
+}
+
+# Downloads a release file into $tmp and checks it against the signed SHA256SUMS.
 fetch() {
   say "Downloading $1"
   [ -n "$dry" ] && return
-  [ -f "$tmp/SHA256SUMS" ] || curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
+  signed_sums
   curl -fsSL -o "$tmp/$1" "$base/$1"
   expected=$(awk -v f="$1" '$2 == f { print $1 }' "$tmp/SHA256SUMS")
   [ -n "$expected" ] && [ "$(sha256 "$tmp/$1")" = "$expected" ] || fail "$1 doesn't match the release's SHA256SUMS. Not installing it."

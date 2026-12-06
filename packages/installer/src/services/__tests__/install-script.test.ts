@@ -1,7 +1,8 @@
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from 'vitest'
+import minisign from '../../../../../vendor/minisign/0.12/manifest.json'
 
 // packaging/install.sh, run with --dry-run against stand-in machines in a throwaway folder.
 const script = resolve(import.meta.dirname, '../../../../../packaging/install.sh')
@@ -12,7 +13,7 @@ chmodSync(join(dir, 'brew'), 0o755)
 const install = (machine: { os: string; arch?: string; osRelease?: string; brew?: boolean }, ...args: string[]) => {
   const osRelease = join(dir, `${machine.os}-os-release`)
   writeFileSync(osRelease, machine.osRelease ?? '')
-  const proc = Bun.spawnSync(['sh', script, '--dry-run', ...args], {
+  const proc = Bun.spawnSync(['sh', script, ...(args.includes('--for-real') ? args.filter((a) => a !== '--for-real') : ['--dry-run', ...args])], {
     env: {
       PATH: machine.brew ? `${dir}:/usr/bin:/bin` : '/usr/bin:/bin',
       CLOUDHATCH_TEST_OS: machine.os,
@@ -57,4 +58,20 @@ test('--join joins after installing; unknown systems and options are refused', (
 
 test.skipIf(!Bun.which('shellcheck'))('install.sh passes shellcheck', () => {
   expect(Bun.spawnSync(['shellcheck', '-s', 'sh', script]).exitCode).toBe(0)
+})
+
+test('the minisign install.sh downloads is the one pinned in vendor', () => {
+  const text = readFileSync(script, 'utf8')
+  const pinned = (name: string) => text.match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1]
+  expect(pinned('MINISIGN_LINUX_URL')).toBe(minisign.downloads['linux-x64'].url)
+  expect(pinned('MINISIGN_LINUX_SHA256')).toBe(minisign.downloads['linux-x64'].sha256)
+  expect(pinned('MINISIGN_MACOS_URL')).toBe(minisign.downloads['darwin-arm64'].url)
+  expect(pinned('MINISIGN_MACOS_SHA256')).toBe(minisign.downloads['darwin-arm64'].sha256)
+})
+
+// Only while the key is empty: with a key this would really download and install.
+test.skipIf(/^RELEASE_PUBLIC_KEY=./m.test(readFileSync(script, 'utf8')))('without the release key it refuses to install before downloading anything', () => {
+  const { code, out } = install({ os: 'Linux', osRelease: 'ID=alpine\n' }, '--for-real')
+  expect(code).toBe(1)
+  expect(out).toContain("This install.sh has no release signing key yet, so it can't check a release.")
 })

@@ -1,5 +1,6 @@
-# On a v* tag: builds the release with packaging/build.sh, attaches the binaries, packages and SHA256SUMS
-# to the GitHub release, and prints the Homebrew formula to commit to abappi19/homebrew-tap.
+# On a v* tag: builds the release with packaging/build.sh, signs SHA256SUMS with the release key (the
+# MINISIGN_SECRET_KEY secret), attaches the binaries, packages, SHA256SUMS and its signature to the GitHub
+# release, and prints the Homebrew formula to commit to abappi19/homebrew-tap.
 name: release
 
 on:
@@ -32,10 +33,26 @@ jobs:
           tar -xzf "$RUNNER_TEMP/nfpm.tar.gz" -C "$RUNNER_TEMP/bin" nfpm
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
+      - name: Install minisign 0.12
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/minisign.tar.gz" https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz
+          echo "9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73  $RUNNER_TEMP/minisign.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/minisign.tar.gz" -C "$RUNNER_TEMP" minisign-linux/x86_64/minisign
+          mv "$RUNNER_TEMP/minisign-linux/x86_64/minisign" "$RUNNER_TEMP/bin/"
+
       - name: Check the tag matches the version
         run: test "v$(bun -e 'console.log(require("./apps/cloudhatch/package.json").version)')" = "$GITHUB_REF_NAME"
 
-      - run: sh packaging/build.sh
+      - name: Build and sign
+        env:
+          MINISIGN_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          (umask 077 && printf '%s\n' "$MINISIGN_KEY" >"$RUNNER_TEMP/minisign.key")
+          MINISIGN_SECRET_KEY=$RUNNER_TEMP/minisign.key sh packaging/build.sh
+          rm "$RUNNER_TEMP/minisign.key"
+
+      - name: Check the signature with the key install.sh trusts
+        run: minisign -Vm dist/SHA256SUMS -P "$(sed -n 's/^RELEASE_PUBLIC_KEY=//p' packaging/install.sh)"
 
       - name: Check the Linux binary runs
         run: ./dist/cloudhatch-linux-x64 --help
@@ -43,7 +60,7 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/cloudhatch-* dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/cloudhatch-* dist/SHA256SUMS dist/SHA256SUMS.minisig --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
 
       - name: Print the Homebrew formula
         run: |

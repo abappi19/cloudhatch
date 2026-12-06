@@ -37,6 +37,13 @@ done
 rm dist/cloudhatch
 
 (cd dist && sha256sum cloudhatch-linux-* cloudhatch-darwin-* >SHA256SUMS)
+# install.sh trusts SHA256SUMS only with the release key's signature. release.yml passes the key's file in
+# MINISIGN_SECRET_KEY; a local build without it is unsigned, and install.sh refuses it.
+if [ -n "${MINISIGN_SECRET_KEY:-}" ]; then
+  minisign -S -s "$MINISIGN_SECRET_KEY" -m dist/SHA256SUMS -t "cloudhatch $version"
+else
+  echo "MINISIGN_SECRET_KEY isn't set, so SHA256SUMS isn't signed and install.sh won't take this build."
+fi
 
 sum() { awk -v f="cloudhatch-$1" '$2 == f { print $1 }' dist/SHA256SUMS; }
 sed -e "s/@VERSION@/$version/g" \

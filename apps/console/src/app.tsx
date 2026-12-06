@@ -1,6 +1,7 @@
 import { Route, Switch } from 'wouter'
 import { AppShell } from './components/shell/app-shell.component'
 import { ActivityScreen } from './screens/activity.screen'
+import { ClusterScreen } from './screens/cluster.screen'
 import { AccountScreen } from './screens/account.screen'
 import { CreateScreen } from './screens/create.screen'
 import { HomeScreen } from './screens/home.screen'
@@ -31,6 +32,7 @@ export function App() {
             <Route path="/instances/new" component={LaunchInstanceScreen} />
             <Route path="/instances/:id">{({ id }) => <InstanceScreen id={id} />}</Route>
             <Route path="/activity" component={ActivityScreen} />
+            <Route path="/cluster" component={ClusterScreen} />
             <Route path="/account" component={AccountScreen} />
             <Route path="/:kind">{({ kind }) => <ResourcesScreen kind={kind} />}</Route>
             <Route path="/:kind/new">{({ kind }) => <CreateScreen kind={kind} />}</Route>

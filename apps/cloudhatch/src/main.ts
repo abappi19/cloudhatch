@@ -22,6 +22,8 @@ Commands:
   init --non-interactive --admin-username <name> --cluster-name <name> [--roles control,compute]
                         Do the console's first-run setup from the command line, with the admin's password
                         in CLOUDHATCH_ADMIN_PASSWORD (as root when the roles include compute)
+  init --print-config   Print a commented config file with every install setting and its default
+  config show           Print each install setting's value and where it came from
   status                Say whether cloudhatch runs here, the cluster's name, and whether Incus is set up
   preflight             Check whether this machine can be a node
   join [--name <name>]  Install Incus if needed and join the cluster with the token in CLOUDHATCH_JOIN_TOKEN or
@@ -64,11 +66,28 @@ if (process.argv[2] === 'upgrade') {
   )
 }
 
+// The install settings (InstallConfig in packages/installer): a flag, else its CLOUDHATCH_* variable, else the
+// config file, else the default. The ones other code reads from the environment go there.
+const { configFlags, configRows, configTemplate, defaultConfigFile, exportConfig, readConfigFile, resolveConfig, settingsHelp } =
+  await import('@cloudhatch/installer/install-config')
+const { values: configValues } = parseArgs({ args: process.argv.slice(2), options: configFlags(), strict: false, allowPositionals: true })
+const configFile = String(configValues.config ?? defaultConfigFile())
+const settings = (() => {
+  try {
+    const resolved = resolveConfig({ flags: configValues, env: process.env, file: readConfigFile(configFile) })
+    exportConfig(resolved)
+    return resolved
+  } catch (error) {
+    console.error((error as Error).message)
+    process.exit(1)
+  }
+})()
+
 // On macOS the node runs in a Lima VM, and the commands act on it (services/mac.service.ts).
 if (process.platform === 'darwin') {
   const { runMac } = await import('./services/mac.service')
   process.exit(
-    await runMac(process.argv.slice(2)).catch((error) => {
+    await runMac(process.argv.slice(2), undefined, settings.config).catch((error) => {
       console.error((error as Error).message)
       return 1
     }),
@@ -80,13 +99,13 @@ const VM_COMMANDS = new Set(['serve', 'init', 'join', 'status', 'preflight', 'su
 
 // On a Linux host where the node's packages can't all be installed natively, the node runs in a Lima VM as
 // on a Mac. An Incus given by CLOUDHATCH_INCUS_SOCKET (such as the tests' fake) keeps it on the host.
-if (process.platform === 'linux' && VM_COMMANDS.has(process.argv[2] ?? '') && !process.env.CLOUDHATCH_INCUS_SOCKET) {
+if (process.platform === 'linux' && VM_COMMANDS.has(process.argv[2] ?? '') && !process.env.CLOUDHATCH_INCUS_SOCKET && settings.config.path !== 'native') {
   const { describePath, hostPath } = await import('@cloudhatch/installer/host-path')
   const { machineFacts } = await import('@cloudhatch/installer/preflight')
   const { os, host } = machineFacts()
   const path = (() => {
     try {
-      return hostPath(os, host)
+      return settings.config.path === 'vm' ? { vm: 'the vm path is set' } : hostPath(os, host)
     } catch (error) {
       console.error((error as Error).message) // NixOS: its configuration installs Incus
       process.exit(1)
@@ -95,7 +114,7 @@ if (process.platform === 'linux' && VM_COMMANDS.has(process.argv[2] ?? '') && !p
   if ('vm' in path) {
     const { runMac } = await import('./services/mac.service')
     process.exit(
-      await runMac(process.argv.slice(2), describePath(os, path)).catch((error) => {
+      await runMac(process.argv.slice(2), describePath(os, path), settings.config).catch((error) => {
         console.error((error as Error).message)
         return 1
       }),
@@ -117,6 +136,8 @@ const { positionals, values } = (() => {
         roles: { type: 'string' },
         purge: { type: 'boolean' },
         plain: { type: 'boolean' },
+        'print-config': { type: 'boolean' },
+        ...(configFlags() as Record<never, never>), // typed by the schema in packages/installer
       },
     })
   } catch (error) {
@@ -152,8 +173,12 @@ try {
       await (await import('@cloudhatch/installer/haproxy-install')).prepareEdge()
       await (await import('./services/serve.service')).serveControlPlane()
     }
+  } else if (command === 'config' && token === 'show') {
+    header(`Install settings: flags, then CLOUDHATCH_* variables, then ${configFile}, then defaults`)
+    summary(configRows(settings))
   } else if (command === 'init') {
-    if (!values['non-interactive']) {
+    if (values['print-config']) process.stdout.write(configTemplate())
+    else if (!values['non-interactive']) {
       console.log('Open the console to set up cloudhatch: the service prints its address and a one-time setup token (journalctl -u cloudhatch).')
       console.log('For automation: cloudhatch init --non-interactive (see cloudhatch --help).')
     } else {
@@ -163,7 +188,7 @@ try {
       // Incus is installed now; the control plane sets it up as a cluster member once the node is on the overlay.
       if (input.roles.includes('compute')) {
         needsRoot()
-        await prepareNode()
+        await prepareNode(settings.config.path === 'native')
       }
       const { admin } = await step('Set up the cluster', () => initCluster(input))
       summary([
@@ -218,7 +243,7 @@ try {
     // Not from the command line, where other users' `ps` would see it.
     const joinWith = process.env.CLOUDHATCH_JOIN_TOKEN || (process.stdin.isTTY ? '' : (await Bun.stdin.text()).trim())
     if (!joinWith) throw new Error('Give the join token in CLOUDHATCH_JOIN_TOKEN or on stdin: the console shows the command.')
-    await prepareNode()
+    await prepareNode(settings.config.path === 'native')
     const name = nodeName(values.name)
     const config = await joinCluster(joinWith, name)
     saveNodeConfig(NODE_CONFIG, config)
@@ -228,7 +253,7 @@ try {
     needsRoot()
     runAgent(readNodeConfig(NODE_CONFIG), { onRenewed: (renewed) => saveNodeConfig(NODE_CONFIG, renewed) })
   } else {
-    console.log(HELP)
+    console.log(`${HELP}\n${settingsHelp()}`)
     process.exitCode = command && !values.help ? 1 : 0
   }
 } catch (error) {

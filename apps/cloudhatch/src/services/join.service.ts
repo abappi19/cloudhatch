@@ -46,13 +46,13 @@ export function printPreflight() {
 /**
  * Makes this machine ready to be a node: the checks, then Incus and wireguard-tools installed if they aren't. The control plane
  * sets Incus up as a cluster member later, through the agent, once the overlay has given the node its
- * address (plan, Decisions). Needs root.
+ * address (plan, Decisions). Needs root. `forceNative` (the native path set) installs here even where the VM would be picked.
  */
-export async function prepareNode() {
+export async function prepareNode(forceNative = false) {
   if (!printPreflight()) throw new Error('This machine can’t be a node yet: fix the checks marked ✗ above.')
   const { os, host } = machineFacts()
   const path = hostPath(os, host)
-  if ('vm' in path) throw new Error(`${describePath(os, path)}. Run cloudhatch without sudo to start that VM.`)
+  if ('vm' in path && !forceNative) throw new Error(`${describePath(os, path)}. Run cloudhatch without sudo to start that VM.`)
   // An Incus already here is used whatever installed it, when it's new enough; the distro's own package is checked the same way.
   if ((await incusState()) === 'missing') await step('Install Incus', () => runSteps(incusInstallSteps(os)), 'Install Incus yourself, then run this again.')
   checkIncusVersion(await incusVersion())

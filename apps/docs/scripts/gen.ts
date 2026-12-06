@@ -155,6 +155,15 @@ pages.set(
   `---\ntitle: CLI\ndescription: Every command of the cloudhatch command, as \`cloudhatch --help\` prints it.\n---\n\n${NOTICE}\n\n\`\`\`text\n${help}\n\`\`\`\n`,
 )
 
+// The install settings, from the same schema the CLI reads (InstallConfig in packages/installer).
+const template = Bun.spawnSync(['bun', join(root, '../cloudhatch/src/main.ts'), 'init', '--print-config'])
+  .stdout.toString()
+  .trimEnd()
+pages.set(
+  join(root, 'content/docs/reference/configuration.mdx'),
+  `---\ntitle: Install settings\ndescription: The settings cloudhatch installs and runs a node with, from flags, CLOUDHATCH_* variables or a YAML file.\n---\n\n${NOTICE}\n\nEach setting comes from the first of these that has it: its flag (\`--cpus 8\`, \`--ports-console 9090\`), its \`CLOUDHATCH_*\` variable, the YAML file (\`--config <file>\`, else \`/etc/cloudhatch/config.yaml\` on Linux and \`~/Library/Application Support/cloudhatch/config.yaml\` on a Mac), then the default. A secret, such as the join token, has no flag. \`cloudhatch config show\` prints each value and where it came from, and \`cloudhatch init --print-config\` prints this file:\n\n\`\`\`yaml\n${template}\n\`\`\`\n`,
+)
+
 // Formatted as `bun run format` would, so the pages stay as generated.
 const format = (file: string, text: string) => {
   const run = Bun.spawnSync(['bunx', 'oxfmt', `--stdin-filepath=${file}`], { stdin: Buffer.from(text), cwd: join(root, '../..') })

@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util'
 import { deleteVm, inVm, limactl, linuxFacts, macFacts, run, startVm, stopVm, vmSetupToken, vmStatus } from '@cloudhatch/installer/mac/lima'
 import { VM_NAME } from '@cloudhatch/installer/consts/lima'
 import { qemuSteps } from '@cloudhatch/installer/host-path'
+import type { InstallConfig } from '@cloudhatch/installer/schemas/install-config'
 import { runSteps } from '@cloudhatch/installer/incus-install'
 import { parseOsRelease } from '@cloudhatch/installer/utils/os-release'
 import { LINUX_HEADROOM, linuxNode, MAC_HEADROOM, macNode, vmSize } from '@cloudhatch/installer/utils/mac-host'
@@ -34,7 +35,7 @@ Commands:
  * Linux host with no native packages for the node (`linux` says why), where the VM runs on QEMU and KVM.
  * Returns the exit code.
  */
-export async function runMac(argv: string[], linux?: string) {
+export async function runMac(argv: string[], linux?: string, config?: InstallConfig) {
   const { positionals, values } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -49,13 +50,16 @@ export async function runMac(argv: string[], linux?: string) {
     },
   })
   const [command] = positionals
-  const port = Number(values.port ?? 8080)
+  const port = Number(values.port ?? config?.ports.console ?? 8080)
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a port number.')
   if (linux && process.getuid?.() === 0) throw new Error('Run cloudhatch without sudo here: Lima runs the node’s VM as your own user.')
   const facts = linux ? linuxFacts() : await macFacts()
   const node = 'kvm' in facts ? linuxNode(facts) : macNode(facts)
   const service = linux ? 'cloudhatch serve' : 'brew services start cloudhatch'
-  const size = vmSize(facts, values as Record<string, string>, linux ? LINUX_HEADROOM : MAC_HEADROOM)
+  // The flags here, else the install settings (InstallConfig: variables and the config file).
+  const flag = (name: 'cpus' | 'memory' | 'disk') => (values[name] as string | undefined) ?? (config?.[name] === undefined ? undefined : String(config[name]))
+  const size = vmSize(facts, { cpus: flag('cpus'), memory: flag('memory'), disk: flag('disk') }, linux ? LINUX_HEADROOM : MAC_HEADROOM)
+  const publicPorts = values.public === true || config?.public === true
   // On Linux, Lima runs the VM with QEMU: install it from the distro, with sudo, when it's missing.
   const qemu = () => (linux ? qemuSteps(parseOsRelease(existsSync('/etc/os-release') ? readFileSync('/etc/os-release', 'utf8') : ''), node.arch) : [])
   const start = async () => {
@@ -68,7 +72,7 @@ export async function runMac(argv: string[], linux?: string) {
       }
     }
     console.log(`VM: ${size.cpus} CPUs, ${size.memoryGib} GiB memory, ${size.diskGib} GiB disk (--cpus, --memory and --disk change them when it is created).`)
-    return startVm(node, size, { port, publicPorts: values.public === true }, version)
+    return startVm(node, size, { port, publicPorts }, version)
   }
   const shell = async (lima: string, args: string[], stdin?: string) => (await run(inVm(lima, args), { inherit: true, stdin })).code
 
@@ -94,7 +98,7 @@ export async function runMac(argv: string[], linux?: string) {
     console.log(`Node: ${node.detail}`)
     const lima = await start()
     console.log(`The console is at http://localhost:${port}`)
-    if (values.public)
+    if (publicPorts)
       console.log(
         'Ports 80 and 443 on this Mac reach the VM from the network, so other machines can reach its load balancers and sites (set when the VM is created).',
       )

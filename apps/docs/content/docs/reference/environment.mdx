@@ -3,7 +3,7 @@ title: Environment variables
 description: The settings the control plane, the node agent and the command line read.
 ---
 
-The control plane checks its settings when it starts, and stops with `The environment is not right:` and a line for each bad one. With the packages, put them in `/etc/cloudhatch/cloudhatch.env`.
+The control plane checks its settings when it starts, and stops with `The environment is not right:` and a line for each bad one. With the packages, put them in `/etc/cloudhatch/cloudhatch.env`. The install settings (`CLOUDHATCH_INSTALL_PATH`, the VM's `CLOUDHATCH_VM_*`, the ports, the join token and the public range) can also come from flags or a YAML file: see [Install settings](/docs/reference/configuration).
 
 ## Control plane
 

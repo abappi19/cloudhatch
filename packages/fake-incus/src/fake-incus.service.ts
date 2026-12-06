@@ -150,7 +150,8 @@ export function startFakeIncus(
           created_at: new Date().toISOString(),
         })
         // An address in the network its eth0 names (`ipv4.address` is the gateway, such as 10.1.2.1/24), else 10.0.0.x.
-        const gateway = String(network.networks.get(body.devices?.eth0?.network)?.config?.['ipv4.address'] ?? '10.0.0.1/24')
+        const config = network.networks.get(body.devices?.eth0?.network)?.config as Record<string, string> | undefined
+        const gateway = config?.['ipv4.address'] ?? '10.0.0.1/24'
         addresses.set(body.name, `${gateway.split('.').slice(0, 3).join('.')}.${addresses.size + 2}`)
         return operation(path)
       }

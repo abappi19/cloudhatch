@@ -621,6 +621,25 @@
         "elysia": "1.4.32",
       },
     },
+    "features/pki": {
+      "name": "@cloudhatch/feature-pki",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-iam": "workspace:*",
+        "@peculiar/x509": "1.14.3",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+    },
     "features/projects": {
       "name": "@cloudhatch/feature-projects",
       "version": "0.1.0",
@@ -1121,6 +1140,8 @@
     "@cloudhatch/feature-operations": ["@cloudhatch/feature-operations@workspace:features/operations"],
 
     "@cloudhatch/feature-overlay": ["@cloudhatch/feature-overlay@workspace:features/overlay"],
+
+    "@cloudhatch/feature-pki": ["@cloudhatch/feature-pki@workspace:features/pki"],
 
     "@cloudhatch/feature-projects": ["@cloudhatch/feature-projects@workspace:features/projects"],
 

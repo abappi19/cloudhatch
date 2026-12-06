@@ -5,7 +5,9 @@ import { startFakeIncus } from '@cloudhatch/fake-incus'
 import { IncusError, incus } from '../incus.service'
 
 const socket = join(tmpdir(), `cloudhatch-fake-incus-${process.pid}.sock`)
-const fake = startFakeIncus(socket)
+const fake = startFakeIncus(socket, {
+  exec: (_, command, environment) => ({ return: command[0] === 'false' ? 1 : 0, stdout: `${command.join(' ')} ${environment.GREETING ?? ''}` }),
+})
 afterAll(() => fake.stop())
 const client = incus({ socket })
 
@@ -52,4 +54,20 @@ test('resizes an instance, reads its console log, and makes an image from it', a
   await client.operations.wait((await client.instances.create({ name: 'app-2', type: 'container', source: { type: 'image', fingerprint } })).id)
   await client.operations.wait((await client.images.delete(fingerprint)).id)
   await expect(client.images.delete(fingerprint)).rejects.toMatchObject({ code: 404 })
+})
+
+test('runs a command with its environment, reads its recorded output, and pushes a file', async () => {
+  await client.operations.wait(
+    (await client.instances.create({ name: 'db-2', type: 'container', source: { type: 'image', alias: 'debian/12' }, start: true })).id,
+  )
+  expect((await client.instances.state('db-2')).network?.eth0?.addresses[0]).toMatchObject({ family: 'inet', address: expect.stringMatching(/^10\.0\.0\./) })
+
+  const ran = await client.operations.wait((await client.instances.exec('db-2', { command: ['echo', 'hi'], environment: { GREETING: 'there' } })).id)
+  expect(ran.metadata?.return).toBe(0)
+  expect(await client.instances.output((ran.metadata?.output as Record<string, string>)['1']!)).toBe('echo hi there')
+  const failed = await client.operations.wait((await client.instances.exec('db-2', { command: ['false'] })).id)
+  expect(failed.metadata?.return).toBe(1)
+
+  await client.instances.push('db-2', '/tmp/in.sql', 'select 1;')
+  expect(fake.files.get('db-2:/tmp/in.sql')).toBe('select 1;')
 })

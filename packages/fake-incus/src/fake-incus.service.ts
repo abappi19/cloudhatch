@@ -5,6 +5,7 @@ import { fakeStorage } from './storage.service'
 // A fake Incus on a unix socket, for the tests and machines without Incus. It answers the calls
 // @cloudhatch/incus makes the way Incus does (https://linuxcontainers.org/incus/docs/main/rest-api/), with
 // the instances in memory. Operations finish at once; an unknown image fails its operation, as on Incus. The console log is a login prompt.
+// A running instance has the address 10.0.0.<n>; `exec` answers what the `exec` option returns, with the files pushed in.
 
 type Instance = {
   name: string
@@ -34,9 +35,21 @@ const error = (code: number, message: string) => Response.json({ type: 'error', 
 const RUNNING = { status: 'Running', status_code: 103 } as const
 const STOPPED = { status: 'Stopped', status_code: 102 } as const
 
-/** Starts the fake on `socket`. `images` are the aliases it can create instances from, `pools` its storage pools. */
-export function startFakeIncus(socket: string, { images = ['debian/12'], pools = ['default'] }: { images?: string[]; pools?: string[] } = {}) {
+/** What a command run in the fake exits with and writes to stdout. */
+export type FakeExec = (instance: string, command: string[], environment: Record<string, string>) => { return: number; stdout: string }
+
+/**
+ * Starts the fake on `socket`. `images` are the aliases it can create instances from, `pools` its storage
+ * pools, `exec` what commands do (by default, exit 0 and write nothing).
+ */
+export function startFakeIncus(
+  socket: string,
+  { images = ['debian/12'], pools = ['default'], exec = () => ({ return: 0, stdout: '' }) }: { images?: string[]; pools?: string[]; exec?: FakeExec } = {},
+) {
   const instances = new Map<string, Instance>()
+  const addresses = new Map<string, string>() // each instance's IPv4
+  const files = new Map<string, string>() // files pushed into instances, by `<instance>:<path>`
+  const outputs = new Map<string, string>() // recorded exec output, by log file name
   const operations = new Map<string, Operation>()
   const network = fakeNetworks()
   const storage = fakeStorage(instances, pools)
@@ -61,7 +74,8 @@ export function startFakeIncus(socket: string, { images = ['debian/12'], pools =
     const project = url.searchParams.get('project') ?? 'default'
     const parts = url.pathname.split('/').slice(2).map(decodeURIComponent) // after /1.0
     const [area, id, sub] = parts
-    const body = req.method === 'GET' || req.method === 'DELETE' ? undefined : await req.json()
+    const body =
+      req.method === 'GET' || req.method === 'DELETE' ? undefined : req.headers.get('content-type')?.includes('json') ? await req.json() : await req.text()
 
     if (req.method === 'GET' && parts.length === 0)
       return sync({ api_version: '1.0', auth: 'trusted', environment: { server_version: '6.0-fake', architectures: ['x86_64'] } })
@@ -112,6 +126,7 @@ export function startFakeIncus(socket: string, { images = ['debian/12'], pools =
           location: 'none',
           created_at: new Date().toISOString(),
         })
+        addresses.set(body.name, `10.0.0.${addresses.size + 2}`)
         return operation(path)
       }
     }
@@ -122,6 +137,7 @@ export function startFakeIncus(socket: string, { images = ['debian/12'], pools =
     if (!sub && req.method === 'DELETE') {
       if (instance.status === 'Running') return operation(path, 'Instance is running')
       instances.delete(instance.name)
+      addresses.delete(instance.name)
       return operation(path)
     }
     if (!sub && req.method === 'PATCH') {
@@ -130,6 +146,25 @@ export function startFakeIncus(socket: string, { images = ['debian/12'], pools =
         instance.devices[device] = { ...(instance.devices[device] as object), ...(keys as object) }
       return operation(path)
     }
+    if (sub === 'state' && req.method === 'GET') {
+      const running = instance.status === 'Running'
+      const addresses_ = running ? [{ family: 'inet', address: addresses.get(instance.name), netmask: '24', scope: 'global' }] : []
+      return sync({ status: instance.status, network: running ? { eth0: { addresses: addresses_ } } : null })
+    }
+    if (sub === 'files' && req.method === 'POST') {
+      files.set(`${instance.name}:${url.searchParams.get('path')}`, body)
+      return sync(null)
+    }
+    if (sub === 'exec' && req.method === 'POST') {
+      if (instance.status !== 'Running') return error(400, 'Instance is not running')
+      const result = exec(instance.name, body.command, body.environment ?? {})
+      const log = `exec_${crypto.randomUUID()}`
+      outputs.set(`${log}.stdout`, result.stdout)
+      outputs.set(`${log}.stderr`, '')
+      return operation(path, '', { return: result.return, output: { '1': `${path}/logs/${log}.stdout`, '2': `${path}/logs/${log}.stderr` } })
+    }
+    if (sub === 'logs' && req.method === 'GET' && outputs.has(parts[3]!))
+      return new Response(outputs.get(parts[3]!), { headers: { 'content-type': 'application/octet-stream' } })
     if (sub === 'console' && req.method === 'GET') return new Response(`${instance.name} login: `, { headers: { 'content-type': 'application/octet-stream' } })
     if (!sub && req.method === 'PUT') {
       Object.assign(instance, { config: body.config ?? {}, devices: body.devices ?? {}, profiles: body.profiles ?? instance.profiles })
@@ -154,6 +189,8 @@ export function startFakeIncus(socket: string, { images = ['debian/12'], pools =
     /** Custom volumes by `<project>/<pool>/<name>`, each with its snapshots. */
     volumes: storage.volumes,
     networkChildren: network.children,
+    /** Files pushed into instances, by `<instance>:<path>`. */
+    files,
     stop: async () => {
       await server.stop(true)
       rmSync(socket, { force: true })

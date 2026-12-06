@@ -1,6 +1,16 @@
 import type { NetworkAcl, NetworkForward, NetworkLoadBalancer, NetworksPost, Network } from '../types/network.type'
 import type { StorageVolume, StorageVolumePut, StorageVolumeSnapshot, StorageVolumesPost } from '../types/storage.type'
-import type { Instance, InstancePut, InstanceStatePut, InstancesPost, IncusResponse, Operation, Server } from '../types/incus.type'
+import type {
+  Instance,
+  InstanceExecPost,
+  InstancePut,
+  InstanceState,
+  InstanceStatePut,
+  InstancesPost,
+  IncusResponse,
+  Operation,
+  Server,
+} from '../types/incus.type'
 
 /** An error Incus answered with, or an operation that ended without success. `code` is Incus's HTTP-style code. */
 export class IncusError extends Error {
@@ -13,15 +23,23 @@ export class IncusError extends Error {
   }
 }
 
-/** Sends one request to Incus and returns its status and its body: parsed JSON, or the text of a raw answer such as a console log. */
+/**
+ * Sends one request to Incus and returns its status and its body: parsed JSON, or the text of a raw answer
+ * such as a console log. A string `body` is sent as it is (a file's content), anything else as JSON.
+ */
 export type IncusTransport = (method: string, path: string, body?: unknown) => Promise<{ status: number; body: unknown }>
 
 /** Talks to the Incus on this machine over its unix socket (`/var/lib/incus/unix.socket` on a node). */
 export const unixTransport =
   (socket: string): IncusTransport =>
   async (method, path, body) => {
-    const json = body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
-    const res = await fetch(new URL(path, 'http://incus'), { method, unix: socket, ...json })
+    const sent =
+      body === undefined
+        ? {}
+        : typeof body === 'string'
+          ? { headers: { 'content-type': 'application/octet-stream' }, body }
+          : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+    const res = await fetch(new URL(path, 'http://incus'), { method, unix: socket, ...sent })
     return { status: res.status, body: res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text() }
   }
 
@@ -52,7 +70,7 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
   const name = (instance: string) => `/1.0/instances/${encodeURIComponent(instance)}`
   // A raw answer, such as a console log, is text; an error is still Incus's JSON.
   const text = async (path: string) => {
-    const { body } = await transport('GET', `${path}?project=${encodeURIComponent(project)}`)
+    const { body } = await transport('GET', `${path}${path.includes('?') ? '&' : '?'}project=${encodeURIComponent(project)}`)
     if (typeof body === 'string') return body
     const answer = body as IncusResponse<never>
     throw new IncusError(answer.type === 'error' ? answer.error : `Expected text from GET ${path}`, answer.type === 'error' ? answer.error_code : 500)
@@ -78,6 +96,15 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
       delete: (instance: string) => async_('DELETE', name(instance)),
       /** Changes only the keys given, such as `limits.cpu` in `config` or the root disk's `size` in `devices`. */
       update: (instance: string, patch: Pick<InstancesPost, 'config' | 'devices'>) => async_('PATCH', name(instance), patch),
+      /** Its live state, such as the addresses of its network interfaces. */
+      state: (instance: string) => sync<InstanceState>('GET', `${name(instance)}/state`),
+      /** Runs a command without a terminal, recording its output; read it with `output` once the operation ends. */
+      exec: (instance: string, post: InstanceExecPost) =>
+        async_('POST', `${name(instance)}/exec`, { ...post, 'record-output': true, 'wait-for-websocket': false, interactive: false }),
+      /** A recorded output of `exec`, by the path in its ended operation's `metadata.output` (`"1"` is stdout, `"2"` stderr). */
+      output: (path: string) => text(path),
+      /** Writes a file into the instance: how a command gets its input, since `exec` has no stdin without a websocket. */
+      push: (instance: string, path: string, content: string) => sync<null>('POST', `${name(instance)}/files?path=${encodeURIComponent(path)}`, content),
       /** What the instance has written to its console since it started. */
       consoleLog: (instance: string) => text(`${name(instance)}/console`),
     },

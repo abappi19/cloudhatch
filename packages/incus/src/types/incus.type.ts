@@ -32,7 +32,7 @@ export type Instance = {
 export type InstancesPost = {
   name: string
   type: InstanceType
-  source: { type: 'image'; alias?: string; fingerprint?: string; server?: string; protocol?: 'simplestreams' | 'incus' } | { type: 'none' }
+  source: { type: 'image'; alias?: string; fingerprint?: string; server?: string; protocol?: 'simplestreams' | 'incus' | 'oci' } | { type: 'none' }
   /** A size such as `t2.micro` or `c2-m4` (2 CPUs, 4 GiB); Incus maps it to limits. */
   instance_type?: string
   config?: Record<string, string>
@@ -43,6 +43,15 @@ export type InstancesPost = {
 
 /** PUT replaces the instance's config, devices and profiles; send back what a GET gave, changed. */
 export type InstancePut = { config: Record<string, string>; devices: Record<string, Record<string, string>>; profiles: string[]; description?: string }
+
+/** A command to run in an instance. Its stdout and stderr are recorded: the ended operation's `metadata.output` names them and `metadata.return` is the exit code. */
+export type InstanceExecPost = { command: string[]; environment?: Record<string, string>; cwd?: string }
+
+/** An instance's live state: its network interfaces and their addresses, among others. */
+export type InstanceState = {
+  status: string
+  network: Record<string, { addresses: { family: 'inet' | 'inet6'; address: string; netmask: string; scope: string }[] }> | null
+}
 
 export type InstanceStatePut = { action: 'start' | 'stop' | 'restart' | 'freeze' | 'unfreeze'; timeout?: number; force?: boolean }
 

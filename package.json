@@ -1,0 +1,23 @@
+{
+  "name": "cloudhatch",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "features/*"
+  ],
+  "scripts": {
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "9.1.7",
+    "oxfmt": "0.76.0",
+    "turbo": "2.11.10"
+  },
+  "packageManager": "bun@1.4.2"
+}

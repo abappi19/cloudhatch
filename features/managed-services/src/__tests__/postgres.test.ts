@@ -25,7 +25,9 @@ test('creates a user and resets its password, shown once and never logged', asyn
   expect(created.password).toMatch(/^[\w-]{32}$/)
   const reset = (await call('POST', `/managed-services/${pg.id}/users/app_user/password`)).body
   expect(reset.password).not.toBe(created.password)
-  expect(lastSql()).toContain(`'alter role "app_user" password '\\''${reset.password}'\\'''`)
+  expect(lastSql()).toMatch(/'alter role "app_user" password '\\''SCRAM-SHA-256\$4096:/)
+  expect(execs.map((e) => e.script).join()).not.toContain(created.password)
+  expect(lastSql()).not.toContain(reset.password)
   const log = JSON.stringify(await db.select().from(activity).where(eq(activity.resourceId, pg.id)))
   expect(log).toContain('managed.user.password')
   expect(log).not.toContain(reset.password)

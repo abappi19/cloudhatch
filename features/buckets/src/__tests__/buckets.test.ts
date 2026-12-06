@@ -62,6 +62,7 @@ test('maps access key grants to identities on the store', async () => {
   await call('PUT', `/${bucket.id}/grants/CHAKWRITER`, { access: 'read-write' })
   expect((await call('PUT', `/${bucket.id}/grants/CHAKNONE`, { access: 'read' })).status).toBe(404)
   await runJobs()
+  expect(store.filerJwts.length).toBeGreaterThan(0) // the filer refuses identity writes without one
   expect(store.identities.get('CHAKREADER')).toEqual({
     name: 'CHAKREADER',
     credentials: [{ access_key: 'CHAKREADER', secret_key: 'reader-secret' }],

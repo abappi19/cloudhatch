@@ -10,12 +10,15 @@ const s3Error = (status: number, code: string) =>
 
 export function startFakeObjectStore() {
   const buckets = new Map<string, FakeBucket>()
+  const filerJwts: string[] = []
   const identities = new Map<string, { name: string; credentials: { access_key: string; secret_key: string }[]; actions: string[] }>()
 
   async function handle(req: Request) {
     const url = new URL(req.url)
     if (url.pathname.startsWith('/etc/iam/identities/')) {
       const name = decodeURIComponent(url.pathname.slice('/etc/iam/identities/'.length)).replace(/\.json$/, '')
+      if (!req.headers.get('authorization')?.startsWith('Bearer ')) return new Response('missing jwt', { status: 401 })
+      filerJwts.push(req.headers.get('authorization')!.slice('Bearer '.length))
       if (req.method === 'DELETE') return new Response(null, { status: identities.delete(name) ? 204 : 404 })
       const file = (await req.formData()).get('file') as Blob
       identities.set(name, JSON.parse(await file.text()))
@@ -82,6 +85,7 @@ export function startFakeObjectStore() {
     CLOUDHATCH_S3_FILER_URL: url,
     CLOUDHATCH_S3_ADMIN_KEY: 'CONTROLKEY',
     CLOUDHATCH_S3_ADMIN_SECRET: 'control-secret',
+    CLOUDHATCH_S3_FILER_JWT_KEY: 'filer-key',
   })
-  return { buckets, identities, url, stop: () => server.stop(true) }
+  return { buckets, identities, filerJwts, url, stop: () => server.stop(true) }
 }

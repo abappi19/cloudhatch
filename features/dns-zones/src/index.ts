@@ -1,0 +1,12 @@
+import { Elysia } from 'elysia'
+import { registerProjectHooks } from '@cloudhatch/feature-projects'
+import { routes } from './routes'
+import { deleteProjectZones } from './services/project-cleanup.service'
+
+registerProjectHooks({ name: 'dns-zones', onProjectDelete: deleteProjectZones })
+
+/** DNS zones and their record sets, under /v1/projects/:project/dns-zones. */
+export const dnsZonesFeature = new Elysia({ name: 'feature-dns-zones' }).use(routes)
+
+export { dnsZoneJobs } from './services/jobs/zone-jobs.service'
+export { powerdns, type PowerDns } from './services/powerdns.service'

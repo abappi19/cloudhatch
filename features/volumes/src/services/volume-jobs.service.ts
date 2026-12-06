@@ -25,13 +25,13 @@ async function setDisk(incus: Incus, instance: string, volume: Volume, device?: 
 }
 
 /**
- * The volume jobs, against `incus(project, nodeId)` (`incusFor`): Incus project `default`, where the
- * instances are too, on the volume's node.
+ * The volume jobs, against `incus(project, nodeId)` (`incusFor`): the Incus project of the volume's project,
+ * where its instances are too, on the volume's node.
  * Each step checks Incus before it changes it, so a step that runs again does nothing new. A job whose
  * last attempt fails leaves the volume in status `error`, from which it can be deleted.
  */
 export const volumeJobs = (incus: (project: string, nodeId?: string) => Incus): Handlers => {
-  const on = (volume: Volume) => incus('default', volume.nodeId ?? undefined)
+  const on = (volume: Volume) => incus(volume.projectId, volume.nodeId ?? undefined)
   const load = (id: string) => db.select().from(volumes).where(eq(volumes.id, id)).get()
   const settle = (id: string, set: Partial<Volume>) => db.update(volumes).set(set).where(eq(volumes.id, id))
   const pool = (volume: Volume) => on(volume).storage(volume.pool).volumes

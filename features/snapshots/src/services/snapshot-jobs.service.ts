@@ -9,14 +9,14 @@ import { type Snapshot, snapshots } from '../db/snapshots.schema'
 const missing = (error: unknown) => error instanceof IncusError && error.code === 404
 
 /**
- * The snapshot jobs, against the volume's node in Incus project `default`, as the volume jobs are. Each step checks Incus first, so it
+ * The snapshot jobs, against the volume's node and Incus project, as the volume jobs are. Each step checks Incus first, so it
  * can run twice. A job whose last attempt fails leaves the snapshot in status `error`.
  */
 export const snapshotJobs = (incus: (project: string, nodeId?: string) => Incus): Handlers => {
   const load = async (id: string) => {
     const [row] = await db.select().from(snapshots).innerJoin(volumes, eq(snapshots.volumeId, volumes.id)).where(eq(snapshots.id, id))
     if (!row) return undefined
-    const client = incus('default', row.volumes.nodeId ?? undefined)
+    const client = incus(row.volumes.projectId, row.volumes.nodeId ?? undefined)
     return { snapshot: row.snapshots, volume: row.volumes, client, incusVolume: client.storage(row.volumes.pool).volumes }
   }
   const settle = (id: string, set: Partial<Snapshot>) => db.update(snapshots).set(set).where(eq(snapshots.id, id))

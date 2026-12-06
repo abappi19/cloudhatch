@@ -73,3 +73,12 @@ export async function disassociateElasticIp(projectId: string, id: string, actor
   await enqueue({ kind: 'elastic-ip.disassociate', resourceType: 'elastic-ip', resourceId: id, projectId, actor })
   return saved!
 }
+
+/** The elastic IP forwarded to an instance, or undefined: the instance's public address. */
+export async function publicAddressOf(projectId: string, instanceId: string) {
+  const [eip] = await db
+    .select({ address: elasticIps.address })
+    .from(elasticIps)
+    .where(and(eq(elasticIps.projectId, projectId), eq(elasticIps.instanceId, instanceId), eq(elasticIps.status, 'associated')))
+  return eip?.address
+}

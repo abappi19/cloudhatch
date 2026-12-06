@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { networkName } from '../index'
+import { networkName, publicAddressOf } from '../index'
 import { call, fakeIncus, project, runJobs } from './fixtures'
 
 const { fake, client } = fakeIncus('elastic-ips')
@@ -23,6 +23,8 @@ test('an elastic IP forwards to an address in a subnet while associated', async 
   await runJobs(client)
   expect(fake.networkChildren.get(`${networkName(subnet.id)}/forwards`)?.get('203.0.113.7')).toMatchObject({ config: { target_address: '10.60.1.5' } })
   expect((await call('GET', `${base}/${eip.body.id}`)).body).toMatchObject({ status: 'associated', instanceId: 'i-1' })
+  expect(await publicAddressOf(p.id, 'i-1')).toBe('203.0.113.7')
+  expect(await publicAddressOf(p.id, 'i-2')).toBeUndefined()
   expect(await call('DELETE', `${base}/${eip.body.id}`)).toMatchObject({ status: 409 })
   expect(await call('DELETE', `${subnets}/${subnet.id}`)).toMatchObject({ status: 409 })
 

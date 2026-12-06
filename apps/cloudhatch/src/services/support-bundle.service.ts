@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DB_PATH } from '@cloudhatch/db/path'
 
 /** Runs a command and returns what it printed, or why it couldn't. Never throws: a bundle takes what it can get. */
 export type Capture = (cmd: string[]) => Promise<string>
@@ -91,16 +92,21 @@ export async function writeBundle(
 }
 
 /**
- * On the control plane: `/v1/cluster/health`, which lists the jobs that failed in the last day too, from the
- * first local URL that answers, with CLOUDHATCH_ADMIN_TOKEN when it is set.
+ * The cluster's health, with the jobs that failed in the last day. As root on the control plane's machine it
+ * is read straight from the database (features/operations), so no token is needed; elsewhere it is asked of
+ * `/v1/cluster/health` at the first local URL that answers, with CLOUDHATCH_ADMIN_TOKEN when it is set.
  */
-export async function clusterHealthReport(urls: string[], token?: string) {
+export async function clusterHealthReport(urls: string[], token?: string, local = process.getuid?.() === 0 && existsSync(DB_PATH)) {
+  if (local) return (await import('@cloudhatch/feature-operations')).clusterHealth()
   for (const url of urls) {
     const res = await fetch(`${url}/v1/cluster/health`, {
       headers: token ? { authorization: `Bearer ${token}` } : {},
       tls: { rejectUnauthorized: false },
     }).catch(() => undefined)
-    if (res) return res.ok ? await res.json() : `${url}/v1/cluster/health answered ${res.status}${token ? '' : '; set CLOUDHATCH_ADMIN_TOKEN to include it'}.`
+    if (res)
+      return res.ok
+        ? await res.json()
+        : `${url}/v1/cluster/health answered ${res.status}${token ? '' : '; set CLOUDHATCH_ADMIN_TOKEN, or run it as root on the control plane'}.`
   }
   return 'No local control plane answered /v1/cluster/health.'
 }

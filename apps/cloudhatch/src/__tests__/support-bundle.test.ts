@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { collectBundle, redact, writeBundle } from '../services/support-bundle.service'
+import { clusterHealthReport, collectBundle, redact, writeBundle } from '../services/support-bundle.service'
 
 const dir = mkdtempSync(join(tmpdir(), 'cloudhatch-bundle-test-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -53,4 +53,10 @@ test('a planted secret in any source never reaches the bundle', async () => {
   expect(listing).toContain('cloudhatch 1.2.3')
   expect(listing).toContain('$ incus cluster list')
   for (const secret of [...SECRETS, 'MIIEvQIBADAN']) expect(listing).not.toContain(secret)
+})
+
+test('on the control plane it reads the health from the database, with no token', async () => {
+  const health = (await clusterHealthReport([], undefined, true)) as { jobs: { failedLastDay: number } }
+  expect(health.jobs.failedLastDay).toBe(0)
+  expect(await clusterHealthReport([], undefined, false)).toBe('No local control plane answered /v1/cluster/health.')
 })

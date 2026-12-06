@@ -18,6 +18,7 @@
     "@cloudhatch/feature-exposure": "workspace:*",
     "@cloudhatch/feature-iam": "workspace:*",
     "@cloudhatch/feature-nodes": "workspace:*",
+    "@cloudhatch/feature-operations": "workspace:*",
     "@cloudhatch/feature-pki": "workspace:*",
     "@cloudhatch/feature-setup": "workspace:*",
     "@cloudhatch/incus": "workspace:*",

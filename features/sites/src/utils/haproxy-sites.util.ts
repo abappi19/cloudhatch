@@ -64,12 +64,16 @@ export function renderSites(sites: HaproxySite[], upstreams: SiteUpstreams) {
       '  mode http',
       '  http-request del-header authorization',
       '  http-request del-header cookie',
+      // The object store answers `Vary: Origin`, which HAProxy's cache won't store; a site's objects are the
+      // same for every origin, so the origin goes and the Vary with it.
+      '  http-request del-header origin',
       ...(site.errorDocument ? [`  http-request set-var(txn.error_page) bool(true) if { path /${site.errorDocument} }`] : []),
       `  http-request set-path %[path]${site.indexDocument} if { path_end / }`,
       ...(site.spa ? [`  http-request set-path /${site.indexDocument} if { path_reg ^.*/[^./]+$ }`] : []),
       `  http-request set-path ${root}%[path]`,
       `  http-request set-header host ${s3Host}`,
       `  http-request cache-use ${cacheName(site)}`,
+      '  http-response del-header vary',
       `  http-response cache-store ${cacheName(site)}`,
       ...(site.errorDocument
         ? [`  http-response redirect location /${site.errorDocument} code 302 if { status 403 404 } !{ var(txn.error_page) -m bool }`]

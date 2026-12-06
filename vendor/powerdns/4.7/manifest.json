@@ -20,8 +20,8 @@
     "packages": ["pdns", "pdns-backend-sqlite", "sqlite"]
   },
   "config": {
-    "file": "pdns.conf, installed as /etc/powerdns/pdns.d/cloudhatch.conf with API_KEY replaced by a key the installer makes",
-    "database": "/var/lib/cloudhatch/powerdns.sqlite3, made from the package's schema.sqlite3.sql",
+    "file": "pdns.conf, installed as /etc/powerdns/pdns.d/cloudhatch.conf with API_KEY replaced by the key the installer makes (/etc/cloudhatch/powerdns.env) and LISTEN_ADDRESS by the node's first address",
+    "database": "/var/lib/cloudhatch/powerdns/powerdns.sqlite3, made from the package's schema.sqlite3.sql and owned by pdns",
     "api": "http://127.0.0.1:8081, given to the control plane as CLOUDHATCH_POWERDNS_URL and CLOUDHATCH_POWERDNS_API_KEY",
     "port": "53/udp and 53/tcp, which the node must let in to serve the zones"
   }

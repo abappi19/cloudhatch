@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { INCUS } from '../consts/incus.const'
 import type { PackageManifest } from '../types/manifest.type'
@@ -76,6 +76,8 @@ export async function runSteps(steps: InstallStep[], { lockWaitMs = LOCK_WAIT_MS
       const to = 'download' in step ? step.to : step.write
       mkdirSync(dirname(to), { recursive: true })
       writeFileSync(to, 'download' in step ? await fetchChecked(step.download, step.sha256) : step.content)
+      // apt reads keyrings and sources as its _apt user, and the service's UMask=0077 would leave them root-only.
+      chmodSync(to, 0o644)
       continue
     }
     for (const end = Date.now() + lockWaitMs; ; await Bun.sleep(retryMs)) {

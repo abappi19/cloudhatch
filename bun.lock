@@ -343,9 +343,13 @@
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-iam": "workspace:*",
+        "@cloudhatch/feature-nodes": "workspace:*",
+        "@cloudhatch/feature-projects": "workspace:*",
+        "@cloudhatch/feature-vpcs": "workspace:*",
         "@cloudhatch/incus": "workspace:*",
         "@cloudhatch/jobs": "workspace:*",
         "@cloudhatch/managed": "workspace:*",
+        "@cloudhatch/scheduler": "workspace:*",
         "drizzle-orm": "0.45.4",
       },
       "devDependencies": {

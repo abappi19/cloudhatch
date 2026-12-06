@@ -48,6 +48,7 @@
         "@cloudhatch/api": "workspace:*",
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-iam": "workspace:*",
         "@cloudhatch/feature-nodes": "workspace:*",
         "@cloudhatch/feature-setup": "workspace:*",
         "@cloudhatch/incus": "workspace:*",

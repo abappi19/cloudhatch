@@ -13,6 +13,9 @@ const HELP = `Usage: cloudhatch <command>
 Commands:
   serve                 Run the control plane on CLOUDHATCH_PORT, and this machine's agent if setup gave it
                         the compute role; on a node that joined another control plane, run only its agent
+  init --non-interactive --admin-username <name> --cluster-name <name> [--roles control,compute]
+                        Do the console's first-run setup from the command line, with the admin's password
+                        in CLOUDHATCH_ADMIN_PASSWORD (as root when the roles include compute)
   status                Say whether cloudhatch runs here, the cluster's name, and whether Incus is set up
   preflight             Check whether this machine can be a node
   join <token> [--name <name>]
@@ -20,7 +23,17 @@ Commands:
   agent                 Run the agent of a node that has joined (needs root)
 `
 
-const { positionals, values } = parseArgs({ allowPositionals: true, options: { name: { type: 'string' }, help: { type: 'boolean', short: 'h' } } })
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: {
+    name: { type: 'string' },
+    help: { type: 'boolean', short: 'h' },
+    'non-interactive': { type: 'boolean' },
+    'admin-username': { type: 'string' },
+    'cluster-name': { type: 'string' },
+    roles: { type: 'string' },
+  },
+})
 const [command, token] = positionals
 const needsRoot = () => {
   if (process.getuid?.() !== 0) throw new Error(`\`cloudhatch ${command}\` needs root: run it with sudo.`)

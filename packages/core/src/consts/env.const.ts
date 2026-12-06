@@ -1,0 +1,24 @@
+// The whole environment, read and checked once, when this first loads: it stops with the name of each
+// missing or bad variable. Use `env`, never `process.env`. (@cloudhatch/db reads CLOUDHATCH_DB itself,
+// since it sits below this package; it's checked here with the rest.)
+const problems: string[] = []
+const read = (name: string, fallback?: string) => {
+  const value = process.env[name] ?? fallback
+  if (value === undefined || value === '') problems.push(`${name} is not set.`)
+  return value ?? ''
+}
+
+const port = Number(read('CLOUDHATCH_PORT', '8080'))
+if (!Number.isInteger(port) || port < 1 || port > 65535) problems.push('CLOUDHATCH_PORT must be a port number.')
+const adminToken = read('CLOUDHATCH_ADMIN_TOKEN')
+if (adminToken && adminToken.length < 16) problems.push('CLOUDHATCH_ADMIN_TOKEN must be at least 16 characters.')
+read('CLOUDHATCH_DB', 'data/cloudhatch.db')
+
+if (problems.length) throw new Error(`The environment is not right:\n${problems.join('\n')}`)
+
+export const env = {
+  /** The port the API and console listen on. */
+  CLOUDHATCH_PORT: port,
+  /** The bearer token that signs in as the admin, until users and access keys exist (M8). */
+  CLOUDHATCH_ADMIN_TOKEN: adminToken,
+}

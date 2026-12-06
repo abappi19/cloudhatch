@@ -1,0 +1,99 @@
+import { and, eq, lt } from 'drizzle-orm'
+import { db } from '@cloudhatch/db'
+import { nodes } from '@cloudhatch/db/schema/nodes.schema'
+import { incus, type IncusTransport } from '@cloudhatch/incus'
+import type { AgentFrame, ControlFrame } from '@cloudhatch/protocol'
+import { accepts, PROTOCOL } from '@cloudhatch/protocol/version'
+import { CALL_TIMEOUT_MS, OFFLINE_AFTER_MS } from '../consts/nodes.const'
+
+/** The side of an agent's websocket the control plane holds. */
+export type AgentSocket = { send(data: string): unknown; close(code?: number, reason?: string): unknown }
+type Answer = { status: number; body: unknown }
+type Connection = { ws: AgentSocket; pending: Map<string, { resolve: (a: Answer) => void; reject: (e: Error) => void }> }
+
+// ponytail: the connections live in this process, so calls reach only agents connected to it. One active
+// control plane (plan, Decisions) makes that all of them; a second one needs calls routed between them.
+const connected = new Map<string, Connection>()
+const send = (ws: AgentSocket, frame: ControlFrame) => ws.send(JSON.stringify(frame))
+const touch = (nodeId: string, fields: Partial<typeof nodes.$inferInsert> = {}) =>
+  db
+    .update(nodes)
+    .set({ lastSeenAt: new Date(), ...fields })
+    .where(eq(nodes.id, nodeId))
+    .returning()
+
+/** Handles one frame from the agent of `nodeId`. */
+export async function onFrame(nodeId: string, ws: AgentSocket, frame: AgentFrame) {
+  if (frame.type === 'hello') {
+    if (!accepts(frame.protocol)) return ws.close(4001, `This control plane speaks agent protocol ${PROTOCOL}; upgrade the node to match.`)
+    connected.get(nodeId)?.ws.close(4002, 'Replaced by a newer connection from the same node.')
+    connected.set(nodeId, { ws, pending: new Map() })
+    const { type: _, ...facts } = frame
+    const [node] = await touch(nodeId, {
+      arch: facts.arch,
+      cpus: facts.cpus,
+      memoryMb: facts.memoryMb,
+      kvm: facts.kvm,
+      agentVersion: facts.agentVersion,
+      protocol: facts.protocol,
+    })
+    // A draining node stays draining when it reconnects.
+    if (node && node.status !== 'draining') await touch(nodeId, { status: 'ready' })
+    return send(ws, { type: 'welcome', protocol: PROTOCOL })
+  }
+  const connection = connected.get(nodeId)
+  if (connection?.ws !== ws) return // nothing counts before `hello`, or from a replaced connection
+  if (frame.type === 'heartbeat') {
+    const [node] = await touch(nodeId)
+    if (node?.status === 'offline') await touch(nodeId, { status: 'ready' })
+    return
+  }
+  connection.pending.get(frame.id)?.resolve({ status: frame.status, body: frame.body })
+  connection.pending.delete(frame.id)
+}
+
+/** The agent's websocket closed: its calls fail, and the node is offline unless draining. */
+export async function onClose(nodeId: string, ws: AgentSocket) {
+  const connection = connected.get(nodeId)
+  if (connection?.ws !== ws) return
+  connected.delete(nodeId)
+  for (const { reject } of connection.pending.values()) reject(new Error(`Node ${nodeId} disconnected.`))
+  await db
+    .update(nodes)
+    .set({ status: 'offline' })
+    .where(and(eq(nodes.id, nodeId), eq(nodes.status, 'ready')))
+}
+
+/** Marks ready nodes that have sent nothing for OFFLINE_AFTER_MS as offline. */
+export const markSilentOffline = () =>
+  db
+    .update(nodes)
+    .set({ status: 'offline' })
+    .where(and(eq(nodes.status, 'ready'), lt(nodes.lastSeenAt, new Date(Date.now() - OFFLINE_AFTER_MS))))
+
+/** Sends one Incus request to the agent of `nodeId` and waits for its answer. */
+export function callAgent(nodeId: string, method: string, path: string, body?: unknown): Promise<Answer> {
+  const connection = connected.get(nodeId)
+  if (!connection) return Promise.reject(new Error(`Node ${nodeId} is not connected.`))
+  const id = crypto.randomUUID()
+  return new Promise<Answer>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      connection.pending.delete(id)
+      reject(new Error(`Node ${nodeId} didn't answer ${method} ${path} in ${CALL_TIMEOUT_MS / 1000} s.`))
+    }, CALL_TIMEOUT_MS)
+    const done =
+      <T>(fn: (v: T) => void) =>
+      (v: T) => {
+        clearTimeout(timer)
+        fn(v)
+      }
+    connection.pending.set(id, { resolve: done(resolve), reject: done(reject) })
+    send(connection.ws, { type: 'call', id, method, path, body })
+  })
+}
+
+/** The Incus on node `nodeId`, reached through its agent, in Incus project `project`. */
+export const incusOn = (nodeId: string, project?: string) => {
+  const transport: IncusTransport = (method, path, body) => callAgent(nodeId, method, path, body)
+  return incus({ transport, project })
+}

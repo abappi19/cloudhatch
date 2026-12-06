@@ -18,10 +18,32 @@
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-instance-types": "workspace:*",
         "@cloudhatch/feature-keypairs": "workspace:*",
+        "@cloudhatch/feature-nodes": "workspace:*",
         "@elysiajs/openapi": "1.4.17",
         "elysia": "1.4.32",
       },
       "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+    },
+    "apps/cloudhatch": {
+      "name": "@cloudhatch/cli",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/api": "workspace:*",
+        "@cloudhatch/incus": "workspace:*",
+        "@cloudhatch/installer": "workspace:*",
+        "@cloudhatch/protocol": "workspace:*",
+      },
+      "devDependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/fake-incus": "workspace:*",
+        "@cloudhatch/feature-nodes": "workspace:*",
         "@cloudhatch/testing": "workspace:*",
         "@types/bun": "1.4.4",
         "linter": "workspace:*",
@@ -159,6 +181,31 @@
         "elysia": "1.4.32",
       },
     },
+    "features/images": {
+      "name": "@cloudhatch/feature-images",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-nodes": "workspace:*",
+        "@cloudhatch/incus": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/fake-incus": "workspace:*",
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
     "features/instance-types": {
       "name": "@cloudhatch/feature-instance-types",
       "version": "0.1.0",
@@ -196,6 +243,30 @@
         "elysia": "1.4.32",
       },
     },
+    "features/load-balancers": {
+      "name": "@cloudhatch/feature-load-balancers",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-vpcs": "workspace:*",
+        "@cloudhatch/incus": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/fake-incus": "workspace:*",
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
     "features/logs": {
       "name": "@cloudhatch/feature-logs",
       "version": "0.1.0",
@@ -205,6 +276,32 @@
         "drizzle-orm": "0.45.4",
       },
       "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
+    "features/managed-services": {
+      "name": "@cloudhatch/feature-managed-services",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-iam": "workspace:*",
+        "@cloudhatch/incus": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "@cloudhatch/managed": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/fake-incus": "workspace:*",
         "@cloudhatch/testing": "workspace:*",
         "@types/bun": "1.4.4",
         "elysia": "1.4.32",
@@ -306,6 +403,30 @@
         "elysia": "1.4.32",
       },
     },
+    "features/volumes": {
+      "name": "@cloudhatch/feature-volumes",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/incus": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/fake-incus": "workspace:*",
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
     "features/vpcs": {
       "name": "@cloudhatch/feature-vpcs",
       "version": "0.1.0",
@@ -313,6 +434,7 @@
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-activity": "workspace:*",
+        "@cloudhatch/feature-projects": "workspace:*",
         "@cloudhatch/incus": "workspace:*",
         "@cloudhatch/jobs": "workspace:*",
         "drizzle-orm": "0.45.4",
@@ -489,6 +611,8 @@
 
     "@cloudhatch/api": ["@cloudhatch/api@workspace:apps/api"],
 
+    "@cloudhatch/cli": ["@cloudhatch/cli@workspace:apps/cloudhatch"],
+
     "@cloudhatch/console": ["@cloudhatch/console@workspace:apps/console"],
 
     "@cloudhatch/core": ["@cloudhatch/core@workspace:packages/core"],
@@ -505,11 +629,17 @@
 
     "@cloudhatch/feature-iam": ["@cloudhatch/feature-iam@workspace:features/iam"],
 
+    "@cloudhatch/feature-images": ["@cloudhatch/feature-images@workspace:features/images"],
+
     "@cloudhatch/feature-instance-types": ["@cloudhatch/feature-instance-types@workspace:features/instance-types"],
 
     "@cloudhatch/feature-keypairs": ["@cloudhatch/feature-keypairs@workspace:features/keypairs"],
 
+    "@cloudhatch/feature-load-balancers": ["@cloudhatch/feature-load-balancers@workspace:features/load-balancers"],
+
     "@cloudhatch/feature-logs": ["@cloudhatch/feature-logs@workspace:features/logs"],
+
+    "@cloudhatch/feature-managed-services": ["@cloudhatch/feature-managed-services@workspace:features/managed-services"],
 
     "@cloudhatch/feature-metrics": ["@cloudhatch/feature-metrics@workspace:features/metrics"],
 
@@ -518,6 +648,8 @@
     "@cloudhatch/feature-projects": ["@cloudhatch/feature-projects@workspace:features/projects"],
 
     "@cloudhatch/feature-setup": ["@cloudhatch/feature-setup@workspace:features/setup"],
+
+    "@cloudhatch/feature-volumes": ["@cloudhatch/feature-volumes@workspace:features/volumes"],
 
     "@cloudhatch/feature-vpcs": ["@cloudhatch/feature-vpcs@workspace:features/vpcs"],
 

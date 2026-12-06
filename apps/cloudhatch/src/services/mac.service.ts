@@ -1,6 +1,10 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { deleteVm, inVm, limactl, linuxFacts, macFacts, run, startVm, stopVm, vmSetupToken, vmStatus } from '@cloudhatch/installer/mac/lima'
 import { VM_NAME } from '@cloudhatch/installer/consts/lima'
+import { qemuSteps } from '@cloudhatch/installer/host-path'
+import { runSteps } from '@cloudhatch/installer/incus-install'
+import { parseOsRelease } from '@cloudhatch/installer/utils/os-release'
 import { LINUX_HEADROOM, linuxNode, MAC_HEADROOM, macNode, vmSize } from '@cloudhatch/installer/utils/mac-host'
 import { version } from '../../package.json'
 
@@ -52,11 +56,16 @@ export async function runMac(argv: string[], linux?: string) {
   const node = 'kvm' in facts ? linuxNode(facts) : macNode(facts)
   const service = linux ? 'cloudhatch serve' : 'brew services start cloudhatch'
   const size = vmSize(facts, values as Record<string, string>, linux ? LINUX_HEADROOM : MAC_HEADROOM)
-  const start = () => {
+  // On Linux, Lima runs the VM with QEMU: install it from the distro, with sudo, when it's missing.
+  const qemu = () => (linux ? qemuSteps(parseOsRelease(existsSync('/etc/os-release') ? readFileSync('/etc/os-release', 'utf8') : ''), node.arch) : [])
+  const start = async () => {
     if (linux) {
-      if (!Bun.which(`qemu-system-${node.arch}`))
-        throw new Error(`Install QEMU (qemu-system-${node.arch}) with your package manager: Lima runs the node's VM with it.`)
       console.log(`${linux}. Distro packages, where they exist, avoid the VM's overhead.`)
+      const steps = qemu()
+      if (steps.length) {
+        console.log('Installing QEMU for the VM, which needs sudo:')
+        await runSteps(steps.map((step) => ('run' in step ? { ...step, run: ['sudo', ...step.run] } : step)))
+      }
     }
     console.log(`VM: ${size.cpus} CPUs, ${size.memoryGib} GiB memory, ${size.diskGib} GiB disk (--cpus, --memory and --disk change them when it is created).`)
     return startVm(node, size, { port, publicPorts: values.public === true }, version)
@@ -65,9 +74,17 @@ export async function runMac(argv: string[], linux?: string) {
 
   if (command === 'preflight') {
     if (linux) {
-      const qemu = Bun.which(`qemu-system-${node.arch}`)
       console.log(`! host: ${linux}`)
-      console.log(`${qemu ? '✓' : '✗'} qemu: ${qemu ?? `install qemu-system-${node.arch} with your package manager`}`)
+      try {
+        const steps = qemu()
+        console.log(
+          steps.length
+            ? `! qemu: missing; serve installs it with sudo: ${steps.map((s) => ('run' in s ? s.run.join(' ') : '')).join('; ')}`
+            : '✓ qemu: installed',
+        )
+      } catch (error) {
+        console.log(`✗ qemu: ${(error as Error).message}`)
+      }
     }
     console.log(`${node.nested ? '✓' : '!'} node: ${node.detail}`)
     console.log(`${limactl() ? '✓' : '!'} lima: ${limactl() ?? 'not installed yet; serve installs it'}`)

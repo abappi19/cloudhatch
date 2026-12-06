@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { INCUS } from '../../consts/incus.const'
 import { parseOsRelease } from '../../utils/os-release.util'
 import { haproxySteps } from '../haproxy-install.service'
-import { describePath, type HostFacts, hostPath } from '../host-path.service'
+import { describePath, type HostFacts, hostPath, qemuSteps } from '../host-path.service'
 import { incusInstallSteps } from '../incus-install.service'
 import { qemuImgInstallSteps } from '../qemu-img-install.service'
 import { wireguardInstallSteps } from '../wireguard-install.service'
@@ -121,4 +121,16 @@ test('the VM when nothing native fits: an unknown distro, an image-based one, or
 test('packages already installed need no package manager, and Incus already there is used', () => {
   expect(hostPath(parseOsRelease('ID=plan9\n'), { ...systemd, which: (bin) => `/usr/bin/${bin}` })).toEqual({ native: 'installed' })
   expect(describePath(parseOsRelease(ARCH), { native: 'pacman' })).toBe("Detected arch (pacman), installing Incus and the node's packages natively")
+})
+
+test('the VM path installs QEMU from the family where it has a package, and names what to install where not', () => {
+  const run = (os: string, arch: 'x86_64' | 'aarch64' = 'x86_64') => qemuSteps(parseOsRelease(os), arch, none).map((s) => ('run' in s ? s.run.join(' ') : ''))
+  expect(run(DEBIAN)).toEqual(['apt-get update', 'apt-get install -y qemu-system-x86 qemu-utils'])
+  expect(run(DEBIAN, 'aarch64')).toEqual(['apt-get update', 'apt-get install -y qemu-system-arm qemu-utils'])
+  expect(run(ROCKY)).toEqual(['dnf install -y qemu-kvm qemu-img'])
+  expect(run(ARCH)).toEqual(['pacman -S --needed --noconfirm qemu-base'])
+  expect(run(TUMBLEWEED)).toEqual(['zypper -n in qemu qemu-tools'])
+  expect(run(ALPINE, 'aarch64')).toEqual(['apk add qemu-system-aarch64 qemu-img'])
+  expect(() => run(VOID)).toThrow('Install QEMU (qemu-system-x86_64 and qemu-img) with your package manager')
+  expect(qemuSteps(parseOsRelease(VOID), 'x86_64', (bin) => `/usr/bin/${bin}`)).toEqual([])
 })

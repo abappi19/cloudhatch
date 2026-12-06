@@ -2,9 +2,9 @@ import { existsSync } from 'node:fs'
 import { INCUS } from '../consts/incus.const'
 import { type InitSystem, initSystem } from '../utils/init-system.util'
 import type { OsRelease } from '../utils/os-release.util'
-import { packageManager, type PackageManager } from '../utils/package-manager.util'
+import { nativeInstall, packageManager, type PackageManager, type PackageNames } from '../utils/package-manager.util'
 import { HAPROXY } from './haproxy-install.service'
-import { incusInstallSteps } from './incus-install.service'
+import { incusInstallSteps, type InstallStep } from './incus-install.service'
 import { QEMU_IMG } from './qemu-img-install.service'
 import { WIREGUARD } from './wireguard-install.service'
 
@@ -54,3 +54,25 @@ export const describePath = (os: OsRelease, path: HostPath) =>
       ? `Detected ${os.id}, with every package a node needs already installed`
       : `Detected ${os.id} (${path.native}), installing Incus and the node's packages natively`
     : `Detected ${os.id || 'an unknown Linux'}: ${path.vm}, so the node runs in a Lima VM`
+
+/** The packages with `qemu-system-<arch>` and `qemu-img`, which Lima runs the VM with on Linux. */
+export const qemuPackages = (arch: 'x86_64' | 'aarch64'): PackageNames => ({
+  apt: [arch === 'x86_64' ? 'qemu-system-x86' : 'qemu-system-arm', 'qemu-utils'],
+  dnf: ['qemu-kvm', 'qemu-img'],
+  pacman: ['qemu-base'],
+  zypper: ['qemu', 'qemu-tools'],
+  apk: [`qemu-system-${arch}`, 'qemu-img'],
+})
+
+/**
+ * The steps that install QEMU for the VM path, none when it's there. They need root, so the caller runs them
+ * with sudo. Throws, naming what to install, on a distro with no package for it.
+ */
+export function qemuSteps(os: OsRelease, arch: 'x86_64' | 'aarch64', which: (bin: string) => string | null = Bun.which): InstallStep[] {
+  if (which(`qemu-system-${arch}`) && which('qemu-img')) return []
+  try {
+    return nativeInstall(os, 'QEMU', qemuPackages(arch), which)
+  } catch {
+    throw new Error(`Install QEMU (qemu-system-${arch} and qemu-img) with your package manager: Lima runs the node's VM with it.`)
+  }
+}

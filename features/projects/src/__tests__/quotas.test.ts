@@ -53,3 +53,17 @@ test('reconcile recounts use from the features that count it, and only a cluster
   )
   expect(used).toMatchObject({ instances: 2, vcpus: 5, buckets: 3 })
 })
+
+test('a quota is set over real HTTP too, where Bun routes and its params object is fixed', async () => {
+  const { app } = await import('./fixtures')
+  const { project } = await orgWithProject()
+  app.listen(0)
+  const res = await fetch(`http://localhost:${app.server!.port}/v1/projects/${project.id}/quotas/instances`, {
+    method: 'PUT',
+    headers: { authorization: 'Bearer test-admin-token', 'content-type': 'application/json' },
+    body: JSON.stringify({ limit: 0 }),
+  })
+  app.server!.stop(true)
+  expect(res.status).toBe(200)
+  expect(await checkQuota(project.id, 'instances', 1)).toBe(false)
+})

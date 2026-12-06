@@ -252,6 +252,17 @@ description: The Compute endpoints, from the API's OpenAPI spec.
 | `name`        | string | yes      | At most 255 characters.  |
 | `description` | string | no       | At most 1024 characters. |
 
+## Read an instance’s cloud-init user data (editors only)
+
+`GET /v1/projects/{project}/instances/{id}/user-data`
+
+**Parameters**
+
+| Name      | Type          | Required | Notes |
+| --------- | ------------- | -------- | ----- |
+| `project` | string (path) | yes      |       |
+| `id`      | string (path) | yes      |       |
+
 ## List the key pairs
 
 `GET /v1/projects/{project}/key-pairs`

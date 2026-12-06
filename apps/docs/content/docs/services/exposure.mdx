@@ -18,10 +18,9 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json
 
 `GET /v1/exposure` shows the settings and the certificate. cloudhatch checks the certificate every hour and renews it when less than 30 days are left. `POST /v1/exposure/certificate` asks for a new one now.
 
-<Callout type="warn">
-  The control plane doesn't serve HTTPS or answer on port 80 yet, so Let's Encrypt can't check the domain and no certificate is issued. The settings, public
-  mode, the headers and the rate limits below already apply.
-</Callout>
+## How it's served
+
+While a domain is set, cloudhatch listens on port 80 for Let's Encrypt's checks and sends every other request there to HTTPS. Once it has a certificate, the API and console are served over HTTPS on `CLOUDHATCH_PORT`; set it to `443` to use the usual port. Every hour cloudhatch looks for a new certificate or a changed domain, and restarts itself to serve it (the service starts it again). If port 80 is taken, it logs that certificates can't be issued and goes on without it.
 
 ## Public mode
 

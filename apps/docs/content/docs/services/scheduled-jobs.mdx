@@ -1,0 +1,34 @@
+---
+title: Scheduled jobs
+description: Call a URL, run a command in an instance or send a queue message on a cron schedule.
+---
+
+A schedule fires a target at the times a cron expression gives, in a time zone you choose.
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/schedules -d '{
+    "name": "nightly-report",
+    "expression": "0 2 * * *",
+    "timeZone": "Asia/Dhaka",
+    "target": { "type": "https", "url": "https://reports.example.com/run", "method": "POST", "body": "{\"kind\":\"daily\"}" }
+  }'
+```
+
+`expression` has five fields: minute, hour, day of the month, month and day of the week, such as `0 9 * * 1-5` for 09:00 on weekdays. `timeZone` is an IANA name and defaults to UTC. `GET` on a schedule shows when it runs next.
+
+## Targets
+
+| `type`     | Fields                                                | What it does                                                                                                       |
+| ---------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `https`    | `url`, `method` (`POST` by default, or `GET`), `body` | Calls the URL from the control plane. As with alarm webhooks, private and reserved addresses are refused           |
+| `instance` | `instanceId`, `command`                               | Runs the command in a running instance of the project, as a list of the program and its arguments, without a shell |
+| `queue`    | `serviceId`, `queue`, `body`                          | Sends a message to a queue of a [managed NATS service](/docs/services/managed-services#nats-queues-and-topics)     |
+
+## Runs
+
+`GET …/schedules/<id>/runs` lists the newest 100 runs, each `succeeded` or `failed`. A run missed while the control plane was down fires once when it is back. Delivery is at least once: if the control plane stops while firing, the target fires again.
+
+`PATCH` changes the expression, time zone or target, and `{ "enabled": false }` turns the schedule off. Deleting a schedule deletes its run history.
+
+The fields are in the [Schedules API reference](/docs/reference/api/schedules).

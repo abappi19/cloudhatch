@@ -64,14 +64,11 @@ sudo cloudhatch serve
 
 Incus comes from the packages its maintainers publish (the Zabbly repository), pinned to the version in `vendor/incus/`. The installer checks the repository key's checksum before trusting it.
 
-Started by hand, the database is a SQLite file, `data/cloudhatch.db` under the directory you start from; set `CLOUDHATCH_DB` to put it elsewhere. All the settings are on [Environment variables](/docs/reference/environment).
+The database is a SQLite file, `/var/lib/cloudhatch/cloudhatch.db`; set `CLOUDHATCH_DB` to put it elsewhere. Run from source with `bun`, it goes in `data/` under the directory you start from. All the settings are on [Environment variables](/docs/reference/environment).
 
 `cloudhatch status` says whether the control plane answers, the cluster's name or that setup is waiting, and whether Incus is installed and set up. It exits 0 when the control plane is up and 3 when it isn't.
 
-<Callout>
-  The web console isn't served by the control plane yet. Use the API, or run the console from source with `bun run --cwd apps/console dev` (it listens on port
-  5180 and forwards `/v1` to the API).
-</Callout>
+The [web console](/docs/console) is at `http://<this machine>:8080/`.
 
 ## Add more machines
 

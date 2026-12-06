@@ -1,0 +1,31 @@
+---
+title: The web console
+description: Find your way around the console.
+---
+
+The console is cloudhatch's web interface. It does what the API does, page by page.
+
+The control plane serves it on the same port as the API: open `http://<control plane>:8080/` (or your [domain](/docs/services/exposure), over HTTPS).
+
+## Setup and sign-in
+
+On a new cluster the console opens the setup page: paste the [setup token](/docs/getting-started/first-run-setup) the control plane printed, choose the first admin's user name and password, name the cluster and pick this machine's roles. After that it opens the sign-in page. If your account has two-step codes on, it asks for a code after the password.
+
+## The top bar
+
+- The project switcher picks the project every page works in. You see the projects you have a role on.
+- The service search finds any service by name. The services menu lists them by group: Compute, Storage, Networking, Databases, Analytics, Monitoring and Identity.
+- Your user menu leads to your account page, where you change your password and turn on two-step codes by scanning a QR code with an authenticator app.
+
+## Lists, details and create pages
+
+Each service has a list page: a table of the project's resources with a filter, sortable columns, a column picker, and checkboxes with actions for the selected rows. A resource's name opens its detail page, with tabs for its settings, its activity and, for instances, monitoring charts. The create button opens a form; launching an instance is a wizard with steps for the name and image, the instance type, the key pair, the network, storage and user data.
+
+Changes that run as [jobs](/docs/concepts/jobs) show the resource in its working state (such as `pending`), and the page updates when the job is done.
+
+## Other pages
+
+- Home shows what the project holds and its latest activity.
+- Activity is the project's [activity log](/docs/services/activity), with filters.
+- Project members is where a project admin gives users their [roles](/docs/concepts/projects#project-roles).
+- Cluster status, for cluster admins, shows the nodes, the services, failed jobs and the [database backups](/docs/services/cluster-operations).

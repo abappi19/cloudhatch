@@ -9,7 +9,8 @@ description: Every command of the cloudhatch command, as `cloudhatch --help` pri
 Usage: cloudhatch <command>
 
 Commands:
-  serve                 Run the control plane on CLOUDHATCH_PORT, and this machine's agent if setup gave it
+  serve                 Run the control plane (CLOUDHATCH_PORT, or CLOUDHATCH_HTTPS_PORT with a certificate),
+                        and this machine's agent if setup gave it
                         the compute role; on a node that joined another control plane, run only its agent
   init --non-interactive --admin-username <name> --cluster-name <name> [--roles control,compute]
                         Do the console's first-run setup from the command line, with the admin's password

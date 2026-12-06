@@ -35,4 +35,10 @@ curl -fsSL https://raw.githubusercontent.com/abappi19/cloudhatch/main/packaging/
 
 The new machine installs cloudhatch and Incus, joins the control plane's Incus cluster and starts its agent. Its settings are saved in `/etc/cloudhatch/node.json`; from then on `cloudhatch serve` on that machine runs only the agent. See [Install on Linux](/docs/getting-started/linux#add-more-machines).
 
+## The overlay network
+
+The nodes talk to each other over a WireGuard network, `wg0`, that cloudhatch sets up by itself, so nodes in different places (a home server and a cloud machine) can be one cluster. Each node gets an address in `100.96.0.0/16` and listens on UDP port 51820. Every 30 seconds the control plane collects each node's public key through its agent and sends every node its list of peers. Each node's Incus joins the cluster on its overlay address.
+
+A node with a public address peers with every other node. A node behind NAT dials the public nodes, and reaches other NAT'd nodes through the first public node, which forwards between them. When no node has a public address (all on one LAN), every node dials every other. The installer installs `wireguard-tools` on every node.
+
 `GET /v1/nodes` lists the nodes, and `POST /v1/nodes/<id>/drain` drains one. The endpoints are in the [Nodes API reference](/docs/reference/api/nodes).

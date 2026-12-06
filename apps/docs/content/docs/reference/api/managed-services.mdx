@@ -484,3 +484,15 @@ description: The Managed services endpoints, from the API's OpenAPI spec.
 | `project` | string (path) | yes      |       |
 | `service` | string (path) | yes      |       |
 | `user`    | string (path) | yes      |       |
+
+## Issue a registry sign-in token (the registry token protocol)
+
+`GET /v1/registry/token`
+
+**Parameters**
+
+| Name      | Type           | Required | Notes                                               |
+| --------- | -------------- | -------- | --------------------------------------------------- |
+| `service` | string (query) | yes      | The registry's managed service ID.                  |
+| `scope`   | string (query) | no       | Such as `repository:web/api:pull,push`; may repeat. |
+| `account` | string (query) | no       |                                                     |

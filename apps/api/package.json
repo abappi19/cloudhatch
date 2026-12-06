@@ -29,6 +29,7 @@
     "@cloudhatch/feature-managed-services": "workspace:*",
     "@cloudhatch/feature-metrics": "workspace:*",
     "@cloudhatch/feature-nodes": "workspace:*",
+    "@cloudhatch/feature-operations": "workspace:*",
     "@cloudhatch/feature-projects": "workspace:*",
     "@cloudhatch/feature-setup": "workspace:*",
     "@cloudhatch/feature-vpcs": "workspace:*",

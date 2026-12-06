@@ -10,6 +10,7 @@ import { loadBalancersFeature } from '@cloudhatch/feature-load-balancers'
 import { managedServicesFeature } from '@cloudhatch/feature-managed-services'
 import { logsFeature } from '@cloudhatch/feature-logs'
 import { metricsFeature } from '@cloudhatch/feature-metrics'
+import { operationsFeature } from '@cloudhatch/feature-operations'
 import { nodesFeature } from '@cloudhatch/feature-nodes'
 import { iam } from '@cloudhatch/feature-iam'
 import { projects } from '@cloudhatch/feature-projects'
@@ -35,6 +36,7 @@ export const routes = new Elysia()
   .use(logsFeature)
   .use(alarmsFeature)
   .use(autoscalingFeature)
+  .use(operationsFeature)
   .use(vpcsFeature)
   .use(loadBalancersFeature)
   .use(managedServicesFeature)

@@ -71,3 +71,20 @@ test('runs a command with its environment, reads its recorded output, and pushes
   await client.instances.push('db-2', '/tmp/in.sql', 'select 1;')
   expect(fake.files.get('db-2:/tmp/in.sql')).toBe('select 1;')
 })
+
+test('copies an image to another Incus with a one-time secret', async () => {
+  const otherSocket = join(tmpdir(), `cloudhatch-fake-incus-other-${process.pid}.sock`)
+  const otherFake = startFakeIncus(otherSocket)
+  const other = incus({ socket: otherSocket })
+  await client.operations.wait((await client.instances.create({ name: 'gold-1', type: 'container', source: { type: 'image', alias: 'debian/12' } })).id)
+  const fingerprint = String((await client.operations.wait((await client.images.publish('gold-1')).id)).metadata?.fingerprint)
+  await expect(other.images.get(fingerprint)).rejects.toMatchObject({ code: 404 })
+
+  const { environment } = await client.server()
+  const secret = String((await client.images.secret(fingerprint)).metadata?.secret)
+  await other.operations.wait(
+    (await other.images.pull({ server: `https://${environment.addresses![0]}`, fingerprint, secret, certificate: environment.certificate })).id,
+  )
+  expect(await other.images.get(fingerprint)).toMatchObject({ fingerprint })
+  await otherFake.stop()
+})

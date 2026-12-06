@@ -53,6 +53,7 @@ export function startFakeIncus(
   const operations = new Map<string, Operation>()
   const network = fakeNetworks()
   const storage = fakeStorage(instances, pools)
+  const address = `${socket.split('/').pop()}:8443` // what it reports as its HTTPS address
   const published = new Map<string, { fingerprint: string; source: string }>() // images made from instances, by fingerprint
 
   const operation = (resource: string, err = '', metadata: Record<string, unknown> | null = null) => {
@@ -78,7 +79,11 @@ export function startFakeIncus(
       req.method === 'GET' || req.method === 'DELETE' ? undefined : req.headers.get('content-type')?.includes('json') ? await req.json() : await req.text()
 
     if (req.method === 'GET' && parts.length === 0)
-      return sync({ api_version: '1.0', auth: 'trusted', environment: { server_version: '6.0-fake', architectures: ['x86_64'] } })
+      return sync({
+        api_version: '1.0',
+        auth: 'trusted',
+        environment: { server_version: '6.0-fake', architectures: ['x86_64'], addresses: [address], certificate: 'fake-certificate' },
+      })
     if (area === 'operations' && id && operations.has(id)) return sync(operations.get(id))
     const networkAnswer = network.handle(req.method, parts, body, (code, metadata) =>
       code < 300 ? sync(metadata) : error(code, String(metadata ?? 'Not allowed')),
@@ -94,6 +99,14 @@ export function startFakeIncus(
     )
     if (storageAnswer) return storageAnswer
     if (area === 'images') {
+      // A pull from another Incus: the fake takes the image on trust, given a secret.
+      if (req.method === 'POST' && !id && body.source?.mode === 'pull') {
+        if (!body.source.secret) return error(403, 'Not authorized')
+        published.set(body.source.fingerprint, { fingerprint: body.source.fingerprint, source: body.source.server })
+        return operation(`/1.0/images/${body.source.fingerprint}`)
+      }
+      if (req.method === 'POST' && id && sub === 'secret' && published.has(id)) return operation(`/1.0/images/${id}`, '', { secret: crypto.randomUUID() })
+      if (req.method === 'GET' && id && published.has(id)) return sync({ fingerprint: id, architecture: 'x86_64' })
       if (req.method === 'POST') {
         const source = instances.get(body.source?.name)
         if (!source || source.project !== project) return error(404, 'Instance not found')

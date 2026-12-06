@@ -10,8 +10,18 @@ export type IncusResponse<T> =
 export type Server = {
   api_version: string
   auth: 'trusted' | 'untrusted'
-  environment: { server_version: string; architectures: string[]; kernel_version?: string }
+  environment: {
+    server_version: string
+    architectures: string[]
+    kernel_version?: string
+    /** Where it listens over HTTPS (`host:port`), empty unless `core.https_address` is set, and its TLS certificate (PEM). */
+    addresses?: string[]
+    certificate?: string
+  }
 }
+
+/** Where another Incus pulls an image from: its server, the image, and a one-time secret from `images.secret`. */
+export type ImagePull = { server: string; fingerprint: string; secret: string; certificate?: string }
 
 export type InstanceType = 'container' | 'virtual-machine'
 

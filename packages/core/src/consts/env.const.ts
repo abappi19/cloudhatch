@@ -26,6 +26,17 @@ const url = (name: string) => {
 }
 const victoriaMetrics = url('CLOUDHATCH_VICTORIAMETRICS_URL')
 const victoriaLogs = url('CLOUDHATCH_VICTORIALOGS_URL')
+// The node's object store (features/buckets, vendor/seaweedfs/<version>/run.sh): the run script's ports on this
+// machine unless set, and the control plane's own key on it, which the installer makes. The public URL is the
+// address presigned URLs carry, for clients that reach the store by another name.
+const s3Url = url('CLOUDHATCH_S3_URL') ?? 'http://127.0.0.1:8333'
+const s3 = {
+  CLOUDHATCH_S3_URL: s3Url,
+  CLOUDHATCH_S3_PUBLIC_URL: url('CLOUDHATCH_S3_PUBLIC_URL') ?? s3Url,
+  CLOUDHATCH_S3_FILER_URL: url('CLOUDHATCH_S3_FILER_URL') ?? 'http://127.0.0.1:8888',
+  CLOUDHATCH_S3_ADMIN_KEY: process.env.CLOUDHATCH_S3_ADMIN_KEY ?? '',
+  CLOUDHATCH_S3_ADMIN_SECRET: process.env.CLOUDHATCH_S3_ADMIN_SECRET ?? '',
+}
 
 if (problems.length) throw new Error(`The environment is not right:\n${problems.join('\n')}`)
 
@@ -40,4 +51,6 @@ export const env = {
   CLOUDHATCH_VICTORIAMETRICS_URL: victoriaMetrics,
   /** VictoriaLogs' URL, where logs go; undefined when not set. */
   CLOUDHATCH_VICTORIALOGS_URL: victoriaLogs,
+  /** The object store's S3 and filer URLs and the control plane's key on it; buckets fail without the key. */
+  ...s3,
 }

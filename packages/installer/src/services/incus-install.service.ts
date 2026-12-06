@@ -78,8 +78,11 @@ export async function runSteps(steps: InstallStep[]) {
       writeFileSync(to, 'download' in step ? await fetchChecked(step.download, step.sha256) : step.content)
       continue
     }
-    const proc = Bun.spawn(step.run, { stdin: step.stdin === undefined ? 'inherit' : new Blob([step.stdin]), stdout: 'inherit', stderr: 'inherit' })
-    if ((await proc.exited) !== 0) throw new Error(`\`${step.run.join(' ')}\` failed with exit code ${proc.exitCode}.`)
+    // The command's output stays hidden unless it fails, when it is the error's message.
+    const proc = Bun.spawn(step.run, { stdin: step.stdin === undefined ? 'inherit' : new Blob([step.stdin]), stdout: 'pipe', stderr: 'pipe' })
+    const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])
+    if (proc.exitCode !== 0)
+      throw new Error(`\`${step.run.join(' ')}\` failed with exit code ${proc.exitCode}.\n${(err + out).trim().split('\n').slice(-15).join('\n')}`)
   }
 }
 

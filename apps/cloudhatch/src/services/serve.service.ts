@@ -2,6 +2,7 @@ import { Elysia } from 'elysia'
 import { app } from '@cloudhatch/api'
 import { env } from '@cloudhatch/core/consts/env'
 import { migrate } from '@cloudhatch/db/migrate'
+import { getExposure, httpApp, tlsCertificate } from '@cloudhatch/feature-exposure'
 import { registerLocalNode } from '@cloudhatch/feature-nodes'
 import { getCluster } from '@cloudhatch/feature-setup'
 import { INCUS_SOCKET } from '@cloudhatch/installer/consts/incus'
@@ -28,12 +29,39 @@ export async function startLocalAgent(url: string, { socket = INCUS_SOCKET, prep
   return runAgent({ url, ...(await registerLocalNode(nodeName(), cluster.roles)) }, { socket })
 }
 
-/** The control plane: migrates the database, serves the API, and runs this machine's agent when it computes. */
+// Exit code that makes the service restart (systemd's Restart=on-failure): Bun can't swap a listening
+// server's certificate (server.reload keeps the old one), so a new certificate means a new process.
+const RESTART = 75
+const CHECK_MS = 60 * 60_000
+
+/** What the listeners depend on: the certificate, and the public domain that needs port 80. */
+const exposure = async () => ({ tls: await tlsCertificate(), domain: (await getExposure())?.domain })
+
+/**
+ * The control plane: migrates the database, serves the API on CLOUDHATCH_PORT (HTTPS once public exposure
+ * has a certificate), listens on port 80 for ACME challenges and the redirect to HTTPS while a public domain
+ * is set, and runs this machine's agent when it computes. Every hour it looks again, and restarts
+ * when the certificate or the domain changed.
+ */
 export async function serveControlPlane() {
   migrate()
-  const server = new Elysia().use(app).listen(env.CLOUDHATCH_PORT)
-  const url = `http://localhost:${env.CLOUDHATCH_PORT}`
+  const start = await exposure()
+  const server = new Elysia().use(app).listen({ port: env.CLOUDHATCH_PORT, tls: start.tls })
+  const url = `${start.tls ? 'https' : 'http'}://localhost:${env.CLOUDHATCH_PORT}`
   console.log(`Listening on ${url}`)
+  if (start.domain) {
+    try {
+      httpApp.listen(80)
+    } catch (error) {
+      console.error(`Port 80 is not free, so certificates can't be issued over HTTP: ${(error as Error).message}`)
+    }
+  }
+  setInterval(async () => {
+    const now = await exposure()
+    if (now.tls?.cert === start.tls?.cert && now.domain === start.domain) return
+    console.log('The certificate or the public domain changed. Restarting to serve it.')
+    process.exit(RESTART)
+  }, CHECK_MS)
   await startLocalAgent(url).catch((error) => console.error(`This machine's agent didn't start: ${(error as Error).message}`))
   return server
 }

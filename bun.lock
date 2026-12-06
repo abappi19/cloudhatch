@@ -64,6 +64,7 @@
         "@cloudhatch/backup": "workspace:*",
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-exposure": "workspace:*",
         "@cloudhatch/feature-iam": "workspace:*",
         "@cloudhatch/feature-nodes": "workspace:*",
         "@cloudhatch/feature-setup": "workspace:*",

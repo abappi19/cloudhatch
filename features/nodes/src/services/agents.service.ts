@@ -43,7 +43,7 @@ export async function onFrame(nodeId: string, ws: AgentSocket, frame: AgentFrame
     connected.get(nodeId)?.ws.close(4002, 'Replaced by a newer connection from the same node.')
     connected.set(nodeId, { ws, incusReady: frame.incus === 'ready', pending: new Map(), downloads: new Map() })
     const { type: _, ...facts } = frame // the hello's fields are the node's columns
-    const [node] = await touch(nodeId, facts)
+    const [node] = await touch(nodeId, { ...facts, kvmReason: facts.kvmReason ?? null })
     // A draining node stays draining when it reconnects.
     if (node && node.status !== 'draining') await touch(nodeId, { status: 'ready' })
     return send(ws, { type: 'welcome', protocol: PROTOCOL })
@@ -55,6 +55,7 @@ export async function onFrame(nodeId: string, ws: AgentSocket, frame: AgentFrame
     const [node] = await touch(nodeId, {
       ...(frame.diskFreeGb === undefined ? {} : { diskFreeGb: frame.diskFreeGb }),
       ...(frame.incus ? { incus: frame.incus } : {}),
+      ...(frame.kvm === undefined ? {} : { kvm: frame.kvm, kvmReason: frame.kvmReason ?? null }),
     })
     if (node?.status === 'offline') await touch(nodeId, { status: 'ready' })
     // Not awaited: a slow listener must not hold up the agent's next frames.

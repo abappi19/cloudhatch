@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { isIP } from 'node:net'
 import type { IncusTransport } from '@cloudhatch/incus'
 import { incusInitStep, runSteps } from '@cloudhatch/installer/incus-install'
@@ -34,4 +35,28 @@ export async function initIncus(body: unknown, local: IncusTransport, run = runS
   } catch (e) {
     return error(500, `Setting up Incus failed: ${(e as Error).message}`)
   }
+}
+
+/** Hints for a node that can't run VMs, by what's missing. */
+const kvmReason = (fs = { kvm: existsSync('/dev/kvm'), cpuFlags: /\b(vmx|svm)\b/.test(safeRead('/proc/cpuinfo')) }) =>
+  !fs.kvm
+    ? fs.cpuFlags
+      ? 'the KVM module is not loaded (run `sudo modprobe kvm_intel` or `kvm_amd`)'
+      : '/dev/kvm is missing (turn on VT-x/AMD-V in the BIOS, or enable nested virtualisation on this cloud VM)'
+    : 'QEMU is not installed (qemu-system-x86 on apt, qemu-kvm on dnf)'
+const safeRead = (path: string) => {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return ''
+  }
+}
+
+/** Whether this node can run VMs: Incus lists the qemu driver only when QEMU and /dev/kvm both work. */
+export async function vmSupport(local: IncusTransport): Promise<{ kvm: boolean; kvmReason?: string }> {
+  const server = await local('GET', '/1.0').catch(() => undefined)
+  const driver = (server?.body as { metadata?: { environment?: { driver?: string } } } | undefined)?.metadata?.environment?.driver
+  // Incus not up yet: /dev/kvm is the best there is.
+  const kvm = driver === undefined ? existsSync('/dev/kvm') : driver.includes('qemu')
+  return kvm ? { kvm } : { kvm, kvmReason: kvmReason() }
 }

@@ -17,7 +17,7 @@ import { version } from '../../package.json'
 import type { NodeConfig } from './config.service'
 import { applyHaproxy } from './haproxy.service'
 import { imageImport } from './image-import.service'
-import { incusReadiness, initIncus } from './incus-init.service'
+import { incusReadiness, initIncus, vmSupport } from './incus-init.service'
 import { applyOverlay, overlayInfo } from './overlay.service'
 import { applyOvn } from './ovn.service'
 
@@ -31,14 +31,14 @@ const disk = () => {
   return { diskGb: Math.floor((fs.blocks * fs.bsize) / 1024 ** 3), diskFreeGb: Math.floor((fs.bavail * fs.bsize) / 1024 ** 3) }
 }
 
-const hello = (incus: Awaited<ReturnType<typeof incusReadiness>>): AgentFrame => ({
+const hello = (incus: Awaited<ReturnType<typeof incusReadiness>>, vms: Awaited<ReturnType<typeof vmSupport>>): AgentFrame => ({
   type: 'hello',
   protocol: PROTOCOL,
   agentVersion: version,
   arch: ARCH[process.arch] ?? process.arch,
   cpus: availableParallelism(),
   memoryMb: Math.floor(totalmem() / 1024 ** 2),
-  kvm: existsSync('/dev/kvm'),
+  ...vms,
   ...disk(),
   incus,
 })
@@ -130,13 +130,13 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
       delay = 1000
       // A request left unanswered by the last connection is asked again; nothing counts before `hello`.
       renewing = undefined
-      incusReadiness(local).then((incus) => {
-        send(hello(incus))
+      Promise.all([incusReadiness(local), vmSupport(local)]).then(([incus, vms]) => {
+        send(hello(incus, vms))
         renewIfDue()
       })
       relayEvents()
       beat = setInterval(async () => {
-        send({ type: 'heartbeat', diskFreeGb: disk().diskFreeGb, incus: await incusReadiness(local) })
+        send({ type: 'heartbeat', diskFreeGb: disk().diskFreeGb, incus: await incusReadiness(local), ...(await vmSupport(local)) })
         renewIfDue()
       }, HEARTBEAT_MS)
     }

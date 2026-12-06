@@ -10,7 +10,7 @@ export type IncusResponse<T> =
 export type Server = {
   api_version: string
   auth: 'trusted' | 'untrusted'
-  environment: { server_version: string; architectures: string[]; kernel_version?: string }
+  environment: { server_version: string; architectures: string[]; kernel_version?: string; driver?: string } // driver: the instance drivers that work, `lxc | qemu`
 }
 
 export type InstanceType = 'container' | 'virtual-machine'

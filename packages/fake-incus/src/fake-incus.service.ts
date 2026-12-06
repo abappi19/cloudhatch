@@ -45,7 +45,12 @@ export type FakeExec = (instance: string, command: string[], environment: Record
  */
 export function startFakeIncus(
   socket: string,
-  { images = ['debian/12'], pools = ['default'], exec = () => ({ return: 0, stdout: '' }) }: { images?: string[]; pools?: string[]; exec?: FakeExec } = {},
+  {
+    images = ['debian/12'],
+    pools = ['default'],
+    exec = () => ({ return: 0, stdout: '' }),
+    drivers = 'lxc | qemu',
+  }: { images?: string[]; pools?: string[]; exec?: FakeExec; drivers?: string } = {},
 ) {
   const instances = new Map<string, Instance>()
   const addresses = new Map<string, string>() // each instance's IPv4
@@ -84,7 +89,7 @@ export function startFakeIncus(
       return sync({
         api_version: '1.0',
         auth: 'trusted',
-        environment: { server_version: '6.0-fake', architectures: ['x86_64'] },
+        environment: { server_version: '6.0-fake', architectures: ['x86_64'], driver: drivers },
       })
     if (area === 'operations' && id && operations.has(id)) return sync(operations.get(id))
     if (area === 'cluster' && id === 'members' && !sub && req.method === 'POST') {

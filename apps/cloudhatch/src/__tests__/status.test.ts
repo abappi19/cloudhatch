@@ -6,7 +6,7 @@ import { app } from '@cloudhatch/api'
 import { saveNodeConfig } from '../services/config.service'
 import { joinCluster } from '../services/join.service'
 import { status } from '../services/status.service'
-import { startListeners } from './listeners'
+import { AGENT_URL, startListeners } from './listeners'
 
 let url = ''
 beforeAll(() => {
@@ -45,7 +45,7 @@ test('a joined node reports whether its control plane answers, over the agent li
   const config = join(tmpdir(), `cloudhatch-status-node-${process.pid}.json`)
   const joined = await joinCluster(token, 'node-status')
   saveNodeConfig(config, joined)
-  expect((await status(['http://localhost:9'], config)).lines[0]).toBe(`Node ${joined.nodeId} of the control plane at wss://localhost:19444: reachable`)
+  expect((await status(['http://localhost:9'], config)).lines[0]).toBe(`Node ${joined.nodeId} of the control plane at ${AGENT_URL}: reachable`)
   stopListeners()
   rmSync(config)
 })

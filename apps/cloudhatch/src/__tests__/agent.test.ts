@@ -7,7 +7,7 @@ import { incusEventListeners, incusOn } from '@cloudhatch/feature-nodes'
 import { certificateExpires } from '@cloudhatch/protocol/node-key'
 import { runAgent } from '../services/agent.service'
 import { joinCluster } from '../services/join.service'
-import { startListeners } from './listeners'
+import { AGENT_URL, startListeners } from './listeners'
 
 // The whole path on one machine: the API, a node joining with a token over the join listener (the CA
 // checked against the token), its agent connecting to the agent listener with its certificate, and the
@@ -38,7 +38,7 @@ test('a node joins, its agent connects, and the control plane runs Incus calls t
   const { token } = await (await fetch(`${url}/v1/nodes/join-tokens`, { method: 'POST', headers: admin, body: '{}' })).json()
   const config = await joinCluster(token, 'node-e2e')
   expect(config).toMatchObject({
-    url: 'wss://localhost:19444',
+    url: AGENT_URL,
     nodeId: expect.stringMatching(/^node-/),
     certificate: expect.stringContaining('BEGIN CERTIFICATE'),
   })

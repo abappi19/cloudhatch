@@ -5,7 +5,7 @@ import { app } from '@cloudhatch/api'
 import { startFakeIncus } from '@cloudhatch/fake-incus'
 import { setUp } from '@cloudhatch/feature-setup'
 import { startLocalAgent } from '../services/serve.service'
-import { startListeners } from './listeners'
+import { AGENT_URL, startListeners } from './listeners'
 
 // The control plane's own machine: after a setup that gives it the compute role, its agent connects.
 const socket = join(tmpdir(), `cloudhatch-serve-test-${process.pid}.sock`)
@@ -29,7 +29,7 @@ const nodes = async () => (await (await fetch(`${url}/v1/nodes`, { headers: admi
 
 test("the control plane's machine runs its own agent once setup gives it the compute role", async () => {
   await setUp({ admin: { username: 'admin', password: 'a-long-enough-password' }, clusterName: 'home', roles: ['control', 'compute'] })
-  const agent = await startLocalAgent('wss://localhost:19444', { socket, prepare: false })
+  const agent = await startLocalAgent(AGENT_URL, { socket, prepare: false })
   expect(agent).toBeDefined()
   for (let i = 0; i < 200 && !(await nodes()).some((n) => n.status === 'ready'); i++) await Bun.sleep(10)
   expect(await nodes()).toMatchObject([{ status: 'ready', roles: ['control', 'compute'] }])

@@ -7,7 +7,7 @@ import { context } from './context.service'
 export const resizeJob: Handler = async (job) => {
   const { service, incus } = await context(job.resourceId)
   const size = job.state.size as Size
-  await incus.wait((await incus.update(service.id, limits(size))).id)
+  await incus.operations.wait((await incus.instances.update(service.id, { config: limits(size) })).id)
   await updateService(service.id, { size, status: 'available' })
   return { done: true }
 }

@@ -7,20 +7,16 @@ import { managedBackups, type backupTriggers } from '../../db/managed-services.s
 import { deps } from '../deps.service'
 import { credentialsOf, queueJob, type Service } from '../services.service'
 import { context } from './context.service'
+import { run } from './exec.service'
 
 const DAY_MS = 24 * 60 * 60_000
 
 /**
  * Runs the engine's dump in the instance and stores what it wrote in the project's backup storage. The key
  * is the job's, so a step run twice writes the same object and one row.
- *
- * ponytail: the dump is held in memory and written in one step under the job's lease; stream it and poll
- * the exec operation once services outgrow a few hundred MB.
  */
 export async function takeBackup(service: Service, engine: Engine, trigger: (typeof backupTriggers)[number], jobId: string) {
-  const { exitCode, output } = await deps()
-    .incus(service.projectId)
-    .exec(service.id, engine.backup!.dump(credentialsOf(service)))
+  const { exitCode, output } = await run(deps().incus(service.nodeId!), service.id, engine.backup!.dump(credentialsOf(service)))
   if (exitCode !== 0) throw new Error(`The ${engine.title} dump exited with ${exitCode}`)
   const key = `managed-services/${service.id}/${jobId}`
   await deps().storage.put(service.projectId, key, output)

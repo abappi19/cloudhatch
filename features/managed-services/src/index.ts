@@ -5,7 +5,7 @@ import { managedServicesRoute } from './routes/managed-services'
 export { analyticsSites, managedBackups, managedServices } from './db/managed-services.schema'
 export { configureManaged } from './services/deps.service'
 export { managedJobs } from './services/jobs/handlers.service'
-export type { ManagedDeps, ManagedIncus } from './types/deps.type'
+export type { ManagedDeps } from './types/deps.type'
 
 /**
  * Managed databases, caches and queues, and web analytics on Umami. The app calls `configureManaged` once

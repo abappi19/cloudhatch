@@ -20,6 +20,9 @@ export const Service = t.Object({
   port: t.Integer(),
   username: t.String(),
   linkedId: t.Nullable(t.String({ description: 'The service this one keeps its data in' })),
+  nodeId: t.Nullable(t.String({ description: 'The node it runs on, once placed' })),
+  keepBackups: t.Integer({ description: 'How many of the newest daily backups are kept' }),
+  keepDays: t.Nullable(t.Integer({ description: 'Daily backups younger than this many days are kept too' })),
   createdAt: t.Date(),
 })
 

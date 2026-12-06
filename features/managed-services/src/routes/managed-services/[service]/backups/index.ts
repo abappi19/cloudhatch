@@ -1,10 +1,10 @@
 import { desc, eq, getTableColumns } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { db } from '@cloudhatch/db'
 import { Backup, detail } from '../../../../consts/shapes.const'
 import { managedBackups } from '../../../../db/managed-services.schema'
-import { projectScope } from '../../../../middlewares/project.middleware'
 import { findService, queueJob } from '../../../../services/services.service'
 import { restoreRoute } from './[backup]/restore.route'
 
@@ -14,7 +14,7 @@ const { key: _, ...shown } = getTableColumns(managedBackups)
 // /v1/projects/:project/managed-services/:service/backups
 export const backupsRoute = new Elysia({ prefix: '/backups' })
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('managed-service'))
   .get(
     '/',
     async ({ params, status }) => {

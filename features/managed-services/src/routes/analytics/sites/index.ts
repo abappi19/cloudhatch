@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { Site, detail } from '../../../consts/shapes.const'
-import { projectScope } from '../../../middlewares/project.middleware'
 import { createSite, listSites } from '../../../services/sites.service'
 import { siteRoute } from './[site]'
 
@@ -10,7 +10,7 @@ const params = t.Object({ project: t.String() })
 // /v1/projects/:project/analytics/sites
 export const sitesRoute = new Elysia({ prefix: '/analytics/sites' })
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('analytics-site'))
   .get('/', ({ params }) => listSites(params.project), { params, response: t.Array(Site), detail: detail('Analytics', 'List the analytics sites') })
   .post('/', async ({ params, body, principal, status }) => status(201, await createSite(params.project, body, principal)), {
     params,

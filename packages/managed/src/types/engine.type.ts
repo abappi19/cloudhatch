@@ -1,5 +1,3 @@
-import type { InstancesPost } from '@cloudhatch/incus'
-
 /** A vendor/<engine>/<version>/manifest.json: the OCI image an engine version runs, pinned by digest. */
 export type VendorManifest = {
   name: string
@@ -43,6 +41,3 @@ export type Engine = {
   /** Runs once the service is healthy, through its HTTP API at `base`: sets the generated credentials. */
   setup?: (base: string, credentials: Credentials, fetcher: typeof fetch) => Promise<void>
 }
-
-/** What Incus is asked to create: an OCI app container, which @cloudhatch/incus's `InstancesPost` doesn't type yet. */
-export type OciInstancesPost = Omit<InstancesPost, 'source'> & { source: { type: 'image'; protocol: 'oci'; server: string; alias: string } }

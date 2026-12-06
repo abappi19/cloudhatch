@@ -5,7 +5,7 @@ import { activity } from '@cloudhatch/db/schema/activity.schema'
 import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { managedJobs } from '..'
 import { managedServices } from '../db/managed-services.schema'
-import { call, drain, execs, health, stored, updates } from './fixtures'
+import { call, drain, execs, fake, health, restored, stored } from './fixtures'
 
 const create = (name: string, engine = 'postgresql', version = '17') =>
   call('POST', '/managed-services', { name, engine, version, size: 'small', subnetId: 'subnet-1' })
@@ -18,8 +18,9 @@ test('creates a PostgreSQL service: instance, health check, endpoint, and its da
 
   await drain()
   const got = await call('GET', `/managed-services/${created.body.id}`)
-  expect(got.body).toMatchObject({ status: 'available', endpoint: '10.0.0.5' })
-  expect(execs.some((e) => e.instance === created.body.id && e.command.command[0] === 'pg_isready')).toBe(true)
+  expect(got.body).toMatchObject({ status: 'available', endpoint: expect.stringMatching(/^10\.0\.0\.\d+$/) })
+  expect(fake.instances.get(created.body.id)).toMatchObject({ status: 'Running', config: { 'limits.cpu': '1', 'limits.memory': '1024MiB' } })
+  expect(execs.some((e) => e.instance === created.body.id && e.script.includes("'pg_isready'"))).toBe(true)
   const next = await db.select().from(jobs).where(eq(jobs.kind, 'managed.backup')).get()
   expect(next).toMatchObject({ resourceId: created.body.id, status: 'queued', state: { trigger: 'scheduled' } })
   expect(next!.runAt.getTime()).toBeGreaterThan(Date.now() + 23 * 3600_000)
@@ -35,7 +36,7 @@ test('the password is only in the reveal: never in the list, the jobs or the act
   const [service] = (await call('GET', '/managed-services')).body
   const revealed = await call('GET', `/managed-services/${service.id}/credentials`)
   expect(revealed.status).toBe(200)
-  expect(revealed.body.url).toBe(`postgresql://admin:${revealed.body.password}@10.0.0.5:5432/postgres`)
+  expect(revealed.body.url).toBe(`postgresql://admin:${revealed.body.password}@${service.endpoint}:5432/postgres`)
   const password = revealed.body.password as string
 
   const row = await db.select().from(managedServices).where(eq(managedServices.id, service.id)).get()
@@ -56,7 +57,7 @@ test('stops, starts and resizes, and refuses a change in the wrong state', async
   expect((await call('POST', `/managed-services/${service.id}/resize`, { size: 'medium' })).status).toBe(202)
   await drain()
   expect((await call('GET', `/managed-services/${service.id}`)).body).toMatchObject({ status: 'available', size: 'medium' })
-  expect(updates.at(-1)).toEqual({ instance: service.id, config: { 'limits.cpu': '2', 'limits.memory': '4096MiB' } })
+  expect(fake.instances.get(service.id)!.config).toMatchObject({ 'limits.cpu': '2', 'limits.memory': '4096MiB' })
 })
 
 test('backs up to object storage and restores in place', async () => {
@@ -69,11 +70,8 @@ test('backs up to object storage and restores in place', async () => {
 
   expect((await call('POST', `/managed-services/${service.id}/backups/${backup.id}/restore`)).body.status).toBe('restoring')
   await drain()
-  expect(execs.at(-1)).toMatchObject({
-    instance: service.id,
-    command: { command: ['psql', '-q', '-U', 'admin', '-d', 'postgres'] },
-    input: `dump of ${service.id}`,
-  })
+  expect(execs.at(-1)!.script).toContain("base64 -d /tmp/cloudhatch-exec.in | 'psql' '-q' '-U' 'admin' '-d' 'postgres'")
+  expect(restored(service.id)).toBe(`dump of ${service.id}`)
   expect((await call('GET', `/managed-services/${service.id}`)).body.status).toBe('available')
 })
 

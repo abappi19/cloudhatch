@@ -1,13 +1,13 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { Service, detail } from '../../../consts/shapes.const'
-import { projectScope } from '../../../middlewares/project.middleware'
 import { answerChange, requestChange } from '../../../services/services.service'
 
 // /v1/projects/:project/managed-services/:service/stop
 export const stopRoute = new Elysia()
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('managed-service'))
   .post(
     '/stop',
     async ({ params, principal }) =>

@@ -11,14 +11,14 @@ export const deleteJob: Handler = async (job) => {
   const { service, engine, incus } = await context(job.resourceId)
   switch (job.step) {
     case 'start': {
-      const running = (await unlessMissing(() => incus.get(service.id)))?.status === 'Running'
+      const running = service.nodeId && (await unlessMissing(() => incus.instances.get(service.id)))?.status === 'Running'
       if (running && engine.backup && !job.state.skipFinalBackup) await takeBackup(service, engine, 'final', job.id)
       return { next: 'remove' }
     }
     case 'remove': {
-      const instance = await unlessMissing(() => incus.get(service.id))
-      if (instance?.status === 'Running') await incus.wait((await incus.setState(service.id, { action: 'stop', force: true })).id)
-      if (instance) await incus.wait((await incus.delete(service.id)).id)
+      const instance = service.nodeId ? await unlessMissing(() => incus.instances.get(service.id)) : undefined
+      if (instance?.status === 'Running') await incus.operations.wait((await incus.instances.setState(service.id, { action: 'stop', force: true })).id)
+      if (instance) await incus.operations.wait((await incus.instances.delete(service.id)).id)
       await updateService(service.id, { status: 'deleted' })
       if (service.linkedId) {
         const linked = await loadService(service.linkedId)

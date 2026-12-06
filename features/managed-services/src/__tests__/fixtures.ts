@@ -3,54 +3,48 @@ import { join } from 'node:path'
 import { afterAll, vi } from 'vitest'
 import { db } from '@cloudhatch/db'
 import { jobs } from '@cloudhatch/db/schema/jobs.schema'
+import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { startFakeIncus } from '@cloudhatch/fake-incus'
-import { incus, type InstancesPost } from '@cloudhatch/incus'
+import { incus } from '@cloudhatch/incus'
 import { runOne } from '@cloudhatch/jobs'
-import { engines, type Command } from '@cloudhatch/managed'
+import { engines } from '@cloudhatch/managed'
 import { and, eq, lte } from 'drizzle-orm'
 import { configureManaged, managedJobs, managedServicesFeature } from '..'
 
 // The fake Incus knows each engine's image by the alias the framework asks for.
 const images = Object.values(engines).flatMap((engine) => Object.values(engine.versions).map(({ oci }) => `${oci.repository}@${oci.digest}`))
 const socket = join(tmpdir(), `cloudhatch-managed-${process.pid}.sock`)
-const fake = startFakeIncus(socket, { images })
+
+/** Every script run in an instance, with its environment. */
+export const execs: { instance: string; script: string; env: Record<string, string> }[] = []
+/** The project's backup storage. */
+export const stored = new Map<string, string>()
+/** The exit code the health checks get. */
+export const health = { exitCode: 0 }
+/** What the next dump writes, by default `dump of <instance>`. */
+export const dumps = new Map<string, string>()
+
+const checks = /pg_isready|valkey-cli' 'ping|wget/
+export const fake = startFakeIncus(socket, {
+  images,
+  exec: (instance, command, env) => {
+    const script = command[2]!
+    execs.push({ instance, script, env })
+    if (checks.test(script)) return { return: health.exitCode, stdout: '' }
+    return { return: 0, stdout: Buffer.from(dumps.get(instance) ?? `dump of ${instance}`).toString('base64') }
+  },
+})
 afterAll(async () => {
   vi.useRealTimers()
   await fake.stop()
 })
 
-/** Every command run in an instance, and what it was given on stdin. */
-export const execs: { instance: string; command: Command; input?: string }[] = []
-/** Each config update, by instance. */
-export const updates: { instance: string; config: Record<string, string> }[] = []
-/** The project's backup storage. */
-export const stored = new Map<string, string>()
-/** The exit code the next health checks get. */
-export const health = { exitCode: 0 }
+/** What the last restore fed the instance on stdin. */
+export const restored = (instance: string) => Buffer.from(fake.files.get(`${instance}:/tmp/cloudhatch-exec.in`) ?? '', 'base64').toString()
 
-const client = (project: string) => incus({ socket, project })
 configureManaged({
-  incus: (projectId) => {
-    const c = client(projectId)
-    return {
-      create: (spec) => c.instances.create(spec as unknown as InstancesPost), // the fake checks only the alias
-      get: (name) => c.instances.get(name),
-      setState: (name, state) => c.instances.setState(name, state),
-      delete: (name) => c.instances.delete(name),
-      wait: (id) => c.operations.wait(id),
-      update: async (instance, config) => {
-        updates.push({ instance, config })
-        return c.instances.setState(instance, { action: 'start' }) // an operation that succeeds
-      },
-      address: async (name) => ((await c.instances.get(name)).status === 'Running' ? '10.0.0.5' : undefined),
-      exec: async (instance, command, input) => {
-        execs.push({ instance, command, input: input && (await input.text()) })
-        const check = command.command[0] === 'pg_isready' || command.command.includes('ping') || command.command[0] === 'wget'
-        return { exitCode: check ? health.exitCode : 0, output: new Blob([`dump of ${instance}`]) }
-      },
-    }
-  },
+  incus: () => incus({ socket }),
   nic: async (_, subnetId) => ({ type: 'nic', network: `net-${subnetId}` }),
   storage: {
     put: async (projectId, key, body) => {
@@ -60,6 +54,8 @@ configureManaged({
   },
   fetch: ((input: string | URL | Request, init?: RequestInit) => umami(new Request(input, init))) as typeof fetch,
 })
+
+await db.insert(nodes).values({ name: 'node-1', roles: ['control', 'compute'], status: 'ready', arch: 'x86_64', cpus: 64, memoryMb: 262144 })
 
 /** A fake Umami API: admin/umami until the password is changed, and its websites. */
 export const umamiState = { password: 'umami', websites: new Map<string, { name: string; domain: string }>() }

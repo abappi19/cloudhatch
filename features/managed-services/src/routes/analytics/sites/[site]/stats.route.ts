@@ -1,13 +1,13 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { detail } from '../../../../consts/shapes.const'
-import { projectScope } from '../../../../middlewares/project.middleware'
 import { siteStats } from '../../../../services/sites.service'
 
 // /v1/projects/:project/analytics/sites/:site/stats
 export const statsRoute = new Elysia()
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('analytics-site'))
   .get(
     '/stats',
     async ({ params, query, status }) => (await siteStats(params.project, params.site, query.startAt, query.endAt)) ?? status(404, 'Site not found'),

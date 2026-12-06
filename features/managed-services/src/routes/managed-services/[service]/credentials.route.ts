@@ -1,33 +1,22 @@
-import { and, eq } from 'drizzle-orm'
 import { Elysia, t } from 'elysia'
-import { guard, type Principal } from '@cloudhatch/core/middlewares/guard'
-import { db } from '@cloudhatch/db'
-import { isAdmin, projectMembers, record } from '@cloudhatch/feature-iam'
+import { projectScope, roleOn } from '@cloudhatch/feature-projects'
+import { guard, isClusterAdmin, type Principal } from '@cloudhatch/core/middlewares/guard'
+import { record } from '@cloudhatch/feature-iam'
 import { engines, type EngineName } from '@cloudhatch/managed'
 import { detail } from '../../../consts/shapes.const'
-import { projectScope } from '../../../middlewares/project.middleware'
 import { credentialsOf, loadService } from '../../../services/services.service'
 
-// ponytail: an inline role check until features/projects exports `can()`.
-const mayReveal = async (principal: Principal, projectId: string) =>
-  isAdmin(principal) ||
-  (principal.kind === 'user' &&
-    (
-      await db
-        .select({ role: projectMembers.role })
-        .from(projectMembers)
-        .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, principal.id)))
-        .get()
-    )?.role === 'admin')
+// Only project admins: the permission table's roles go up to editor for any other change.
+const mayReveal = async (principal: Principal | null, projectId: string) => isClusterAdmin(principal) || (await roleOn(principal, projectId)) === 'admin'
 
 // /v1/projects/:project/managed-services/:service/credentials
 export const credentialsRoute = new Elysia()
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('managed-service'))
   .get(
     '/credentials',
     async ({ params, principal, status }) => {
-      if (!(await mayReveal(principal!, params.project))) return status(403, 'Only a project admin can read the credentials')
+      if (!(await mayReveal(principal, params.project))) return status(403, 'Only a project admin can read the credentials')
       const service = await loadService(params.service).catch(() => undefined)
       if (!service || service.projectId !== params.project || service.status === 'deleted') return status(404, 'Managed service not found')
       // The reveal is logged, never what was revealed.

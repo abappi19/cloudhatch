@@ -24,7 +24,8 @@ test('adds a site with its tracking snippet, reads its numbers, and deletes it',
   expect(created.status).toBe(201)
   const site = created.body
   expect(umamiState.websites.get(site.websiteId)).toEqual({ name: 'Blog', domain: 'blog.example.com' })
-  expect(site.snippet).toBe(`<script defer src="http://10.0.0.5:3000/script.js" data-website-id="${site.websiteId}"></script>`)
+  const [umami] = (await call('GET', '/managed-services')).body
+  expect(site.snippet).toBe(`<script defer src="http://${umami.endpoint}:3000/script.js" data-website-id="${site.websiteId}"></script>`)
   expect((await call('GET', `/analytics/sites/${site.id}`)).body.snippet).toBe(site.snippet)
 
   const stats = await call('GET', `/analytics/sites/${site.id}/stats?startAt=2026-12-01T00:00:00Z&endAt=2026-12-06T00:00:00Z`)

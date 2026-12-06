@@ -3,11 +3,11 @@ import { engines, type Engine, type EngineName } from '@cloudhatch/managed'
 import { deps } from '../deps.service'
 import { loadService } from '../services.service'
 
-/** The service a job works on, with its engine and its project's Incus. */
+/** The service a job works on, with its engine and its node's Incus (once it is placed). */
 export async function context(serviceId: string) {
   const service = await loadService(serviceId)
   const engine: Engine = engines[service.engine as EngineName]
-  return { service, engine, incus: deps().incus(service.projectId) }
+  return { service, engine, incus: deps().incus(service.nodeId ?? '') }
 }
 
 /** Runs `call`, and answers undefined when Incus says the instance isn't there. */

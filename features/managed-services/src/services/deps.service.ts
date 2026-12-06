@@ -1,13 +1,21 @@
+import { incusOn } from '@cloudhatch/feature-nodes'
+import { nicDevice } from '@cloudhatch/feature-vpcs'
 import type { ManagedDeps } from '../types/deps.type'
 
-let current: ManagedDeps | undefined
-
-/** Gives the managed services what they use from Incus, the VPCs and object storage. The app calls it once at start. */
-export const configureManaged = (deps: ManagedDeps) => {
-  current = deps
+const noStorage = () => {
+  throw new Error('No backup storage is set up yet')
 }
 
-export const deps = () => {
-  if (!current) throw new Error('configureManaged was not called')
-  return current
+let current: ManagedDeps = {
+  incus: (nodeId) => incusOn(nodeId),
+  nic: (projectId, subnetId) => nicDevice(projectId, { subnetId }),
+  storage: { put: noStorage, get: noStorage },
+  fetch,
 }
+
+/** Replaces what the managed services use from other areas: the app gives the backup storage, tests give fakes. */
+export const configureManaged = (deps: Partial<ManagedDeps>) => {
+  current = { ...current, ...deps }
+}
+
+export const deps = () => current

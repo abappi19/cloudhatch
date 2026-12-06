@@ -7,7 +7,7 @@ const power =
   (action: 'start' | 'stop'): Handler =>
   async (job) => {
     const { service, incus } = await context(job.resourceId)
-    await incus.wait((await incus.setState(service.id, { action, timeout: 30 })).id)
+    await incus.operations.wait((await incus.instances.setState(service.id, { action, timeout: 30 })).id)
     await updateService(service.id, { status: action === 'start' ? 'available' : 'stopped' })
     return { done: true }
   }

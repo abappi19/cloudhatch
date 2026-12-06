@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { Service, detail } from '../../../consts/shapes.const'
-import { projectScope } from '../../../middlewares/project.middleware'
 import { answerChange, findService, requestChange } from '../../../services/services.service'
 import { backupsRoute } from './backups'
 import { credentialsRoute } from './credentials.route'
@@ -14,7 +14,7 @@ const params = t.Object({ project: t.String(), service: t.String() })
 // /v1/projects/:project/managed-services/:service
 export const serviceRoute = new Elysia({ prefix: '/:service' })
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('managed-service'))
   .get('/', async ({ params, status }) => (await findService(params.project, params.service)) ?? status(404, 'Managed service not found'), {
     params,
     response: { 200: Service, 404: t.String() },

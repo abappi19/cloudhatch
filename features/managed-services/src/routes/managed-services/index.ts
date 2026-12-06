@@ -1,14 +1,14 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { EngineName, Service, SizeName, detail } from '../../consts/shapes.const'
-import { projectScope } from '../../middlewares/project.middleware'
 import { createService, listServices } from '../../services/services.service'
 import { serviceRoute } from './[service]'
 
 // /v1/projects/:project/managed-services
 export const managedServicesRoute = new Elysia({ prefix: '/managed-services' })
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('managed-service'))
   .get('/', ({ params }) => listServices(params.project), {
     params: t.Object({ project: t.String() }),
     response: t.Array(Service),

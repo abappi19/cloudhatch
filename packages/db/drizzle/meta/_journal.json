@@ -43,6 +43,13 @@
       "when": 1796562025938,
       "tag": "0005_cheerful_carnage",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796562074892,
+      "tag": "0006_happy_nebula",
+      "breakpoints": true
     }
   ]
 }

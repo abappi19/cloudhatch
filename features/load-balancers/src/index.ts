@@ -4,6 +4,8 @@ import { networkUsers } from '@cloudhatch/feature-vpcs'
 import { routes } from './routes'
 import { loadBalancerNetworkUser } from './services/network-user.service'
 import { deleteProjectLoadBalancers } from './services/project-cleanup.service'
+import './resources/load-balancer.resource'
+import './resources/target-group.resource'
 
 networkUsers.push(loadBalancerNetworkUser)
 registerProjectHooks({ name: 'load-balancers', onProjectDelete: deleteProjectLoadBalancers })

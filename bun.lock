@@ -859,6 +859,7 @@
         "drizzle-orm": "0.45.4",
       },
       "devDependencies": {
+        "@cloudhatch/feature-exposure": "workspace:*",
         "@cloudhatch/testing": "workspace:*",
         "@types/bun": "1.4.4",
         "elysia": "1.4.32",

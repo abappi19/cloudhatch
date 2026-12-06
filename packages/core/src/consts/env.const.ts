@@ -49,6 +49,8 @@ const s3 = {
   CLOUDHATCH_S3_FILER_URL: url('CLOUDHATCH_S3_FILER_URL') ?? 'http://127.0.0.1:8888',
   CLOUDHATCH_S3_ADMIN_KEY: process.env.CLOUDHATCH_S3_ADMIN_KEY ?? '',
   CLOUDHATCH_S3_ADMIN_SECRET: process.env.CLOUDHATCH_S3_ADMIN_SECRET ?? '',
+  // Signs the control plane's writes to the object store's filer, which asks for a JWT
+  CLOUDHATCH_S3_FILER_JWT_KEY: process.env.CLOUDHATCH_S3_FILER_JWT_KEY ?? '',
 }
 
 // The cluster's PowerDNS (features/dns-zones, vendor/powerdns/<version>/): its API on this machine unless set,

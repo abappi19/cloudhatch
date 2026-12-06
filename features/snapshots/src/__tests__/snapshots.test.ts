@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
+import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { startFakeIncus } from '@cloudhatch/fake-incus'
 import { volumeJobs, volumes, volumesFeature } from '@cloudhatch/feature-volumes'
@@ -33,6 +34,7 @@ const call = async (app: { handle(r: Request): Promise<Response> }, method: stri
   return { status: res.status, body: res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text() }
 }
 
+await db.insert(nodes).values({ name: 'a', roles: ['compute'], status: 'ready', kvm: true, cpus: 4, memoryMb: 8192 })
 const volume = (await call(volumesFeature, 'POST', '/volumes', { name: 'data', sizeGib: 10 })).body
 await runJobs()
 

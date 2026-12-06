@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
+import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
+import { instances } from '@cloudhatch/feature-instances'
 import { startFakeIncus } from '@cloudhatch/fake-incus'
 import { projects as projectsFeature } from '@cloudhatch/feature-projects'
 import { incus } from '@cloudhatch/incus'
@@ -34,11 +36,22 @@ const call = async (method: string, path = '', body?: unknown) => {
   return { status: res.status, body: res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text() }
 }
 
+const node = { roles: ['compute' as const], status: 'ready' as const, kvm: true, cpus: 4, memoryMb: 8192 }
+await db.insert(nodes).values([
+  { id: 'node-a', name: 'a', ...node },
+  { id: 'node-b', name: 'b', ...node, memoryMb: 4096 },
+])
+const vm = { projectId: project!.id, kind: 'vm' as const, instanceType: 't-small', imageId: 'debian-12', state: 'running' as const }
+await db.insert(instances).values([
+  { id: 'vm-1', name: 'vm-1', nodeId: 'node-a', ...vm },
+  { id: 'vm-2', name: 'vm-2', nodeId: 'node-b', ...vm },
+])
 await client.operations.wait((await client.instances.create({ name: 'vm-1', type: 'virtual-machine', source: { type: 'image', alias: 'debian/12' } })).id)
 
 test('creates a block volume in Incus through its job', async () => {
   const created = await call('POST', '', { name: 'data', sizeGib: 10, readLimit: '500iops' })
-  expect(created).toMatchObject({ status: 202, body: { name: 'data', sizeGib: 10, status: 'creating' } })
+  // The scheduler picks node-a, the one with the most free memory.
+  expect(created).toMatchObject({ status: 202, body: { name: 'data', sizeGib: 10, status: 'creating', nodeId: 'node-a' } })
   await runJobs()
   expect((await call('GET', `/${created.body.id}`)).body.status).toBe('available')
   expect(await client.storage('default').volumes.get(created.body.id)).toMatchObject({ content_type: 'block', config: { size: '10GiB' }, description: 'data' })
@@ -48,6 +61,8 @@ test('creates a block volume in Incus through its job', async () => {
 
 test('attaches, grows and limits, then detaches and deletes a volume', async () => {
   const [volume] = (await call('GET')).body
+  expect((await call('POST', `/${volume.id}/attach`, { instanceId: 'vm-2' })).status).toBe(409) // on node-b
+  expect((await call('POST', `/${volume.id}/attach`, { instanceId: 'vm-none' })).status).toBe(404)
   expect(await call('POST', `/${volume.id}/attach`, { instanceId: 'vm-1' })).toMatchObject({ status: 202, body: { status: 'attaching' } })
   await runJobs()
   expect((await client.instances.get('vm-1')).devices[volume.id]).toEqual({ type: 'disk', pool: 'default', source: volume.id, 'limits.read': '500iops' })
@@ -70,6 +85,14 @@ test('attaches, grows and limits, then detaches and deletes a volume', async () 
 
   const actions = await db.select({ action: activity.action }).from(activity).where(eq(activity.resourceId, volume.id))
   expect(actions.map((a) => a.action)).toEqual(['volume.create.done', 'volume.attach.done', 'volume.update.done', 'volume.detach.done', 'volume.delete.done'])
+})
+
+test("makes a volume on its instance's node", async () => {
+  const created = await call('POST', '', { name: 'for-vm-2', sizeGib: 1, instanceId: 'vm-2' })
+  expect(created.body.nodeId).toBe('node-b')
+  await runJobs()
+  await call('DELETE', `/${created.body.id}`)
+  await runJobs()
 })
 
 test('answers 404 for a project that does not exist, and 401 without a token', async () => {

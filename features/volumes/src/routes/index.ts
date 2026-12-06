@@ -10,7 +10,11 @@ export const volumesRoutes = new Elysia({ prefix: '/v1/projects/:project/volumes
   .use(projectScope('volume'))
   .get('/', ({ projectId }) => listVolumes(projectId), { detail: { summary: 'List volumes' } })
   .post('/', async ({ projectId, body, principal, status }) => status(202, await createVolume(projectId, body, principal!.id)), {
-    body: t.Object({ name: t.String({ pattern: '^[a-z][a-z0-9-]{0,62}$', description: 'Lowercase letters, digits and dashes' }), ...VolumeSettings }),
+    body: t.Object({
+      name: t.String({ pattern: '^[a-z][a-z0-9-]{0,62}$', description: 'Lowercase letters, digits and dashes' }),
+      instanceId: t.Optional(t.String({ description: "Make the volume on this instance's node, so it can attach to it" })),
+      ...VolumeSettings,
+    }),
     detail: { summary: 'Create a block volume' },
   })
   .use(volumeRoutes)

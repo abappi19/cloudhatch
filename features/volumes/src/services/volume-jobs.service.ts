@@ -25,14 +25,16 @@ async function setDisk(incus: Incus, instance: string, volume: Volume, device?: 
 }
 
 /**
- * The volume jobs, against `incus(projectId)`: the Incus project a cloudhatch project's instances live in.
+ * The volume jobs, against `incus(project, nodeId)` (`incusFor`): Incus project `default`, where the
+ * instances are too, on the volume's node.
  * Each step checks Incus before it changes it, so a step that runs again does nothing new. A job whose
  * last attempt fails leaves the volume in status `error`, from which it can be deleted.
  */
-export const volumeJobs = (incus: (projectId: string) => Incus): Handlers => {
+export const volumeJobs = (incus: (project: string, nodeId?: string) => Incus): Handlers => {
+  const on = (volume: Volume) => incus('default', volume.nodeId ?? undefined)
   const load = (id: string) => db.select().from(volumes).where(eq(volumes.id, id)).get()
   const settle = (id: string, set: Partial<Volume>) => db.update(volumes).set(set).where(eq(volumes.id, id))
-  const pool = (volume: Volume) => incus(volume.projectId).storage(volume.pool).volumes
+  const pool = (volume: Volume) => on(volume).storage(volume.pool).volumes
 
   const handlers: Handlers = {
     async 'volume.create'(job) {
@@ -51,20 +53,20 @@ export const volumeJobs = (incus: (projectId: string) => Incus): Handlers => {
       const volume = (await load(job.resourceId))!
       const { config, description } = await pool(volume).get(volume.id)
       await pool(volume).update(volume.id, { description, config: { ...config, size: `${volume.sizeGib}GiB` } })
-      if (volume.instanceId) await setDisk(incus(volume.projectId), volume.instanceId, volume, disk(volume))
+      if (volume.instanceId) await setDisk(on(volume), volume.instanceId, volume, disk(volume))
       await settle(volume.id, { status: volume.instanceId ? 'in-use' : 'available' })
       return { done: true }
     },
     async 'volume.attach'(job) {
       const volume = (await load(job.resourceId))!
-      await setDisk(incus(volume.projectId), volume.instanceId!, volume, disk(volume))
+      await setDisk(on(volume), volume.instanceId!, volume, disk(volume))
       await settle(volume.id, { status: 'in-use' })
       return { done: true }
     },
     async 'volume.detach'(job) {
       const volume = (await load(job.resourceId))!
       try {
-        await setDisk(incus(volume.projectId), volume.instanceId!, volume)
+        await setDisk(on(volume), volume.instanceId!, volume)
       } catch (error) {
         if (!missing(error)) throw error // the instance is gone, and the disk with it
       }

@@ -1,11 +1,14 @@
 import { status } from 'elysia'
+import { placedInstance } from './placement.service'
 import { change, getVolume } from './volumes.service'
 
-/** Attaches the volume to instance `instanceId` as a disk; a VM sees it as a new block device. */
+/** Attaches the volume to instance `instanceId` on the same node as a disk; a VM sees it as a new block device. */
 export async function attachVolume(projectId: string, id: string, instanceId: string, actor: string) {
   const volume = await getVolume(projectId, id)
   if (volume.status === 'in-use') throw status(409, `The volume is attached to ${volume.instanceId} already`)
   if (volume.status !== 'available') throw status(409, `The volume is ${volume.status}`)
+  const instance = await placedInstance(projectId, instanceId)
+  if (volume.nodeId && instance.nodeId !== volume.nodeId) throw status(409, `The volume is on node ${volume.nodeId} and the instance on ${instance.nodeId}`)
   return change(volume, 'volume.attach', { status: 'attaching', instanceId }, actor)
 }
 

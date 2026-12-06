@@ -4,6 +4,7 @@ import { db } from '@cloudhatch/db'
 import { checkQuota } from '@cloudhatch/feature-projects'
 import { enqueue } from '@cloudhatch/jobs'
 import { type Volume, volumes } from '../db/volumes.schema'
+import { volumeNode } from './placement.service'
 
 type Limits = { readLimit?: string | null; writeLimit?: string | null }
 
@@ -26,17 +27,23 @@ export async function change(volume: Volume, kind: string, set: Partial<Volume>,
   return saved!
 }
 
-export async function createVolume(projectId: string, { name, sizeGib, ...limits }: { name: string; sizeGib: number } & Limits, actor: string) {
+/** Makes a volume on the node of instance `instanceId` when given, so it can attach there, else on one the scheduler picks. */
+export async function createVolume(
+  projectId: string,
+  { name, sizeGib, instanceId, ...limits }: { name: string; sizeGib: number; instanceId?: string } & Limits,
+  actor: string,
+) {
   const taken = await db
     .select({ id: volumes.id })
     .from(volumes)
     .where(and(eq(volumes.projectId, projectId), eq(volumes.name, name)))
     .get()
   if (taken) throw status(409, `A volume named ${name} already exists`)
+  const nodeId = await volumeNode(projectId, sizeGib, instanceId)
   if (!(await checkQuota(projectId, 'diskGb', sizeGib))) throw status(403, `${sizeGib} GiB more would pass the project's disk quota`)
   const [volume] = await db
     .insert(volumes)
-    .values({ projectId, name, sizeGib, ...limits })
+    .values({ projectId, name, sizeGib, nodeId, ...limits })
     .returning()
   await enqueue({ kind: 'volume.create', resourceType: 'volume', resourceId: volume!.id, projectId, actor })
   return volume!

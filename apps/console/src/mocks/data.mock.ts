@@ -94,7 +94,7 @@ export function seed(): Record<string, Resource[]> {
     'load-balancers': [r('lb', 'web-lb', 60 * 24 * 20, { status: 'active', type: 'application', subnetId: subnetA.id, address: '203.0.113.40' })],
     'managed-services': [
       r('db', 'app-db', 60 * 24 * 12, { engine: 'postgresql', version: '17', size: 'small', storageGb: 20, subnetId: subnetA.id, status: 'available' }),
-      r('db', 'sessions', 60 * 24 * 12, { engine: 'valkey', version: '8.1', size: 'small', storageGb: 10, subnetId: subnetA.id, status: 'available' }),
+      r('db', 'sessions', 60 * 24 * 12, { engine: 'valkey', version: '9', size: 'small', storageGb: 10, subnetId: subnetA.id, status: 'available' }),
       r('db', 'images', 60 * 24 * 3, {
         engine: 'zot',
         version: '2',
@@ -104,7 +104,7 @@ export function seed(): Record<string, Resource[]> {
         status: 'available',
         hostname: 'images.registry.example.org',
       }),
-      r('db', 'events', 60 * 24 * 7, { engine: 'nats', version: '2.11', size: 'small', storageGb: 10, subnetId: subnetA.id, status: 'available' }),
+      r('db', 'events', 60 * 24 * 7, { engine: 'nats', version: '2', size: 'small', storageGb: 10, subnetId: subnetA.id, status: 'available' }),
     ],
     schedules: [
       r('sched', 'nightly-report', 60 * 24 * 4, {

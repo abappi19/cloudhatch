@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
+import { releaseQuota } from '@cloudhatch/feature-projects'
 import { type Incus, IncusError } from '@cloudhatch/incus'
 import type { Handler, Handlers } from '@cloudhatch/jobs'
 import { type Volume, volumes } from '../db/volumes.schema'
@@ -79,6 +80,7 @@ export const volumeJobs = (incus: (projectId: string) => Incus): Handlers => {
         if (!missing(error)) throw error
       }
       await db.delete(volumes).where(eq(volumes.id, volume.id))
+      await releaseQuota(volume.projectId, 'diskGb', volume.sizeGib)
       return { done: true }
     },
   }

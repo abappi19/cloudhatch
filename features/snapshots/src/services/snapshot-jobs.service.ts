@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
+import { releaseQuota } from '@cloudhatch/feature-projects'
 import { volumes } from '@cloudhatch/feature-volumes'
 import { type Incus, IncusError } from '@cloudhatch/incus'
 import type { Handler, Handlers } from '@cloudhatch/jobs'
@@ -34,6 +35,7 @@ export const snapshotJobs = (incus: (projectId: string) => Incus): Handlers => {
       const { snapshot, volume, incusVolume } = (await load(job.resourceId))!
       await incusVolume.update(volume.id, { restore: snapshot.id })
       await db.update(volumes).set({ status: 'available', sizeGib: snapshot.sizeGib }).where(eq(volumes.id, volume.id))
+      if (volume.sizeGib > snapshot.sizeGib) await releaseQuota(volume.projectId, 'diskGb', volume.sizeGib - snapshot.sizeGib)
       await settle(snapshot.id, { status: 'available' })
       return { done: true }
     },

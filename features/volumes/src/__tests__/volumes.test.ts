@@ -6,6 +6,7 @@ import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { startFakeIncus } from '@cloudhatch/fake-incus'
+import { projects as projectsFeature } from '@cloudhatch/feature-projects'
 import { incus } from '@cloudhatch/incus'
 import { runOne } from '@cloudhatch/jobs'
 import { volumeJobs, volumesFeature } from '..'
@@ -77,4 +78,25 @@ test('answers 404 for a project that does not exist, and 401 without a token', a
   )
   expect(res.status).toBe(404)
   expect((await volumesFeature.handle(new Request(base))).status).toBe(401)
+})
+
+test('takes disk from the project quota, and gives it back on delete', async () => {
+  const quotas = (method = 'GET', body?: unknown) =>
+    projectsFeature.handle(
+      new Request(`http://localhost/v1/projects/${project!.id}/quotas${method === 'PUT' ? '/diskGb' : ''}`, {
+        method,
+        headers: { authorization: 'Bearer test-admin-token', 'content-type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+    )
+  const diskUsed = async () => ((await (await quotas()).json()) as { resource: string; used: number }[]).find((q) => q.resource === 'diskGb')!.used
+  await quotas('PUT', { limit: 15 })
+  const created = await call('POST', '', { name: 'small', sizeGib: 10 })
+  await runJobs()
+  expect(await diskUsed()).toBe(10)
+  expect((await call('POST', '', { name: 'more', sizeGib: 6 })).status).toBe(403)
+  expect((await call('PATCH', `/${created.body.id}`, { sizeGib: 20 })).status).toBe(403)
+  await call('DELETE', `/${created.body.id}`)
+  await runJobs()
+  expect(await diskUsed()).toBe(0)
 })

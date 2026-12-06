@@ -1,14 +1,14 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
-import { projectScope } from '../../middlewares/project.middleware'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { attachVolume } from '../../services/attachments.service'
 
 export const attachRoute = new Elysia()
   .use(guard)
-  .use(projectScope)
+  .use(projectScope('volume'))
   .post(
     '/attach',
-    async ({ project, params, body, principal, status }) => status(202, await attachVolume(project.id, params.volume, body.instanceId, principal!.id)),
+    async ({ projectId, params, body, principal, status }) => status(202, await attachVolume(projectId, params.volume, body.instanceId, principal!.id)),
     {
       params: t.Object({ project: t.String(), volume: t.String() }),
       body: t.Object({ instanceId: t.String({ description: 'The instance to attach the volume to, a VM' }) }),

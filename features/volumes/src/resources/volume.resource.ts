@@ -12,6 +12,7 @@ const limit = z
 const input = z.object({
   name: z.string().regex(/^[a-z][a-z0-9-]{0,62}$/),
   instanceId: z.string().optional().describe("Make the volume on this instance's node, so it can attach to it"),
+  format: z.enum(['block', 'filesystem']).default('block').describe('block (the default) attaches to VMs only; filesystem to containers and VMs'),
   sizeGib: z.number().int().min(1).max(65536).describe('The size in GiB, which can only grow'),
   readLimit: limit,
   writeLimit: limit,
@@ -22,7 +23,7 @@ registerResource({
   description: 'A block volume an instance can attach',
   input,
   outputs: { id: 'The volume id', nodeId: 'The node it lives on' },
-  replaceOn: ['name', 'instanceId'],
+  replaceOn: ['name', 'instanceId', 'format'],
   create: async (ctx, value) => {
     const volume = await plain(createVolume(ctx.projectId, value, ctx.actor))
     return { id: volume.id, attributes: { nodeId: volume.nodeId } }
@@ -31,7 +32,7 @@ registerResource({
     const v = await found(getVolume(ctx.projectId, id))
     return (
       v && {
-        input: { name: v.name, sizeGib: v.sizeGib, readLimit: v.readLimit, writeLimit: v.writeLimit },
+        input: { name: v.name, format: v.format, sizeGib: v.sizeGib, readLimit: v.readLimit, writeLimit: v.writeLimit },
         attributes: { nodeId: v.nodeId },
         ready: v.status === 'available' || v.status === 'in-use',
         failed: v.status === 'error' ? 'The volume failed' : undefined,

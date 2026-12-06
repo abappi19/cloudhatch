@@ -1,0 +1,1 @@
+ALTER TABLE `volumes` ADD `format` text DEFAULT 'block' NOT NULL;

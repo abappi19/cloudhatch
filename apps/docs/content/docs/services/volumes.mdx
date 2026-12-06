@@ -3,7 +3,7 @@ title: Volumes and snapshots
 description: Block disks you attach to instances, and point-in-time snapshots of them.
 ---
 
-A volume is a block disk on one node, made in that node's storage pool. It attaches to one VM at a time, and only to a VM on the same node. To make a volume for a given instance, pass its `instanceId` when you create the volume, and cloudhatch puts it on that instance's node.
+A volume is a disk on one node, made in that node's storage pool. It attaches to one instance at a time, and only to an instance on the same node. A block volume (the default) attaches to VMs only; create it with `format: filesystem` to use it in a container, where it is mounted at `/mnt/<volume id>`. To make a volume for a given instance, pass its `instanceId` when you create the volume, and cloudhatch puts it on that instance's node.
 
 ```sh
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \

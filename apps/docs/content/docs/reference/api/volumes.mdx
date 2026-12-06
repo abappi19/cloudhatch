@@ -31,6 +31,7 @@ description: The Volumes endpoints, from the API's OpenAPI spec.
 | ------------ | -------------- | -------- | ---------------------------------------------------------------- |
 | `name`       | string         | yes      | Lowercase letters, digits and dashes.                            |
 | `instanceId` | string         | no       | Make the volume on this instance's node, so it can attach to it. |
+| `format`     | string         | no       | `block` (the default) attaches to VMs only; `filesystem` to containers and VMs. |
 | `sizeGib`    | integer        | yes      | The size in GiB. From 1 to 65536.                                |
 | `readLimit`  | string or null | no       | A cap on IOPS (500iops) or bytes per second (100MB).             |
 | `writeLimit` | string or null | no       | A cap on IOPS (500iops) or bytes per second (100MB).             |

@@ -48,7 +48,7 @@ export const volumeJobs = (incus: (project: string, nodeId?: string) => Incus): 
         await pool(volume).get(volume.id)
       } catch (error) {
         if (!missing(error)) throw error
-        await pool(volume).create({ name: volume.id, content_type: 'block', description: volume.name, config: { size: `${volume.sizeGib}GiB` } })
+        await pool(volume).create({ name: volume.id, content_type: volume.format, description: volume.name, config: { size: `${volume.sizeGib}GiB` } })
       }
       await settle(volume.id, { status: 'available' })
       return { done: true }

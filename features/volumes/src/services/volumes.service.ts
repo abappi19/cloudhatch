@@ -30,7 +30,7 @@ export async function change(volume: Volume, kind: string, set: Partial<Volume>,
 /** Makes a volume on the node of instance `instanceId` when given, so it can attach there, else on one the scheduler picks. */
 export async function createVolume(
   projectId: string,
-  { name, sizeGib, instanceId, ...limits }: { name: string; sizeGib: number; instanceId?: string } & Limits,
+  { name, sizeGib, instanceId, ...rest }: { name: string; sizeGib: number; instanceId?: string; format?: Volume['format'] } & Limits,
   actor: string,
 ) {
   const taken = await db
@@ -43,7 +43,7 @@ export async function createVolume(
   if (!(await checkQuota(projectId, 'diskGb', sizeGib))) throw status(403, `${sizeGib} GiB more would pass the project's disk quota`)
   const [volume] = await db
     .insert(volumes)
-    .values({ projectId, name, sizeGib, nodeId, ...limits })
+    .values({ projectId, name, sizeGib, nodeId, ...rest })
     .returning()
   await enqueue({ kind: 'volume.create', resourceType: 'volume', resourceId: volume!.id, projectId, actor })
   return volume!

@@ -8,7 +8,10 @@ import { createVolume } from '../services/storage.service'
 
 export function CreateVolumeScreen() {
   const instances = useResources('instances')
-  const form = useForm<CreateVolumeValues>({ resolver: zodResolver(createVolumeSchema), defaultValues: { name: '', sizeGib: 20, instanceId: '' } })
+  const form = useForm<CreateVolumeValues>({
+    resolver: zodResolver(createVolumeSchema),
+    defaultValues: { name: '', sizeGib: 20, format: 'block', instanceId: '' },
+  })
   const { register, control, formState } = form
   const v = useWatch({ control }) as CreateVolumeValues
   return (
@@ -20,7 +23,7 @@ export function CreateVolumeScreen() {
       steps={[
         {
           title: 'Name and size',
-          fields: ['name', 'sizeGib'],
+          fields: ['name', 'sizeGib', 'format'],
           content: (
             <>
               <Field label="Name" error={formState.errors.name?.message}>
@@ -28,6 +31,14 @@ export function CreateVolumeScreen() {
               </Field>
               <Field label="Size (GiB)" error={formState.errors.sizeGib?.message}>
                 {(a) => <Input {...a} type="number" className="max-w-40" {...register('sizeGib', { valueAsNumber: true })} />}
+              </Field>
+              <Field label="Format" hint="A block volume attaches to VMs only; a filesystem volume to containers and VMs.">
+                {(a) => (
+                  <Select {...a} {...register('format')}>
+                    <option value="block">Block</option>
+                    <option value="filesystem">Filesystem</option>
+                  </Select>
+                )}
               </Field>
             </>
           ),
@@ -54,6 +65,7 @@ export function CreateVolumeScreen() {
       review={[
         ['Name', v.name],
         ['Size', `${v.sizeGib} GiB`],
+        ['Format', v.format],
         ['Instance', instances.data?.find((i) => i.id === v.instanceId)?.name ?? 'Any node'],
       ]}
     />

@@ -189,8 +189,14 @@ export function startFakeIncus(
       return operation(path)
     }
     // Real Incus refuses a custom volume's disk device on a container unless it says where to mount it.
-    const unmounted = Object.values(body.devices ?? {}).some((d: any) => d?.type === 'disk' && d.source && !d.path && instance.type === 'container')
+    const unmounted = Object.values(body?.devices ?? {}).some((d: any) => d?.type === 'disk' && d.source && !d.path && instance.type === 'container')
     if (!sub && (req.method === 'PATCH' || req.method === 'PUT') && unmounted) return operation(path, 'Missing mandatory "path" option for disk device')
+    // And only a VM takes a block volume.
+    const block = Object.values(body?.devices ?? {}).some(
+      (d: any) =>
+        d?.type === 'disk' && instance.type === 'container' && storage.volumes.get(`${instance.project}/${d.pool}/${d.source}`)?.content_type === 'block',
+    )
+    if (!sub && (req.method === 'PATCH' || req.method === 'PUT') && block) return operation(path, 'Block volumes can only be attached to virtual machines')
     if (!sub && req.method === 'PATCH') {
       Object.assign(instance.config, body.config)
       for (const [device, keys] of Object.entries(body.devices ?? {}))

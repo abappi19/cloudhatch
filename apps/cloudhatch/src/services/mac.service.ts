@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util'
 import { deleteVm, inVm, limactl, macFacts, run, startVm, stopVm, vmSetupToken, vmStatus } from '@cloudhatch/installer/mac/lima'
+import { VM_NAME } from '@cloudhatch/installer/consts/lima'
 import { macNode, vmSize } from '@cloudhatch/installer/utils/mac-host'
 import { version } from '../../package.json'
 
@@ -17,6 +18,7 @@ Commands:
   join [--name <name>]  Start the VM and join it to the cluster whose token is in CLOUDHATCH_JOIN_TOKEN
   status                Say whether the VM runs, what node this Mac can be, and cloudhatch's status in the VM
   preflight             Say what node this Mac can be: VMs and containers, or containers only
+  support-bundle [file] Write a .tar.gz of the node's state, with secrets taken out, to share when debugging
   stop                  Stop the VM
   uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete the VM with its instances and data
 `
@@ -72,6 +74,15 @@ export async function runMac(argv: string[]) {
     const token = code === 0 ? await vmSetupToken(lima) : undefined
     if (token) console.log(`Setup token for http://localhost:${port}: ${token}`)
     return code
+  }
+  if (command === 'support-bundle') {
+    // Made inside the VM, where the node runs, then copied out to this Mac.
+    const lima = limactl()
+    if (!lima || (await vmStatus(lima)) !== 'Running') throw new Error('The VM is not running: brew services start cloudhatch')
+    const inside = '/tmp/cloudhatch-support.tar.gz'
+    const code = await shell(lima, ['sudo', 'cloudhatch', 'support-bundle', inside])
+    const out = positionals[1] ?? `cloudhatch-support-${new Date().toISOString().replaceAll(':', '')}.tar.gz`
+    return code || (await run([lima, 'copy', `${VM_NAME}:${inside}`, out], { inherit: true })).code
   }
   if (command === 'stop') {
     console.log((await stopVm()) ? 'Stopped the VM. brew services stop cloudhatch keeps it stopped.' : "The VM isn't running.")

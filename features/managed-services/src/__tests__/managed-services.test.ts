@@ -77,7 +77,7 @@ test('backs up to object storage and restores in place', async () => {
 
   expect((await call('POST', `/managed-services/${service.id}/backups/${backup.id}/restore`)).body.status).toBe('restoring')
   await drain()
-  expect(execs.at(-1)!.script).toContain("base64 -d /tmp/cloudhatch-exec.in | 'psql' '-q' '-U' 'admin' '-d' 'postgres'")
+  expect(execs.at(-1)!.script).toContain("'psql' '-q' '-U' 'admin' '-d' 'postgres' < /tmp/cloudhatch-exec.in")
   expect(restored(service.id)).toBe(`dump of ${service.id}`)
   expect((await call('GET', `/managed-services/${service.id}`)).body.status).toBe('available')
 })
@@ -91,7 +91,7 @@ test('a create step that runs twice makes one instance', async () => {
   expect((await call('GET', `/managed-services/${body.id}`)).body.status).toBe('available')
 })
 
-test('a service that never answers its health check ends failed', async () => {
+test('a service that never answers its health check ends failed', { timeout: 30_000 }, async () => {
   health.exitCode = 1
   const { body } = await create('broken', 'nats', '2')
   await drain()

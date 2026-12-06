@@ -1,7 +1,7 @@
 import { status } from 'elysia'
 import { engines, type EngineName } from '@cloudhatch/managed'
 import { deps } from '../deps.service'
-import { run } from '../jobs/exec.service'
+import { runText } from '../jobs/exec.service'
 import { credentialsOf, loadService } from '../services.service'
 
 /** A database or user name we accept, so it needs no quoting beyond the engine's identifier quotes. */
@@ -18,9 +18,9 @@ export async function runSql(projectId: string, serviceId: string, statement: (s
   const engine = engines[service.engine as EngineName]
   if (!engine.sql) throw status(400, `A ${engine.title} service has no databases and users`)
   if (service.status !== 'available') throw status(409, 'The service must be available for this')
-  const { exitCode, output } = await run(deps().incus(service.nodeId!), service.id, engine.sql.client(await credentialsOf(service), statement(engine.sql)))
+  const { exitCode, text } = await runText(deps().incus(service.nodeId!), service.id, engine.sql.client(await credentialsOf(service), statement(engine.sql)))
   if (exitCode !== 0) throw status(409, `${engine.title} refused it: check the name is free, or exists`)
-  return (await output.text())
+  return text
     .split('\n')
     .filter(Boolean)
     .map((row) => row.split(engine.sql!.separator))

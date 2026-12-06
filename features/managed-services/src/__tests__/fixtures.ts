@@ -40,8 +40,8 @@ export const fake = startFakeIncus(socket, {
     const script = command[0] === 'sh' ? command[2]! : command.join(' ')
     execs.push({ instance, script, env })
     if (checks.test(script)) return { return: health.exitCode, stdout: '' }
-    if (script.includes("'-At'") || script.includes("'-N' '-B'")) return { return: psql.exitCode, stdout: Buffer.from(psql.rows).toString('base64') }
-    return { return: 0, stdout: Buffer.from(dumps.get(instance) ?? `dump of ${instance}`).toString('base64') }
+    if (script.includes("'-At'") || script.includes("'-N' '-B'")) return { return: psql.exitCode, stdout: psql.rows }
+    return { return: 0, stdout: dumps.get(instance) ?? `dump of ${instance}` }
   },
 })
 afterAll(async () => {
@@ -50,7 +50,7 @@ afterAll(async () => {
 })
 
 /** What the last restore fed the instance on stdin. */
-export const restored = (instance: string) => Buffer.from(fake.files.get(`${instance}:/tmp/cloudhatch-exec.in`) ?? '', 'base64').toString()
+export const restored = (instance: string) => fake.files.get(`${instance}:/tmp/cloudhatch-exec.in`) ?? ''
 
 configureManaged({
   incus: () => incus({ socket }),

@@ -19,8 +19,18 @@ export async function takeBackup(service: Service, engine: Engine, trigger: (typ
   const { exitCode, output } = await run(deps().incus(service.nodeId!), service.id, engine.backup!.dump(await credentialsOf(service)))
   if (exitCode !== 0) throw new Error(`The ${engine.title} dump exited with ${exitCode}`)
   const key = `managed-services/${service.id}/${jobId}`
-  await deps().storage.put(service.projectId, key, output)
-  await db.insert(managedBackups).values({ serviceId: service.id, key, sizeBytes: output.size, trigger }).onConflictDoNothing()
+  // Streamed from Incus's recording into the store, counted on the way.
+  let sizeBytes = 0
+  const counted = output.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        sizeBytes += chunk.byteLength
+        controller.enqueue(chunk)
+      },
+    }),
+  )
+  await deps().storage.put(service.projectId, key, counted)
+  await db.insert(managedBackups).values({ serviceId: service.id, key, sizeBytes, trigger }).onConflictDoNothing()
 }
 
 /** Queues the next daily backup, unless one is queued already. */

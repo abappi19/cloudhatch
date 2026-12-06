@@ -6,7 +6,7 @@ import { deps } from '../deps.service'
 import { credentialsOf, loadService, updateService } from '../services.service'
 import { scheduleBackup } from './backup.service'
 import { context, unlessMissing } from './context.service'
-import { run } from './exec.service'
+import { runText } from './exec.service'
 import { tokenAuthOf } from '../registry/token.service'
 
 /** How long a new service may take to answer its health check: long enough to pull its image. */
@@ -66,7 +66,7 @@ export const createJob: Handler = async (job) => {
       const since = job.state.since as number
       const state = await incus.instances.state(service.id)
       const endpoint = state.network?.eth0?.addresses.find((a) => a.family === 'inet')?.address
-      const { exitCode } = endpoint ? await run(incus, service.id, engine.health(await credentialsOf(service))) : { exitCode: 1 }
+      const { exitCode } = endpoint ? await runText(incus, service.id, engine.health(await credentialsOf(service))) : { exitCode: 1 }
       if (exitCode !== 0) {
         if (Date.now() - since > HEALTH_MS) throw new Error(`${engine.title} did not answer its health check within 15 minutes`)
         return { next: 'health', delayMs: 3000 }
@@ -76,7 +76,7 @@ export const createJob: Handler = async (job) => {
     }
     case 'setup': {
       for (const command of engine.afterStart?.(await credentialsOf(service)) ?? []) {
-        const { exitCode } = await run(incus, service.id, command)
+        const { exitCode } = await runText(incus, service.id, command)
         if (exitCode !== 0) throw new Error(`${command.command.slice(0, 4).join(' ')} exited with ${exitCode}`)
       }
       if (engine.setup) await engine.setup(engine.url(await credentialsOf(service), service.endpoint!), await credentialsOf(service), deps().fetch ?? fetch)

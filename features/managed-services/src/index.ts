@@ -48,6 +48,6 @@ export { registryHaproxy } from './services/registry/publish.service'
 export { REGISTRY_HTTPS_BIND } from './utils/haproxy-registries.util'
 
 // For scheduled jobs (features/schedules): a command in an instance, and a message to a queue.
-export { run as runInInstance } from './services/jobs/exec.service'
+export { runInInstance } from './services/jobs/exec.service'
 export { send as sendMessage } from './services/nats/messages.service'
 export { queueSubject } from './services/nats/queues.service'

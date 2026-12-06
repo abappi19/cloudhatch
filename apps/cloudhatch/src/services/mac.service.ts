@@ -9,11 +9,11 @@ const HELP = `Usage: cloudhatch <command>
 On a Mac, cloudhatch runs its node in a Lima VM (Debian 13) and forwards the console to this Mac.
 
 Commands:
-  serve [--cpus <n>] [--memory <GiB>] [--disk <GiB>] [--port <port>] [--local]
+  serve [--cpus <n>] [--memory <GiB>] [--disk <GiB>] [--port <port>] [--public]
                         Start the VM (creating it the first time) with cloudhatch installed in it, and keep it running until stopped
                         (brew services start cloudhatch runs this). The size applies when the VM is created:
                         by default half this Mac's CPUs and memory and a 100 GiB disk, and the console on port 8080.
-                        Ports 80 and 443 (load balancers and sites) are open to the network unless --local
+                        With --public (also set at creation), ports 80 and 443 (load balancers and sites) are open to the network
   init --non-interactive …
                         Start the VM and run the first-run setup in it (cloudhatch init --help inside the VM)
   join [--name <name>]  Start the VM and join it to the cluster whose token is in CLOUDHATCH_JOIN_TOKEN
@@ -35,7 +35,7 @@ export async function runMac(argv: string[]) {
       memory: { type: 'string' },
       disk: { type: 'string' },
       port: { type: 'string' },
-      local: { type: 'boolean' },
+      public: { type: 'boolean' },
       purge: { type: 'boolean' },
     },
   })
@@ -44,7 +44,7 @@ export async function runMac(argv: string[]) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a port number.')
   const facts = await macFacts()
   const node = macNode(facts)
-  const start = () => startVm(node, vmSize(facts, values as Record<string, string>), { port, publicPorts: !values.local }, version)
+  const start = () => startVm(node, vmSize(facts, values as Record<string, string>), { port, publicPorts: values.public === true }, version)
   const shell = async (lima: string, args: string[], stdin?: string) => (await run(inVm(lima, args), { inherit: true, stdin })).code
 
   if (command === 'preflight') {
@@ -56,6 +56,10 @@ export async function runMac(argv: string[]) {
     console.log(`Node: ${node.detail}`)
     const lima = await start()
     console.log(`The console is at http://localhost:${port}`)
+    if (values.public)
+      console.log(
+        'Ports 80 and 443 on this Mac reach the VM from the network, so other machines can reach its load balancers and sites (set when the VM is created).',
+      )
     const token = await vmSetupToken(lima)
     if (token) console.log(`Finish setting up cloudhatch there with this one-time setup token:\n\n  ${token}\n`)
     // Stays up for launchd while the VM runs; stopping the service stops the VM.

@@ -42,7 +42,7 @@ test('the VM size comes from the flags, else from half the Mac', () => {
 })
 
 test('the template runs Debian 13 on vz with nested virtualisation where the chip has it and forwards the console', () => {
-  const template = limaTemplate(macNode(mac('Apple M3')), { cpus: 4, memoryGib: 8, diskGib: 100 }, 9090)
+  const template = limaTemplate(macNode(mac('Apple M3')), { cpus: 4, memoryGib: 8, diskGib: 100 }, 9090, true)
   expect(template).toMatchObject({
     base: ['template:_images/debian-13'],
     vmType: 'vz',
@@ -59,8 +59,8 @@ test('the template runs Debian 13 on vz with nested virtualisation where the chi
     ],
   })
   expect(limaTemplate(macNode(mac('Apple M1')), { cpus: 2, memoryGib: 4, diskGib: 100 }, 8080).nestedVirtualization).toBe(false)
-  // --local keeps everything on this Mac.
-  expect(limaTemplate(macNode(mac('Apple M1')), { cpus: 2, memoryGib: 4, diskGib: 100 }, 8080, false).portForwards).toEqual([
+  // Without --public everything stays on this Mac.
+  expect(limaTemplate(macNode(mac('Apple M1')), { cpus: 2, memoryGib: 4, diskGib: 100 }, 8080).portForwards).toEqual([
     { guestPort: 8080, hostIP: '127.0.0.1', hostPort: 8080 },
   ])
 })

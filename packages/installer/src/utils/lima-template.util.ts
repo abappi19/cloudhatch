@@ -8,7 +8,7 @@ import type { MacNode, VmSize } from './mac-host.util'
  * sites) are on the Mac's 80 and 443 for the network too: macOS lets any user bind ports below 1024 on all
  * addresses, so it needs no sudo. JSON is YAML, so it's written as JSON.
  */
-export const limaTemplate = (node: MacNode, size: VmSize, port: number, publicPorts = true) => ({
+export const limaTemplate = (node: MacNode, size: VmSize, port: number, publicPorts = false) => ({
   minimumLimaVersion: '2.0.0',
   base: ['template:_images/debian-13'],
   vmType: 'vz',

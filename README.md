@@ -2,7 +2,7 @@
 
 cloudhatch is a self-hosted cloud, in early development. The goal is that you install it on a Linux machine, or on a Mac through a Lima VM, and that machine becomes a node in your own cluster. The cluster will run virtual machines, block disks, S3-compatible object storage, VPC networks, load balancers, auto-scaling groups and IAM, managed from a web console laid out like the big cloud consoles.
 
-So far there is the control plane's API, its database and job engine, and an Incus client. Nothing creates a VM yet.
+It is an early MVP: IAM, EC2-style instances in VPC networks, S3-compatible storage, caches and sites already work on a real Incus node. VMs inside a node and the macOS-native mode are not tested yet.
 
 ## Why cloudhatch
 

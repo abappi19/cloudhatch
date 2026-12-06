@@ -42,3 +42,12 @@ test('draining a node', async () => {
   expect(await (await call('POST', `/v1/nodes/${nodeId}/drain`, { headers: ADMIN })).json()).toMatchObject({ status: 'draining' })
   expect((await call('POST', '/v1/nodes/node-missing/drain', { headers: ADMIN })).status).toBe(404)
 })
+
+test("the control plane's own machine registers as a node, with a new secret each start", async () => {
+  const { registerLocalNode } = await import('../index')
+  const first = await registerLocalNode('local-node', ['control', 'compute'])
+  const again = await registerLocalNode('local-node', ['control', 'compute'])
+  expect(again.nodeId).toBe(first.nodeId)
+  expect(again.secret).not.toBe(first.secret)
+  expect(await (await call('GET', `/v1/nodes/${first.nodeId}`, { headers: ADMIN })).json()).toMatchObject({ name: 'local-node', roles: ['control', 'compute'] })
+})

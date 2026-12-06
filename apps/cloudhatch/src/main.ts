@@ -1,15 +1,17 @@
 #!/usr/bin/env bun
-import { hostname } from 'node:os'
+import { existsSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { NODE_CONFIG } from './consts/node.const'
 import { runAgent } from './services/agent.service'
 import { readNodeConfig, saveNodeConfig } from './services/config.service'
 import { joinCluster, prepareNode, printPreflight } from './services/join.service'
+import { nodeName } from './utils/node-name.util'
 
 const HELP = `Usage: cloudhatch <command>
 
 Commands:
-  serve                 Run the control plane (the API) on CLOUDHATCH_PORT
+  serve                 Run the control plane on CLOUDHATCH_PORT, and this machine's agent if setup gave it
+                        the compute role; on a node that joined another control plane, run only its agent
   preflight             Check whether this machine can be a node
   join <token> [--name <name>]
                         Install and set up Incus if needed, join the cluster, and run the agent (needs root)
@@ -23,12 +25,15 @@ const needsRoot = () => {
 }
 
 try {
-  if (command === 'serve') await import('@cloudhatch/api/main')
-  else if (command === 'preflight') process.exitCode = printPreflight() ? 0 : 1
+  if (command === 'serve') {
+    // A node that joined another control plane runs only its agent; otherwise this is the control plane.
+    if (existsSync(NODE_CONFIG)) runAgent(readNodeConfig(NODE_CONFIG))
+    else await (await import('./services/serve.service')).serveControlPlane()
+  } else if (command === 'preflight') process.exitCode = printPreflight() ? 0 : 1
   else if (command === 'join' && token) {
     needsRoot()
     await prepareNode()
-    const name = (values.name ?? hostname()).toLowerCase().replace(/[^a-z0-9-]/g, '-')
+    const name = nodeName(values.name)
     const config = await joinCluster(token, name)
     saveNodeConfig(NODE_CONFIG, config)
     console.log(`Joined as ${name} (${config.nodeId}). Running the agent.`)

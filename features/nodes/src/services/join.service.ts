@@ -51,6 +51,21 @@ export async function join(tokenSecret: string, name: string) {
   return { nodeId: node.id, secret: nodeSecret }
 }
 
+/**
+ * Registers the machine the control plane runs on as a node, for its own agent, with a new secret each
+ * start: the secret lives only in this process, so nothing is written to disk.
+ */
+export async function registerLocalNode(name: string, roles: Role[]) {
+  const nodeSecret = secret()
+  const values = { roles, secretHash: sha256(nodeSecret) }
+  const [node] = await db
+    .insert(nodes)
+    .values({ name, ...values })
+    .onConflictDoUpdate({ target: nodes.name, set: values })
+    .returning()
+  return { nodeId: node!.id, secret: nodeSecret }
+}
+
 /** The node an agent's `Authorization: Bearer <node ID>.<secret>` belongs to, or undefined. */
 export async function authenticateNode(authorization: string | undefined) {
   const [, nodeId, given] = authorization?.match(/^Bearer ([^.]+)\.(.+)$/) ?? []

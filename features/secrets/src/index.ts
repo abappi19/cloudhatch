@@ -3,6 +3,7 @@ import { db } from '@cloudhatch/db'
 import { permissions, registerProjectHooks, type ProjectHooks } from '@cloudhatch/feature-projects'
 import { secrets } from './db/secrets.schema'
 import { secretsRoute } from './routes'
+import './resources/secret.resource'
 
 // Reading a value takes an editor: viewers see that a secret exists, not what it holds.
 permissions['secret.read'] ??= 'editor'

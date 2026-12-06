@@ -29,7 +29,7 @@ The API, the features and the packages:
 | `types/` | `*.type.ts` | Types more than one file uses | `instance.type.ts` |
 | `schema/`, `db/` | `*.schema.ts` | Drizzle tables | `jobs.schema.ts` |
 
-The console and the desktop app's UI (from M3):
+The web console (from M3):
 
 | Folder | Suffix | What goes there | Example |
 | --- | --- | --- | --- |

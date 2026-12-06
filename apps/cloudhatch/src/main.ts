@@ -10,7 +10,8 @@ import { joinCluster, prepareNode, printPreflight } from './services/join.servic
 import { status } from './services/status.service'
 import { dataFiles, purge } from './services/uninstall.service'
 import { nodeName } from './utils/node-name.util'
-import { header, setPlain, step, summary } from './utils/tui.util'
+import { banner, finalCard } from './utils/screens.util'
+import { endTasks, header, plan, setPlain, step, summary } from './utils/tui.util'
 
 const HELP = `Usage: cloudhatch <command>
 
@@ -186,19 +187,30 @@ try {
     } else {
       const { initCluster, initInput } = await import('./services/init.service')
       const input = initInput(values)
+      const started = Date.now()
+      const { version } = await import('../package.json')
+      banner(version)
       header(`cloudhatch init: ${input.clusterName}, roles ${input.roles.join(' and ')}`)
+      plan([...(input.roles.includes('compute') ? ['Install Incus', 'Install WireGuard tools', 'Install qemu-img'] : []), 'Set up the cluster'])
       // Incus is installed now; the control plane sets it up as a cluster member once the node is on the overlay.
       if (input.roles.includes('compute')) {
         needsRoot()
         await prepareNode(settings.config.path === 'native')
       }
       const { admin } = await step('Set up the cluster', () => initCluster(input))
-      summary([
-        ['Cluster', input.clusterName],
-        ['Admin', admin.username],
-        ['Next', await serviceStart()],
-        ['Logs', 'journalctl -u cloudhatch'],
-      ])
+      endTasks()
+      const { env } = await import('@cloudhatch/core/consts/env')
+      finalCard({
+        title: 'cloudhatch is set up',
+        rows: [
+          ['Cluster', input.clusterName],
+          ['Console', localUrls(env)[0]!],
+          ['Admin', admin.username],
+        ],
+        next: [await serviceStart(), 'journalctl -u cloudhatch -f', 'cloudhatch status'],
+        docs: 'https://github.com/abappi19/cloudhatch',
+        took: `${((Date.now() - started) / 1000).toFixed(1)}s`,
+      })
     }
   } else if (command === 'status') {
     const { env } = await import('@cloudhatch/core/consts/env')
@@ -245,12 +257,25 @@ try {
     // Not from the command line, where other users' `ps` would see it.
     const joinWith = process.env.CLOUDHATCH_JOIN_TOKEN || (process.stdin.isTTY ? '' : (await Bun.stdin.text()).trim())
     if (!joinWith) throw new Error('Give the join token in CLOUDHATCH_JOIN_TOKEN or on stdin: the console shows the command.')
+    const started = Date.now()
+    banner((await import('../package.json')).version)
+    plan(['Install Incus', 'Install WireGuard tools', 'Install qemu-img', 'Join the cluster'])
     await prepareNode(settings.config.path === 'native')
     const name = nodeName(values.name)
-    const config = await joinCluster(joinWith, name)
+    const config = await step('Join the cluster', () => joinCluster(joinWith, name), 'Check the token, and that this machine can reach the control plane.')
     saveNodeConfig(NODE_CONFIG, config)
+    endTasks()
     // The service's `serve` runs the agent from the saved config, so the install finishes here.
-    console.log(`Joined as ${name} (${config.nodeId}). The cloudhatch service runs its agent; start it, or restart it if it runs: ${await serviceStart()}`)
+    finalCard({
+      title: 'This node joined the cluster',
+      rows: [
+        ['Node', `${name} (${config.nodeId})`],
+        ['Agent', new URL(config.url).origin],
+      ],
+      next: [await serviceStart(), 'cloudhatch status'],
+      docs: 'https://github.com/abappi19/cloudhatch',
+      took: `${((Date.now() - started) / 1000).toFixed(1)}s`,
+    })
   } else if (command === 'agent') {
     needsRoot()
     runAgent(readNodeConfig(NODE_CONFIG), { onRenewed: (renewed) => saveNodeConfig(NODE_CONFIG, renewed) })

@@ -6,7 +6,8 @@ import { wireguardInstallSteps } from '@cloudhatch/installer/wireguard-install'
 import { newNodeKey } from '@cloudhatch/protocol/node-key'
 import { caFingerprint, joinToken } from '@cloudhatch/protocol'
 import type { NodeConfig } from './config.service'
-import { check, step } from '../utils/tui.util'
+import { systemCard } from '../utils/screens.util'
+import { step } from '../utils/tui.util'
 
 const LOCAL = ['localhost', '127.0.0.1']
 
@@ -38,8 +39,9 @@ export async function joinCluster(token: string, name: string): Promise<NodeConf
 
 /** Prints the preflight checks. Returns whether every required one passed. */
 export function printPreflight() {
-  const checks = preflight(machineFacts())
-  for (const c of checks) check(c.ok ? 'ok' : c.required ? 'fail' : 'warn', `${c.name}: ${c.detail}`)
+  const facts = machineFacts()
+  const checks = preflight(facts)
+  systemCard(facts, checks)
   return checks.every((c) => c.ok || !c.required)
 }
 

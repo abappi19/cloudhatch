@@ -37,7 +37,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json
   http://localhost:8080/v1/projects/$PROJECT/buckets/$BUCKET/grants/CHAK… -d '{ "access": "read-write" }'
 ```
 
-`access` is `read` or `read-write`; `DELETE` on the same path takes it away. Then use the bucket from the [AWS CLI](/docs/aws/aws-cli#s3) or an SDK.
+`access` is `read` or `read-write`; `DELETE` on the same path takes it away, and deleting the access key (or its user) takes away all its bucket access. Then use the bucket from the [AWS CLI](/docs/aws/aws-cli#s3) or an SDK.
 
 ## Presigned URLs and usage
 

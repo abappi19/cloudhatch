@@ -4,7 +4,7 @@ import { alarmsFeature } from '@cloudhatch/feature-alarms'
 import { schedulesFeature } from '@cloudhatch/feature-schedules'
 import { stacksFeature } from '@cloudhatch/feature-stacks'
 import { autoscalingFeature } from '@cloudhatch/feature-autoscaling'
-import { bucketsFeature, configureBuckets } from '@cloudhatch/feature-buckets'
+import { bucketsFeature, configureBuckets, revokeAccessKeys } from '@cloudhatch/feature-buckets'
 import { imagesFeature } from '@cloudhatch/feature-images'
 import { instanceTypesFeature } from '@cloudhatch/feature-instance-types'
 import { keyPairsFeature } from '@cloudhatch/feature-keypairs'
@@ -18,7 +18,7 @@ import { metricsFeature } from '@cloudhatch/feature-metrics'
 import { operationsFeature } from '@cloudhatch/feature-operations'
 import { nodesFeature } from '@cloudhatch/feature-nodes'
 import { overlayFeature } from '@cloudhatch/feature-overlay'
-import { accessKeySecret, iam } from '@cloudhatch/feature-iam'
+import { accessKeySecret, accessKeysDeleted, iam } from '@cloudhatch/feature-iam'
 import { projects } from '@cloudhatch/feature-projects'
 import { setup } from '@cloudhatch/feature-setup'
 import { snapshotsFeature } from '@cloudhatch/feature-snapshots'
@@ -34,6 +34,8 @@ import { healthRoute } from './health.route'
 // join here too.
 // Bucket grants become identities on the object store, with each access key's secret from IAM.
 configureBuckets({ accessKeySecret })
+// A deleted access key's bucket access comes off the object store with it.
+accessKeysDeleted.push(revokeAccessKeys)
 // Sites get their certificates from the ACME issuer, and count a hostname in the project's own DNS zone as verified.
 configureSites({ issueCertificate: (hostname) => issueCertificate(hostname), ownsZone })
 // Registries are published on the edge, in the one HAProxy config features/load-balancers writes.

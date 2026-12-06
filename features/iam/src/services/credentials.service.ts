@@ -47,13 +47,21 @@ export async function createAccessKey(userId: string, name?: string) {
 export const listAccessKeys = (userId: string) =>
   db.select({ id: accessKeys.id, name: accessKeys.name, createdAt: accessKeys.createdAt }).from(accessKeys).where(eq(accessKeys.userId, userId))
 
-export const deleteAccessKey = async (userId: string, id: string) =>
-  (
-    await db
-      .delete(accessKeys)
-      .where(and(eq(accessKeys.id, id), eq(accessKeys.userId, userId)))
-      .returning({ id: accessKeys.id })
-  ).length > 0
+/** What other features undo once access keys are deleted, such as their bucket access on the object store. The app pushes one in. */
+export const accessKeysDeleted: ((ids: string[]) => Promise<void>)[] = []
+
+export const afterAccessKeysDeleted = async (ids: string[]) => {
+  if (ids.length) for (const hook of accessKeysDeleted) await hook(ids)
+}
+
+export async function deleteAccessKey(userId: string, id: string) {
+  const gone = await db
+    .delete(accessKeys)
+    .where(and(eq(accessKeys.id, id), eq(accessKeys.userId, userId)))
+    .returning({ id: accessKeys.id })
+  await afterAccessKeysDeleted(gone.map((k) => k.id))
+  return gone.length > 0
+}
 
 /** An access key's secret, unsealed, for services that must check SigV4 themselves (the object store). Never return it from a route. */
 export const accessKeySecret = async (id: string) => {

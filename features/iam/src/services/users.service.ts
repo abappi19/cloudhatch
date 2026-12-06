@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto'
 import { eq, isNull } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
-import { users } from '../db/iam.schema'
+import { accessKeys, users } from '../db/iam.schema'
+import { afterAccessKeysDeleted } from './credentials.service'
 
 /** What the API shows of a user: never the password hash or TOTP secret. */
 export const publicUser = {
@@ -41,4 +42,10 @@ export const listUsers = () => db.select(publicUser).from(users).where(isNull(us
 export const getUser = async (id: string) => (await db.select(publicUser).from(users).where(eq(users.id, id)))[0]
 
 /** Deletes a user, with their sessions, tokens, access keys and project roles. */
-export const deleteUser = async (id: string) => (await db.delete(users).where(eq(users.id, id)).returning({ id: users.id })).length > 0
+export async function deleteUser(id: string) {
+  // Its access keys go with it (a cascade), so collect them first for the features that undo them.
+  const keys = await db.select({ id: accessKeys.id }).from(accessKeys).where(eq(accessKeys.userId, id))
+  const gone = await db.delete(users).where(eq(users.id, id)).returning({ id: users.id })
+  if (gone.length) await afterAccessKeysDeleted(keys.map((k) => k.id))
+  return gone.length > 0
+}

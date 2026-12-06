@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { status } from 'elysia'
 import { db } from '@cloudhatch/db'
-import { type bucketAccess, bucketGrants } from '../db/buckets.schema'
+import { type bucketAccess, bucketGrants, buckets } from '../db/buckets.schema'
 import { getBucket, queueBucketJob } from './buckets.service'
 import { deps } from './deps.service'
 
@@ -31,4 +31,13 @@ export async function removeGrant(projectId: string, bucketId: string, accessKey
     .returning()
   if (!gone) throw status(404, 'The access key has no access to this bucket')
   await queueBucketJob(bucket, 'bucket.grant', actor, { accessKeyId })
+}
+
+/** Takes deleted access keys' grants away, and their identities off the object store. */
+export async function revokeAccessKeys(ids: string[]) {
+  for (const accessKeyId of ids) {
+    const [grant] = await db.delete(bucketGrants).where(eq(bucketGrants.accessKeyId, accessKeyId)).returning()
+    const bucket = grant && (await db.select().from(buckets).where(eq(buckets.id, grant.bucketId)).get())
+    if (bucket) await queueBucketJob(bucket, 'bucket.grant', 'system', { accessKeyId })
+  }
 }

@@ -75,7 +75,7 @@ test('allocates an elastic IP, associates it with an instance and releases it', 
   )
   const instanceId = run.Instances![0]!.InstanceId!
   await runJobs()
-  expect(await errorOf(ec2.send(new AllocateAddressCommand({})))).toBe('MissingParameter')
+  expect(await errorOf(ec2.send(new AllocateAddressCommand({})))).toBe('AddressLimitExceeded') // no public range here
   const { AllocationId, PublicIp } = await ec2.send(new AllocateAddressCommand({ Address: '203.0.113.10' }))
   expect(PublicIp).toBe('203.0.113.10')
   const { AssociationId } = await ec2.send(new AssociateAddressCommand({ AllocationId, InstanceId: instanceId }))

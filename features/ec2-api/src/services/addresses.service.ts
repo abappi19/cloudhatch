@@ -30,9 +30,13 @@ const item = (a: Address) => ({
 
 export const addressActions: Record<string, Action> = {
   async AllocateAddress({ projectId, actor }, params) {
-    // A self-hosted cloud has no pool of public addresses: the caller names one the node answers on.
-    if (!params.Address) throw new Ec2Error('MissingParameter', 'Address is required: name a public address this cluster answers on')
-    const allocated = await ec2Call(allocateElasticIp(projectId, params.Address, actor), { 403: 'AddressLimitExceeded', 409: 'InvalidAddress.InUse' })
+    // Without Address, the next free one in the cluster's public range (CLOUDHATCH_OVN_PUBLIC_RANGE); a
+    // cluster without a range answers 400 asking for one.
+    const allocated = await ec2Call(allocateElasticIp(projectId, params.Address || undefined, actor), {
+      400: params.Address ? 'InvalidParameterValue' : 'AddressLimitExceeded',
+      403: 'AddressLimitExceeded',
+      409: 'InvalidAddress.InUse',
+    })
     return { publicIp: allocated.address, allocationId: allocated.id, domain: 'vpc' }
   },
   async ReleaseAddress(caller, params) {

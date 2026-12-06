@@ -4,6 +4,7 @@ import { CreateAlarmScreen } from './create-alarm.screen'
 import { CreateBucketScreen } from './create-bucket.screen'
 import { CreateDnsZoneScreen } from './create-dns-zone.screen'
 import { CreateElasticIpScreen } from './create-elastic-ip.screen'
+import { CreateKeyPairScreen } from './create-key-pair.screen'
 import { CreateLoadBalancerScreen } from './create-load-balancer.screen'
 import { CreateManagedServiceScreen } from './create-managed-service.screen'
 import { CreateScheduleScreen } from './create-schedule.screen'
@@ -14,6 +15,7 @@ import { CreateStackScreen } from './create-stack.screen'
 import { CreateSnapshotScreen } from './create-snapshot.screen'
 import { CreateSubnetScreen } from './create-subnet.screen'
 import { CreateTargetGroupScreen } from './create-target-group.screen'
+import { CreateUserScreen } from './create-user.screen'
 import { CreateVolumeScreen } from './create-volume.screen'
 import { CreateVpcScreen } from './create-vpc.screen'
 import { NotFoundScreen } from './not-found.screen'
@@ -41,6 +43,8 @@ const CREATE: Record<string, ComponentType> = {
   stacks: CreateStackScreen,
   registries: () => <CreateManagedServiceScreen kind="registries" />,
   'access-keys': CreateAccessKeyScreen,
+  users: CreateUserScreen,
+  'key-pairs': CreateKeyPairScreen,
 }
 
 export const canCreate = (kind: string) => kind in CREATE

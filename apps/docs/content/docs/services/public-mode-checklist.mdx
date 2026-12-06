@@ -30,7 +30,7 @@ Turn it on with `PUT /v1/exposure` and `{ "public": true }`. While it's on:
 - Rate limits of 600 requests a minute per address and 1200 per signed-in user or key.
 - Five failed sign-ins in a row lock a username out for 15 minutes from that address.
 - Sign-in sessions are cookies that scripts can't read, marked `Secure` over HTTPS, and sign-in from another site is refused.
-- Secrets, access key secrets and certificates are stored sealed with the control plane's key.
+- Secrets, access key secrets, DKIM keys and certificates are stored sealed with the control plane's key.
 - Calls cloudhatch makes to URLs users give it (alarm webhooks, scheduled jobs) refuse private, loopback, link-local and metadata addresses.
 
 To report a vulnerability, see `SECURITY.md` in the repository.

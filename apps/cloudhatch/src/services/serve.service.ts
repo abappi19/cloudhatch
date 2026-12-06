@@ -8,6 +8,7 @@ import { agentListenerTls } from '@cloudhatch/feature-pki'
 import { getCluster } from '@cloudhatch/feature-setup'
 import { INCUS_SOCKET } from '@cloudhatch/installer/consts/incus'
 import { consoleRoute } from '../routes/console.route'
+import { versionRoute } from '../routes/version.route'
 import { runAgent } from './agent.service'
 import { prepareNode } from './join.service'
 import { nodeName } from '../utils/node-name.util'
@@ -50,7 +51,7 @@ export async function serveControlPlane() {
   migrate()
   const start = await exposure()
   const port = start.tls ? env.CLOUDHATCH_HTTPS_PORT : env.CLOUDHATCH_PORT
-  const server = new Elysia().use(app).use(consoleRoute).listen({ port, tls: start.tls })
+  const server = new Elysia().use(app).use(versionRoute).use(consoleRoute).listen({ port, tls: start.tls })
   console.log(`Listening on ${start.tls ? 'https' : 'http'}://localhost:${port}`)
   if (start.domain) {
     try {

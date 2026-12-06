@@ -17,6 +17,7 @@ export const QUERY_KEYS = {
   runs: (project: string, id: string) => ['resources', project, 'schedules', id, 'runs'],
   secret: (project: string, id: string) => ['resources', project, 'secrets', id],
   secretValue: (project: string, id: string) => ['resources', project, 'secrets', id, 'value'],
+  bucketObjects: (project: string, id: string, prefix: string) => ['resources', project, 'buckets', id, 'objects', prefix],
   instanceTypes: ['instance-types'],
   // A project's collection of one kind (`instances`, `volumes`…), and one resource under it.
   resources: (project: string, kind: string) => ['resources', project, kind],

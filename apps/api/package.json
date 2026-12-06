@@ -32,6 +32,7 @@
     "@cloudhatch/feature-metrics": "workspace:*",
     "@cloudhatch/feature-nodes": "workspace:*",
     "@cloudhatch/feature-operations": "workspace:*",
+    "@cloudhatch/feature-overlay": "workspace:*",
     "@cloudhatch/feature-projects": "workspace:*",
     "@cloudhatch/feature-setup": "workspace:*",
     "@cloudhatch/feature-snapshots": "workspace:*",

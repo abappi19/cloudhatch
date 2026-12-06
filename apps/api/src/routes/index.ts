@@ -14,6 +14,7 @@ import { logsFeature } from '@cloudhatch/feature-logs'
 import { metricsFeature } from '@cloudhatch/feature-metrics'
 import { operationsFeature } from '@cloudhatch/feature-operations'
 import { nodesFeature } from '@cloudhatch/feature-nodes'
+import { overlayFeature } from '@cloudhatch/feature-overlay'
 import { accessKeySecret, iam } from '@cloudhatch/feature-iam'
 import { projects } from '@cloudhatch/feature-projects'
 import { setup } from '@cloudhatch/feature-setup'
@@ -36,6 +37,7 @@ export const routes = new Elysia()
   .use(instancesFeature)
   .use(ec2Feature)
   .use(nodesFeature)
+  .use(overlayFeature)
   .use(iam)
   .use(projects)
   .use(setup)

@@ -12,3 +12,6 @@ export const loadBalancerNetworkUser: NetworkUser = async (kind, id) => {
   const [group] = await db.select({ id: targetGroups.id }).from(targetGroups).where(eq(targetGroups.vpcId, id)).limit(1)
   return group && `target group ${group.id}`
 }
+
+/** Every load balancer's address, which the public range's pool skips. */
+export const loadBalancerAddresses = async () => (await db.select({ address: loadBalancers.address }).from(loadBalancers)).map((lb) => lb.address)

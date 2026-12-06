@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest'
+import { inArray } from 'drizzle-orm'
+import { env } from '@cloudhatch/core/consts/env'
 import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import type { OverlayConfig } from '@cloudhatch/protocol/overlay'
@@ -53,4 +55,28 @@ test('gives each ready node an address and sends every one its peers', async () 
       body: { name: 'UPLINK', type: 'bridge', config: expect.objectContaining({ 'ipv4.ovn.ranges': '10.254.254.128-10.254.254.254' }) },
     },
   ])
+})
+
+test('with a public range, UPLINK carries it as ipv4.routes, set on one made before', async () => {
+  const [a, b] = await db
+    .insert(nodes)
+    .values([
+      { name: 'r1', roles: ['control'], status: 'ready' },
+      { name: 'r2', roles: ['compute'], status: 'ready' },
+    ])
+    .returning()
+  const calls: { method: string; path: string; body?: unknown }[] = []
+  const call = async (nodeId: string, method: string, path: string, body?: unknown) => {
+    calls.push({ method, path, body })
+    if (path === OVN_PATH || path.startsWith('/1.0')) return { status: 200, body: null }
+    return { status: 200, body: { publicKey: key(nodeId === a!.id ? 3 : 4), addresses: ['192.168.9.9'] } }
+  }
+  env.CLOUDHATCH_OVN_PUBLIC_RANGE = '203.0.113.0/28'
+  try {
+    await syncOverlay(call)
+  } finally {
+    env.CLOUDHATCH_OVN_PUBLIC_RANGE = undefined
+  }
+  expect(calls).toContainEqual({ method: 'PATCH', path: '/1.0/networks/UPLINK', body: { config: { 'ipv4.routes': '203.0.113.0/28' } } })
+  await db.delete(nodes).where(inArray(nodes.id, [a!.id, b!.id]))
 })

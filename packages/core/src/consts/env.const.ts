@@ -76,6 +76,12 @@ const overlay = process.env.CLOUDHATCH_OVERLAY !== 'off'
 // between DHCP and OVN's routers. Change it when 10.254.254.0/24 is in use on the nodes' networks.
 const ovnUplink = process.env.CLOUDHATCH_OVN_UPLINK || '10.254.254.1/24'
 
+// Optional: a block of public addresses the user routes to the cluster (features/vpcs, features/overlay). Elastic
+// IPs and OVN load balancers take addresses from it; unset, OVN networks only reach out through NAT.
+const ovnPublicRange = process.env.CLOUDHATCH_OVN_PUBLIC_RANGE || undefined
+if (ovnPublicRange && !/^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(ovnPublicRange))
+  problems.push('CLOUDHATCH_OVN_PUBLIC_RANGE must be a CIDR block, such as 203.0.113.0/28.')
+
 if (problems.length) throw new Error(`The environment is not right:\n${problems.join('\n')}`)
 
 export const env = {
@@ -107,4 +113,6 @@ export const env = {
   CLOUDHATCH_OVERLAY: overlay,
   /** The OVN UPLINK bridge's gateway address and block, 10.254.254.1/24 unless set. */
   CLOUDHATCH_OVN_UPLINK: ovnUplink,
+  /** The public block routed to the cluster, which elastic IPs and OVN load balancers take addresses from; undefined when not set. */
+  CLOUDHATCH_OVN_PUBLIC_RANGE: ovnPublicRange,
 }

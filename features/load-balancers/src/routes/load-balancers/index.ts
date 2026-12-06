@@ -15,7 +15,12 @@ export const loadBalancersRoutes = new Elysia({ prefix: '/load-balancers', tags:
       name: Name,
       type: t.Union([t.Literal('network'), t.Literal('application')], { description: 'network: tcp listeners; application: http and https' }),
       subnetId: t.String(),
-      address: t.String({ description: 'The IPv4 address to listen on: an edge node address, or in OVN mode one in the uplink ranges' }),
+      address: t.Optional(
+        t.String({
+          description:
+            'The IPv4 address to listen on: an edge node address, or one routed to the cluster; network load balancers in OVN mode take the next free one in the public range without it',
+        }),
+      ),
       listeners: t.Array(Listener, { minItems: 1 }),
     }),
     detail: { summary: 'Create a load balancer' },

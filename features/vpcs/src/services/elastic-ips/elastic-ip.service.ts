@@ -7,6 +7,7 @@ import { enqueue } from '@cloudhatch/jobs'
 import { elasticIps } from '../../db/elastic-ips.schema'
 import { contains, parseCidr, parseIp } from '../../utils/cidr.util'
 import { getSubnet } from '../vpcs/subnet.service'
+import { nextPublicAddress } from './public-pool.service'
 
 export const listElasticIps = (projectId: string) => db.select().from(elasticIps).where(eq(elasticIps.projectId, projectId))
 
@@ -20,10 +21,12 @@ export async function getElasticIp(projectId: string, id: string) {
 }
 
 /**
- * Takes an address for the project. A self-hosted cloud has no pool to draw from, so the caller names one
- * the node can answer on: one of its own, or one routed to it (in OVN mode, one in the uplink's ranges).
+ * Takes an address for the project: the one the caller names (one the node answers on, its own or one
+ * routed to it), or the next free one in the cluster's public range when it has one.
  */
-export async function allocateElasticIp(projectId: string, address: string, actor: string) {
+export async function allocateElasticIp(projectId: string, named: string | undefined, actor: string) {
+  const address = named ?? (await nextPublicAddress())
+  if (!address) throw status(400, 'Name the address: this cluster has no public range to take one from (CLOUDHATCH_OVN_PUBLIC_RANGE).')
   if (parseIp(address) === undefined) throw status(400, `${address} is not an IPv4 address.`)
   const [taken] = await db.select().from(elasticIps).where(eq(elasticIps.address, address))
   if (taken) throw status(409, `${address} is allocated already.`)

@@ -30,6 +30,7 @@ export const vpcJobs = (incus: Incus): Handlers => ({ ...vpcDeleteJob, ...subnet
 
 export { nicDevice } from './services/nic.service'
 export { publicAddressOf } from './services/elastic-ips/elastic-ip.service'
+export { nextPublicAddress, publicAddressHolders } from './services/elastic-ips/public-pool.service'
 export { getSubnet } from './services/vpcs/subnet.service'
 export { getVpc } from './services/vpcs/vpc.service'
 export { networkUsers, type NetworkUser } from './services/vpcs/users.service'

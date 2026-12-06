@@ -9,7 +9,9 @@ export const elasticIpsRoutes = new Elysia({ prefix: '/elastic-ips', tags: ['Ela
   .use(projectScope('network'))
   .get('/', ({ projectId }) => listElasticIps(projectId), { detail: { summary: 'List elastic IPs' } })
   .post('/', async ({ projectId, body, principal, status }) => status(201, await allocateElasticIp(projectId, body.address, principal!.id)), {
-    body: t.Object({ address: t.String({ description: 'An IPv4 address the node answers on, its own or one routed to it' }) }),
+    body: t.Object({
+      address: t.Optional(t.String({ description: "An IPv4 address the node answers on; without one, the next free address in the cluster's public range" })),
+    }),
     detail: { summary: 'Allocate an elastic IP' },
   })
   .use(elasticIpRoutes)

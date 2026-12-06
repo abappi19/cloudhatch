@@ -31,15 +31,19 @@ export async function syncOvn(members: { nodeId: string; address: string }[], ca
 /**
  * The UPLINK network every OVN network routes out through: an Incus bridge on each node, NATed to the
  * node's default route, with CLOUDHATCH_OVN_UPLINK's block split between DHCP and OVN's routers. Made once:
- * pending on each cluster member (`target`), then created across the cluster.
- * ponytail: a NAT bridge reaches out only; elastic IPs and load balancers in OVN mode need a routed
- * (physical) uplink with ipv4.routes, when a cluster has public addresses to give out.
+ * pending on each cluster member (`target`), then created across the cluster. With CLOUDHATCH_OVN_PUBLIC_RANGE,
+ * the block the user routes to the cluster, it carries that block too (`ipv4.routes`), so elastic IPs and OVN
+ * load balancers can listen there; set on an UPLINK made before the range was.
  */
 async function ensureUplink(central: { nodeId: string }, members: { nodeId: string }[], call: typeof callAgent) {
   const config = uplinkConfig(env.CLOUDHATCH_OVN_UPLINK)
   if (!config) throw new Error(`CLOUDHATCH_OVN_UPLINK (${env.CLOUDHATCH_OVN_UPLINK}) is not a gateway address such as 10.254.254.1/24`)
-  if ((await call(central.nodeId, 'GET', `/1.0/networks/${OVN_UPLINK}`)).status === 200) return
+  const routes = env.CLOUDHATCH_OVN_PUBLIC_RANGE ? { 'ipv4.routes': env.CLOUDHATCH_OVN_PUBLIC_RANGE } : {}
+  if ((await call(central.nodeId, 'GET', `/1.0/networks/${OVN_UPLINK}`)).status === 200) {
+    if (env.CLOUDHATCH_OVN_PUBLIC_RANGE) await call(central.nodeId, 'PATCH', `/1.0/networks/${OVN_UPLINK}`, { config: routes })
+    return
+  }
   for (const member of members) await call(member.nodeId, 'POST', `/1.0/networks?target=${member.nodeId}`, { name: OVN_UPLINK, type: 'bridge', config: {} })
-  const made = await call(central.nodeId, 'POST', '/1.0/networks', { name: OVN_UPLINK, type: 'bridge', config })
+  const made = await call(central.nodeId, 'POST', '/1.0/networks', { name: OVN_UPLINK, type: 'bridge', config: { ...config, ...routes } })
   if (made.status >= 300) throw new Error(JSON.stringify(made.body))
 }

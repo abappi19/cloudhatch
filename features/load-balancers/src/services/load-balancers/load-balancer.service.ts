@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { status } from 'elysia'
 import { db } from '@cloudhatch/db'
 import { enqueue } from '@cloudhatch/jobs'
-import { getSubnet, getVpc, parseIp } from '@cloudhatch/feature-vpcs'
+import { getSubnet, getVpc, nextPublicAddress, parseIp } from '@cloudhatch/feature-vpcs'
 import { loadBalancers } from '../../db/load-balancers.schema'
 import { applyLoadBalancer } from './apply.service'
 import { checkListeners, type ListenerInput } from './listeners.service'
@@ -30,22 +30,25 @@ export const getLoadBalancer = async (projectId: string, id: string) => view(awa
  */
 export async function createLoadBalancer(
   projectId: string,
-  body: { name: string; type: 'network' | 'application'; subnetId: string; address: string; listeners: ListenerInput[] },
+  body: { name: string; type: 'network' | 'application'; subnetId: string; address?: string; listeners: ListenerInput[] },
   actor: string,
 ) {
-  if (parseIp(body.address) === undefined) throw status(400, `${body.address} is not an IPv4 address.`)
   const subnet = await getSubnet(projectId, body.subnetId)
   const vpc = await getVpc(projectId, subnet.vpcId)
-  const { listeners, certificates } = await checkListeners(projectId, { ...body, vpcId: vpc.id }, body.listeners)
+  const engine = body.type === 'network' && vpc.mode === 'ovn' ? 'ovn' : 'haproxy'
+  // An OVN load balancer without a named address takes the next one from the cluster's public range.
+  const address = body.address ?? (engine === 'ovn' ? await nextPublicAddress() : undefined)
+  if (!address) throw status(400, 'Name the address to listen on: an edge node address, or one routed to the cluster.')
+  if (parseIp(address) === undefined) throw status(400, `${address} is not an IPv4 address.`)
+  const { listeners, certificates } = await checkListeners(projectId, { ...body, address, vpcId: vpc.id }, body.listeners)
   const [taken] = await db
     .select()
     .from(loadBalancers)
     .where(and(eq(loadBalancers.projectId, projectId), eq(loadBalancers.name, body.name)))
   if (taken) throw status(409, `A load balancer named ${body.name} exists already.`)
-  const engine = body.type === 'network' && vpc.mode === 'ovn' ? 'ovn' : 'haproxy'
   const [lb] = await db
     .insert(loadBalancers)
-    .values({ projectId, subnetId: subnet.id, name: body.name, type: body.type, engine, address: body.address, listeners, certificates })
+    .values({ projectId, subnetId: subnet.id, name: body.name, type: body.type, engine, address, listeners, certificates })
     .returning()
   await applyLoadBalancer(lb!, actor)
   return view(lb!)

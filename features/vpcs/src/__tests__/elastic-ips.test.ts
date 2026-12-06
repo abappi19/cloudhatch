@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { env } from '@cloudhatch/core/consts/env'
 import { networkName, publicAddressOf } from '../index'
 import { call, fakeIncus, project, runJobs } from './fixtures'
 
@@ -42,4 +43,18 @@ test('elastic IPs count against the public IP quota', async () => {
   expect(await call('POST', base, { address: '198.51.100.2' })).toMatchObject({ status: 403 })
   await call('DELETE', `${base}/${first.id}`)
   expect(await call('POST', base, { address: '198.51.100.2' })).toMatchObject({ status: 201 })
+})
+
+test("without a named address, an elastic IP takes the next free one in the cluster's public range", async () => {
+  const p = await project('eip-pool')
+  const base = `/v1/projects/${p.id}/elastic-ips`
+  expect(await call('POST', base, {})).toMatchObject({ status: 400 })
+  env.CLOUDHATCH_OVN_PUBLIC_RANGE = '198.51.100.8/30'
+  try {
+    expect((await call('POST', base, {})).body.address).toBe('198.51.100.9')
+    expect((await call('POST', base, {})).body.address).toBe('198.51.100.10')
+    expect(await call('POST', base, {})).toMatchObject({ status: 409 })
+  } finally {
+    env.CLOUDHATCH_OVN_PUBLIC_RANGE = undefined
+  }
 })

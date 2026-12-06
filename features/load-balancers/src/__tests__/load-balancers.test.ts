@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { env } from '@cloudhatch/core/consts/env'
 import { eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
@@ -167,4 +168,23 @@ test('without an edge node, the config goes to the control-plane node only, neve
   await haproxyOnEdgeNodes({ config: '', certificates: {} }, call)
   expect(sent).toEqual([compute!.id])
   await db.delete(nodes)
+})
+
+test("an OVN load balancer without a named address takes the next free one in the public range, past other load balancers'", async () => {
+  await db.insert(nodes).values([
+    { name: 'p1', roles: ['compute'] },
+    { name: 'p2', roles: ['compute'] },
+  ])
+  env.CLOUDHATCH_OVN_PUBLIC_RANGE = '192.0.2.200/29'
+  try {
+    const { base, vpc, subnet } = await network('pool', '10.97.0.0/16')
+    const group = (await call('POST', `${base}/target-groups`, { vpcId: vpc.id, name: 'tcp', protocol: 'tcp', port: 80 })).body
+    const lb = (port: number) => ({ name: `lb-${port}`, type: 'network', subnetId: subnet.id, listeners: [{ protocol: 'tcp', port, targetGroupId: group.id }] })
+    expect((await call('POST', `${base}/load-balancers`, lb(80))).body.address).toBe('192.0.2.201')
+    expect((await call('POST', `${base}/load-balancers`, lb(81))).body.address).toBe('192.0.2.202')
+    expect(await call('POST', `${base}/load-balancers`, { ...lb(82), type: 'application', listeners: [] })).toMatchObject({ status: 422 })
+  } finally {
+    env.CLOUDHATCH_OVN_PUBLIC_RANGE = undefined
+    await db.delete(nodes)
+  }
 })

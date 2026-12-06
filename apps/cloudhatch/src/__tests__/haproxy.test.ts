@@ -18,6 +18,11 @@ const setup = () => {
   return { paths, commands, runner }
 }
 
+test('takes load balancer and site certificate names', () => {
+  const { paths, runner } = setup()
+  expect(applyHaproxy({ config: 'x', certificates: { [cert(1)]: 'A', 'site-0123456789abcdef0.pem': 'S' } }, { ...paths, run: runner() }).status).toBe(200)
+})
+
 test('writes the config and certificates, checks, then reloads', () => {
   const { paths, commands, runner } = setup()
   expect(applyHaproxy({ config: 'one', certificates: { [cert(1)]: 'A', [cert(2)]: 'B' } }, { ...paths, run: runner() }).status).toBe(200)
@@ -47,7 +52,12 @@ test('a config that fails the check or the reload rolls back to the last good on
 test('refuses a body that is not config and certificates, or names a file outside the directory', () => {
   const { paths, runner } = setup()
   writeFileSync(join(paths.config), 'kept')
-  for (const body of [undefined, { config: 1, certificates: {} }, { config: 'x', certificates: { '../../etc/passwd': 'x' } }])
+  for (const body of [
+    undefined,
+    { config: 1, certificates: {} },
+    { config: 'x', certificates: { '../../etc/passwd': 'x' } },
+    { config: 'x', certificates: { 'site-0123456789abcdef0/../x.pem': 'x' } },
+  ])
     expect(applyHaproxy(body, { ...paths, run: runner() }).status).toBe(400)
   expect(readFileSync(paths.config, 'utf8')).toBe('kept')
 })

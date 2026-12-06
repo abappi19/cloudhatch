@@ -9,8 +9,8 @@ export const HAPROXY_PATH = '/cloudhatch/haproxy'
 export const HAPROXY_CONFIG = '/etc/haproxy/haproxy.cfg'
 export const HAPROXY_CERT_DIR = '/etc/cloudhatch/haproxy/certs'
 
-/** A certificate file name: the load balancer ID and the port, so it can't point outside the directory. */
-export const CERT_FILE = /^lb-[0-9a-f]{17}-\d{1,5}\.pem$/
+/** A certificate file name, a load balancer's with its port or a site's, so it can't point outside the directory. */
+export const CERT_FILE = /^(lb-[0-9a-f]{17}-\d{1,5}|site-[0-9a-f]{17})\.pem$/
 
 /** The call's body: the whole config, and every certificate file by name (each its certificate, chain and key). */
 export type HaproxyFiles = { config: string; certificates: Record<string, string> }

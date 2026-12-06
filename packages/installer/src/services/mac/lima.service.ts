@@ -79,13 +79,13 @@ export function startSteps(status: string, lima: string, template: string) {
 }
 
 /** Creates or starts the VM, then installs the Linux cloudhatch of `version` in it (or upgrades it). Returns limactl. */
-export async function startVm(node: MacNode, size: VmSize, port: number, version: string, exec: Run = run) {
+export async function startVm(node: MacNode, size: VmSize, { port, publicPorts }: { port: number; publicPorts: boolean }, version: string, exec: Run = run) {
   const lima = await ensureLima(exec)
   const status = await vmStatus(lima, exec)
   let template = ''
   if (status === 'missing') {
     template = join(mkdtempSync(join(tmpdir(), 'cloudhatch-')), `${VM_NAME}.yaml`)
-    writeFileSync(template, JSON.stringify(limaTemplate(node, size, port), null, 2))
+    writeFileSync(template, JSON.stringify(limaTemplate(node, size, port, publicPorts), null, 2))
   }
   for (const step of startSteps(status, lima, template)) await check(exec, step, { inherit: true })
   // Rerun on every start, so upgrading the Mac's cloudhatch upgrades the VM's to the same version.

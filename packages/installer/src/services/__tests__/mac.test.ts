@@ -52,9 +52,17 @@ test('the template runs Debian 13 on vz with nested virtualisation where the chi
     disk: '100GiB',
     nestedVirtualization: true,
     mounts: [],
-    portForwards: [{ guestPort: 8080, hostIP: '127.0.0.1', hostPort: 9090 }],
+    portForwards: [
+      { guestPort: 8080, hostIP: '127.0.0.1', hostPort: 9090 },
+      { guestPort: 80, hostIP: '0.0.0.0', hostPort: 80 },
+      { guestPort: 443, hostIP: '0.0.0.0', hostPort: 443 },
+    ],
   })
   expect(limaTemplate(macNode(mac('Apple M1')), { cpus: 2, memoryGib: 4, diskGib: 100 }, 8080).nestedVirtualization).toBe(false)
+  // --local keeps everything on this Mac.
+  expect(limaTemplate(macNode(mac('Apple M1')), { cpus: 2, memoryGib: 4, diskGib: 100 }, 8080, false).portForwards).toEqual([
+    { guestPort: 8080, hostIP: '127.0.0.1', hostPort: 8080 },
+  ])
 })
 
 test('the VM is created when missing, started when stopped, and left alone when running', async () => {

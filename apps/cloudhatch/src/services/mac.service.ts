@@ -9,10 +9,11 @@ const HELP = `Usage: cloudhatch <command>
 On a Mac, cloudhatch runs its node in a Lima VM (Debian 13) and forwards the console to this Mac.
 
 Commands:
-  serve [--cpus <n>] [--memory <GiB>] [--disk <GiB>] [--port <port>]
+  serve [--cpus <n>] [--memory <GiB>] [--disk <GiB>] [--port <port>] [--local]
                         Start the VM (creating it the first time) with cloudhatch installed in it, and keep it running until stopped
                         (brew services start cloudhatch runs this). The size applies when the VM is created:
-                        by default half this Mac's CPUs and memory and a 100 GiB disk, and the console on port 8080
+                        by default half this Mac's CPUs and memory and a 100 GiB disk, and the console on port 8080.
+                        Ports 80 and 443 (load balancers and sites) are open to the network unless --local
   init --non-interactive …
                         Start the VM and run the first-run setup in it (cloudhatch init --help inside the VM)
   join [--name <name>]  Start the VM and join it to the cluster whose token is in CLOUDHATCH_JOIN_TOKEN
@@ -29,14 +30,21 @@ export async function runMac(argv: string[]) {
     args: argv,
     allowPositionals: true,
     strict: false,
-    options: { cpus: { type: 'string' }, memory: { type: 'string' }, disk: { type: 'string' }, port: { type: 'string' }, purge: { type: 'boolean' } },
+    options: {
+      cpus: { type: 'string' },
+      memory: { type: 'string' },
+      disk: { type: 'string' },
+      port: { type: 'string' },
+      local: { type: 'boolean' },
+      purge: { type: 'boolean' },
+    },
   })
   const [command] = positionals
   const port = Number(values.port ?? 8080)
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a port number.')
   const facts = await macFacts()
   const node = macNode(facts)
-  const start = () => startVm(node, vmSize(facts, values as Record<string, string>), port, version)
+  const start = () => startVm(node, vmSize(facts, values as Record<string, string>), { port, publicPorts: !values.local }, version)
   const shell = async (lima: string, args: string[], stdin?: string) => (await run(inVm(lima, args), { inherit: true, stdin })).code
 
   if (command === 'preflight') {

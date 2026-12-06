@@ -25,6 +25,7 @@ export const instancesRoute = new Elysia({ prefix: '/v1/projects/:project/instan
         keyPairId: t.Optional(t.String()),
         userData: t.Optional(t.String({ maxLength: 16384, description: 'cloud-init user data' })),
         subnetId: t.Optional(t.String()),
+        clientToken: t.Optional(t.String({ maxLength: 64, description: 'Launching again with the same token returns the same instance' })),
       }),
       detail: { tags: ['Compute'], summary: 'Launch an instance' },
     },

@@ -5,8 +5,8 @@ import { activity } from '@cloudhatch/db/schema/activity.schema'
 import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { LEASE_MS, claim, runOne } from '@cloudhatch/jobs'
-import { instanceJobs } from '..'
-import { call, fake, insertKey, node, runJobs } from './fixtures'
+import { instanceJobs, instancesApi } from '..'
+import { call, fake, insertKey, node, project, runJobs } from './fixtures'
 
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-instances-${process.pid}.sock`)
 vi.mock('@cloudhatch/feature-nodes', async () => ({ incusOn: (await import('@cloudhatch/incus')).incus.bind(null, { socket }) }))
@@ -128,4 +128,19 @@ test('resumes a create that crashed after Incus made the instance, without makin
   expect(await runOne(instanceJobs, 'worker-2')).toBe(true)
   expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'running' })
   expect([...incus.instances.keys()].filter((name) => name === instance.id)).toHaveLength(1)
+})
+
+test('launches once per client token, for auto-scaling', async () => {
+  const input = { projectId: project!.id, token: 'asg-1-0', name: 'asg-1', template: { instanceType: 't-small', image: 'debian-12' }, actor: 'system' }
+  const id = await instancesApi.launch(input)
+  expect(await instancesApi.launch(input)).toBe(id)
+  await runJobs()
+  expect(await instancesApi.status(project!.id, id)).toBe('running')
+  await instancesApi.terminate({ projectId: project!.id, instanceId: id, actor: 'system' })
+  await instancesApi.terminate({ projectId: project!.id, instanceId: id, actor: 'system' })
+  await runJobs()
+  expect(await instancesApi.status(project!.id, id)).toBe('terminated')
+  await expect(instancesApi.launch({ ...input, token: 'asg-1-1', template: { instanceType: 't-huge', image: 'debian-12' } })).rejects.toThrow(
+    'no instance type',
+  )
 })

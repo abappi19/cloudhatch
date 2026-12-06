@@ -1,4 +1,4 @@
-import { index, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import { createdAt, id } from '@cloudhatch/db/schema/columns.schema'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { projects } from '@cloudhatch/db/schema/orgs.schema'
@@ -23,8 +23,13 @@ export const instances = sqliteTable(
     userData: text('user_data'), // cloud-init user data
     subnetId: text('subnet_id'), // features/vpcs places it once networking lands
     nodeId: text('node_id').references(() => nodes.id), // set when the scheduler places it
+    clientToken: text('client_token'), // the caller's token for a launch, so a retried launch makes no second instance
     state: text('state', { enum: instanceStates }).notNull().default('pending'),
     createdAt: createdAt(),
   },
-  (t) => [index('instances_project').on(t.projectId), index('instances_node').on(t.nodeId)],
+  (t) => [
+    index('instances_project').on(t.projectId),
+    index('instances_node').on(t.nodeId),
+    uniqueIndex('instances_client_token').on(t.projectId, t.clientToken),
+  ],
 )

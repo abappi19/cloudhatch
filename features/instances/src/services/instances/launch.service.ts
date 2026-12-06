@@ -1,3 +1,4 @@
+import { and, eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { imageSource } from '@cloudhatch/feature-images'
 import { findInstanceType } from '@cloudhatch/feature-instance-types'
@@ -13,6 +14,8 @@ export type Launch = {
   keyPairId?: string
   userData?: string
   subnetId?: string
+  /** Launching again with the same token returns the first instance instead of making another. */
+  clientToken?: string
 }
 
 /**
@@ -20,6 +23,14 @@ export type Launch = {
  * makes it in Incus. Returns the instance, or the reason it can't launch.
  */
 export async function launchInstance(projectId: string, launch: Launch, actor: string) {
+  if (launch.clientToken) {
+    const earlier = await db
+      .select()
+      .from(instances)
+      .where(and(eq(instances.projectId, projectId), eq(instances.clientToken, launch.clientToken)))
+      .get()
+    if (earlier) return { instance: earlier }
+  }
   if (!findInstanceType(launch.instanceType)) return { error: `There is no instance type ${launch.instanceType}` }
   const image = await imageSource(projectId, launch.imageId)
   if (!image) return { error: `Image ${launch.imageId} is not available` }

@@ -49,7 +49,9 @@ export function renderHaproxy(loadBalancers: HaproxyLoadBalancer[], targetGroups
   for (const group of targetGroups.filter((g) => used.has(g.id))) {
     const inter = `inter ${group.healthCheck.intervalSeconds ?? DEFAULT_CHECK_INTERVAL}s`
     const lines = [`backend ${group.id}`, `  mode ${group.protocol}`, '  balance roundrobin']
-    if (group.protocol === 'http') lines.push(`  option httpchk GET ${group.healthCheck.path ?? '/'}`)
+    // HTTP/1.1 with a Host header: many servers refuse the HTTP/1.0 check HAProxy sends by default.
+    if (group.protocol === 'http')
+      lines.push('  option httpchk', `  http-check send meth GET uri ${group.healthCheck.path ?? '/'} ver HTTP/1.1 hdr host localhost`)
     group.targets.forEach((t, i) => lines.push(`  server t${i} ${t.address}:${t.port ?? group.port} check ${inter}`))
     sections.push(lines.join('\n') + '\n')
   }

@@ -35,11 +35,14 @@ test('renders frontends per listener, backends per group in use, and certificate
   expect(config).toContain(`backend tg-web
   mode http
   balance roundrobin
-  option httpchk GET /health
+  option httpchk
+  http-check send meth GET uri /health ver HTTP/1.1 hdr host localhost
   server t0 10.0.1.5:8080 check inter 10s
   server t1 10.0.1.6:9090 check inter 10s
 `)
-  expect(config).toContain('backend tg-api\n  mode http\n  balance roundrobin\n  option httpchk GET /\n')
+  expect(config).toContain(
+    'backend tg-api\n  mode http\n  balance roundrobin\n  option httpchk\n  http-check send meth GET uri / ver HTTP/1.1 hdr host localhost\n',
+  )
   expect(config).toContain('backend tg-db\n  mode tcp\n  balance roundrobin\n  server t0 10.0.2.5:5432 check inter 10s\n')
   expect(config).not.toContain('tg-unused')
 })

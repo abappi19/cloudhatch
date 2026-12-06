@@ -660,7 +660,6 @@
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-pki": "workspace:*",
         "@cloudhatch/incus": "workspace:*",
-        "@cloudhatch/jobs": "workspace:*",
         "@cloudhatch/protocol": "workspace:*",
         "drizzle-orm": "0.45.4",
       },
@@ -1037,17 +1036,6 @@
         "typescript": "7.0.2",
       },
     },
-    "packages/dedup": {
-      "name": "@cloudhatch/dedup",
-      "version": "0.1.0",
-      "devDependencies": {
-        "@types/bun": "1.4.4",
-        "linter": "workspace:*",
-        "oxlint": "1.90.0",
-        "typescript": "7.0.2",
-        "vitest": "5.0.5",
-      },
-    },
     "packages/disk-import": {
       "name": "@cloudhatch/disk-import",
       "version": "0.1.0",
@@ -1282,8 +1270,6 @@
     "@cloudhatch/core": ["@cloudhatch/core@workspace:packages/core"],
 
     "@cloudhatch/db": ["@cloudhatch/db@workspace:packages/db"],
-
-    "@cloudhatch/dedup": ["@cloudhatch/dedup@workspace:packages/dedup"],
 
     "@cloudhatch/disk-import": ["@cloudhatch/disk-import@workspace:packages/disk-import"],
 

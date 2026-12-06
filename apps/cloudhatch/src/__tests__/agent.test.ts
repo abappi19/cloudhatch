@@ -42,6 +42,10 @@ test('a node joins, its agent connects, and the control plane runs Incus calls t
   expect(fake.instances.get('web-1')).toMatchObject({ status: 'Stopped' })
   expect((await remote.instances.list()).map((i) => i.name)).toEqual(['web-1'])
   await expect(remote.instances.get('nope')).rejects.toThrow('Instance not found')
+  // Raw answers and bodies pass through the agent as text: a console log out, a file in.
+  expect(await remote.instances.consoleLog('web-1')).toBe('web-1 login: ')
+  await remote.instances.push('web-1', '/etc/motd', 'hello\n')
+  expect(fake.files.get('web-1:/etc/motd')).toBe('hello\n')
 
   agent.stop()
   await until(async () => (await status(config.nodeId)) === 'offline')

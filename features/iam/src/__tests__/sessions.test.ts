@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { STEP_MS, totpCode } from '../utils/totp.util'
-import { call, signedIn } from './fixtures'
+import { app, call, signedIn } from './fixtures'
 
 afterEach(() => vi.useRealTimers())
 
@@ -55,4 +55,29 @@ test('the admin token still works, and other paths need a credential', async () 
   expect((await call('GET', '/v1/iam/me')).body.principal).toEqual({ kind: 'admin', id: 'admin' })
   expect((await call('GET', '/v1/iam/me', { token: null })).status).toBe(401)
   expect((await call('GET', '/v1/iam/me', { token: 'cht_made-up' })).status).toBe(401)
+})
+
+test('a cookie signs in a change only from this site (CSRF), and reads from anywhere', async () => {
+  const { cookie } = await signedIn()
+  const send = (method: string, origin?: string) =>
+    app.handle(
+      new Request('http://localhost/v1/iam/tokens', {
+        method,
+        headers: { cookie: `cloudhatch_session=${cookie}`, host: 'localhost', 'content-type': 'application/json', ...(origin ? { origin } : {}) },
+        body: method === 'POST' ? JSON.stringify({ name: 'x' }) : undefined,
+      }),
+    )
+  expect((await send('POST', 'https://evil.example')).status).toBe(401)
+  expect((await send('POST')).status).toBe(401)
+  expect((await send('POST', 'http://localhost')).status).toBe(201)
+  expect((await send('GET')).status).toBe(200)
+
+  const login = await app.handle(
+    new Request('http://localhost/v1/iam/sessions', {
+      method: 'POST',
+      headers: { origin: 'https://evil.example', host: 'localhost', 'content-type': 'application/json' },
+      body: '{"username":"a","password":"b"}',
+    }),
+  )
+  expect(login.status).toBe(403)
 })

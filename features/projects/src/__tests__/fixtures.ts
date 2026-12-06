@@ -32,7 +32,7 @@ export const user = async () => {
   const made = await app.handle(
     new Request('http://localhost/v1/iam/tokens', {
       method: 'POST',
-      headers: { cookie, 'content-type': 'application/json' },
+      headers: { cookie, origin: 'http://localhost', host: 'localhost', 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'test' }),
     }),
   )

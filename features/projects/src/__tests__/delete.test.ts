@@ -36,7 +36,12 @@ test('deleting a project runs every feature cleanup once, through a restart, and
   const { project } = await orgWithProject()
   const ran: string[] = []
   let failOnce = true
-  registerProjectHooks({ name: 'widgets', onProjectDelete: async (id) => void ran.push(`widgets ${id}`) })
+  registerProjectHooks({
+    name: 'widgets',
+    onProjectDelete: async (id) => {
+      ran.push(`widgets ${id}`)
+    },
+  })
   registerProjectHooks({
     name: 'gadgets',
     onProjectDelete: async (id) => {

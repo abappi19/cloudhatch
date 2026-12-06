@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { checkQuota, releaseQuota } from '../index'
+import { checkQuota, registerProjectHooks, releaseQuota } from '../index'
 import { call, orgWithProject, user } from './fixtures'
 
 test('checkQuota takes from the limit until it is used up, and releaseQuota gives it back', async () => {
@@ -36,4 +36,20 @@ test('only a cluster admin sets quotas, members read them, and a deleted project
 
   await call('DELETE', `/v1/projects/${project.id}`)
   expect(await checkQuota(project.id, 'buckets', 1)).toBe(false)
+})
+
+test('reconcile recounts use from the features that count it, and only a cluster admin may run it', async () => {
+  const { project } = await orgWithProject()
+  registerProjectHooks({ name: 'counter-a', countUsage: async (id) => (id === project.id ? { instances: 2, vcpus: 4 } : {}) })
+  registerProjectHooks({ name: 'counter-b', countUsage: async (id) => (id === project.id ? { vcpus: 1 } : {}) })
+  await checkQuota(project.id, 'instances', 9) // drifted
+  await checkQuota(project.id, 'buckets', 3) // nobody counts buckets: left alone
+
+  const owner = await user()
+  await call('PUT', `/v1/projects/${project.id}/members/${owner.id}`, { body: { role: 'admin' } })
+  expect((await call('POST', `/v1/projects/${project.id}/quotas/reconcile`, { token: owner.token })).status).toBe(403)
+  const used = Object.fromEntries(
+    (await call('POST', `/v1/projects/${project.id}/quotas/reconcile`)).body.map((q: { resource: string; used: number }) => [q.resource, q.used]),
+  )
+  expect(used).toMatchObject({ instances: 2, vcpus: 5, buckets: 3 })
 })

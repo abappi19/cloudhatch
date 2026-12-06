@@ -9,7 +9,8 @@ export const call = async (method: string, path: string, opts: { token?: string 
   const headers: Record<string, string> = {}
   const token = opts.token === undefined ? 'test-admin-token' : opts.token
   if (token) headers.authorization = `Bearer ${token}`
-  if (opts.cookie) headers.cookie = `cloudhatch_session=${opts.cookie}`
+  // As a browser on the console's own page sends it.
+  if (opts.cookie) Object.assign(headers, { cookie: `cloudhatch_session=${opts.cookie}`, origin: 'http://localhost', host: 'localhost' })
   if (opts.body !== undefined) headers['content-type'] = 'application/json'
   const res = await app.handle(
     new Request(`http://localhost${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }),

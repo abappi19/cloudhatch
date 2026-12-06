@@ -24,11 +24,18 @@ const item = (instance: Instance, keys: Map<string, string>) => ({
 })
 
 // The reason launchInstance gives, as EC2's error code.
-const launchError = (message: string) =>
-  new Ec2Error(
-    message.startsWith('There is no key pair') ? 'InvalidKeyPair.NotFound' : message.startsWith('Image') ? 'InvalidAMIID.NotFound' : 'InvalidParameterValue',
-    message,
-  )
+const launchError = (message: string) => {
+  const code = message.startsWith('There is no key pair')
+    ? 'InvalidKeyPair.NotFound'
+    : message.startsWith('Image')
+      ? 'InvalidAMIID.NotFound'
+      : message.includes('quota')
+        ? message.includes('vcpus')
+          ? 'VcpuLimitExceeded'
+          : 'InstanceLimitExceeded'
+        : 'InvalidParameterValue'
+  return new Ec2Error(code, message)
+}
 
 const runInstances: Action = async ({ projectId, actor }, params) => {
   const min = Number(params.MinCount ?? 1)

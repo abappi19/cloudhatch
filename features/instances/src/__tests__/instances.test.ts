@@ -6,6 +6,7 @@ import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { images } from '@cloudhatch/feature-images'
 import { LEASE_MS, claim, runOne } from '@cloudhatch/jobs'
+import { projects } from '@cloudhatch/feature-projects'
 import { instanceJobs, instancesApi } from '..'
 import { call, fake, insertKey, node, project, runJobs } from './fixtures'
 
@@ -109,13 +110,13 @@ test('terminates an instance and deletes it from Incus', async () => {
   expect((await call('DELETE', `/${instance.id}`)).status).toBe(409)
 })
 
-test('fails an instance no node has room for', async () => {
+test('terminates an instance no node has room for', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   await db.update(nodes).set({ cpus: 4 })
   const { body: instance } = await launch({ instanceType: 't-2xlarge' })
   await runJobs(6)
   await db.update(nodes).set({ cpus: 64 })
-  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'failed', nodeId: null })
+  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'terminated', nodeId: null })
   const [job] = await db.select().from(jobs).where(eq(jobs.resourceId, instance.id))
   expect(job).toMatchObject({ status: 'failed', error: 'No node has room for a t-2xlarge vm' })
 })
@@ -150,4 +151,27 @@ test('launches once per client token, for auto-scaling', async () => {
   await expect(instancesApi.launch({ ...input, token: 'asg-1-1', template: { instanceType: 't-huge', image: 'debian-12' } })).rejects.toThrow(
     'no instance type',
   )
+})
+
+test('takes quota at launch and on a bigger resize, and gives it back at terminate', async () => {
+  const quota = async (limit?: number | null) => {
+    const path = `http://localhost/v1/projects/${project!.id}/quotas`
+    const headers = { authorization: 'Bearer test-admin-token', 'content-type': 'application/json' }
+    if (limit !== undefined) await projects.handle(new Request(`${path}/vcpus`, { method: 'PUT', headers, body: JSON.stringify({ limit }) }))
+    const all = await (await projects.handle(new Request(path, { headers }))).json()
+    return all.find((q: { resource: string }) => q.resource === 'vcpus').used as number
+  }
+  const before = await quota()
+  await quota(before + 2)
+  const { body: instance } = await launch({ kind: 'container', instanceType: 't-medium' })
+  expect(await quota()).toBe(before + 2)
+  expect(await launch({ kind: 'container' })).toMatchObject({ status: 400, body: 'The project’s vcpus quota is used up' })
+
+  await runJobs()
+  await call('POST', `/${instance.id}/stop`)
+  await runJobs()
+  expect(await call('PATCH', `/${instance.id}`, { instanceType: 't-xlarge' })).toMatchObject({ status: 400, body: 'The project’s vcpus quota is used up' })
+  await call('DELETE', `/${instance.id}`)
+  await runJobs()
+  expect(await quota(null)).toBe(before)
 })

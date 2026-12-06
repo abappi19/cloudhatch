@@ -1,6 +1,7 @@
 import type { Handler } from '@cloudhatch/jobs'
 import type { InstanceState } from '../../db/instances.schema'
 import { getInstance, setInstance } from '../instances/instances.service'
+import { markTerminated } from '../instances/quota.service'
 import { POLL_MS, incusInstance, onNode, settled } from './steps.service'
 
 /** `instance.start`, `stop` and `reboot`: ask Incus (`start`), wait for it (`wait`), then save the new state. */
@@ -27,7 +28,7 @@ const terminate: Handler = async (job) => {
   const instance = await getInstance(job.resourceId)
   if (!instance) return { done: true }
   if (!instance.nodeId) {
-    await setInstance(instance.id, { state: 'terminated' })
+    await markTerminated(instance.id)
     return { done: true }
   }
   return onNode(job, async (instance, incus) => {
@@ -39,7 +40,7 @@ const terminate: Handler = async (job) => {
     if (!(await settled(incus, job))) return { next: job.step, delayMs: POLL_MS }
     if (job.step === 'delete' && (await incusInstance(incus, instance.id)))
       return { next: 'gone', state: { operation: (await incus.instances.delete(instance.id)).id } }
-    await setInstance(instance.id, { state: 'terminated' })
+    await markTerminated(instance.id)
     return { done: true }
   })
 }

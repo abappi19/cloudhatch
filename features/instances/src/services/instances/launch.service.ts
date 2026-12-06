@@ -5,6 +5,7 @@ import { findInstanceType } from '@cloudhatch/feature-instance-types'
 import { findKeyPair } from '@cloudhatch/feature-keypairs'
 import { enqueue } from '@cloudhatch/jobs'
 import { instances } from '../../db/instances.schema'
+import { instanceUsage, reserveQuota } from './quota.service'
 
 export type Launch = {
   name: string
@@ -31,13 +32,16 @@ export async function launchInstance(projectId: string, launch: Launch, actor: s
       .get()
     if (earlier) return { instance: earlier }
   }
-  if (!findInstanceType(launch.instanceType)) return { error: `There is no instance type ${launch.instanceType}` }
+  const type = findInstanceType(launch.instanceType)
+  if (!type) return { error: `There is no instance type ${launch.instanceType}` }
   const image = await imageSource(projectId, launch.imageId)
   if (!image) return { error: `Image ${launch.imageId} is not available` }
   if (image.vm !== undefined && image.vm !== (launch.kind === 'vm')) return { error: `Image ${launch.imageId} is for ${image.vm ? 'VMs' : 'containers'}` }
   const keyPair = launch.keyPairId ? await findKeyPair(projectId, launch.keyPairId) : undefined
   if (launch.keyPairId && !keyPair) return { error: `There is no key pair ${launch.keyPairId}` }
 
+  const over = await reserveQuota(projectId, instanceUsage(type))
+  if (over) return { error: `The project’s ${over} quota is used up` }
   const [instance] = await db
     .insert(instances)
     .values({ projectId, ...launch })

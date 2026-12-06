@@ -18,6 +18,8 @@ export const managedServicesRoute = new Elysia({ prefix: '/managed-services' })
   .post(
     '/',
     async ({ params, body, principal, request, status }) => {
+      // ponytail: the registry engine's storage in buckets isn't wired, so it can't be made yet; its code stays.
+      if (body.engine === 'zot') return status(400, 'Container registries are not available yet.')
       // A registry sends its clients to this API's token service, at its public address.
       const result = await createService(params.project, body, principal!.id, publicUrl(request))
       if (result === 'version') return status(400, `${body.engine} has no version ${body.version} that can run`)

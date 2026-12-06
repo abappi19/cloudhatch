@@ -18,6 +18,8 @@ export const hostnameRoute = new Elysia()
     async ({ params, body, principal, status }) => {
       const service = await findService(params.project, params.service)
       if (!service) return status(404, 'Managed service not found')
+      // ponytail: the edge doesn't serve managed services at a hostname yet; refused until it does.
+      return status(400, 'Publishing a managed service at a hostname is not available yet.')
       if (!engines[service.engine as EngineName].https) return status(400, `A ${service.engine} service can't be published at a hostname`)
       if (!(await deps().ownsZone(params.project, body.hostname))) return status(403, "The hostname must be in one of the project's DNS zones")
       await updateService(service.id, { hostname: body.hostname.toLowerCase(), certificate: null, privateKey: null, certificateExpiresAt: null })

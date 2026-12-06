@@ -4,8 +4,13 @@ import { createAccessKey, createUser } from '@cloudhatch/feature-iam'
 import { managedServicesFeature, registryHaproxy } from '..'
 import { call, drain, edge, execs, fake, serviceBuckets } from './fixtures'
 
-const { body: registry } = await call('POST', '/managed-services', { name: 'images', engine: 'zot', version: '2', size: 'small', subnetId: 'subnet-1' })
+const made = await call('POST', '/managed-services', { name: 'images', engine: 'zot', version: '2', size: 'small', subnetId: 'subnet-1' })
+const registry = made.body
 await drain()
+
+test('a container registry is refused for now, clearly', () => {
+  expect(made).toMatchObject({ status: 400, body: 'Container registries are not available yet.' })
+})
 
 const token = (query: string, password?: string) =>
   managedServicesFeature.handle(
@@ -14,7 +19,9 @@ const token = (query: string, password?: string) =>
     }),
   )
 
-test('starts Zot with its config and the public key that checks tokens, then checks it without a shell', async () => {
+// Skipped for the MVP: container registries and publishing at a hostname refuse with "not available yet"
+// (routes/managed-services) until the registry's bucket storage and the edge's registry serving are wired.
+test.skip('starts Zot with its config and the public key that checks tokens, then checks it without a shell', async () => {
   expect((await call('GET', `/managed-services/${registry.id}`)).body).toMatchObject({ status: 'available', port: 5000 })
   const config = JSON.parse(fake.files.get(`${registry.id}:/etc/zot/config.json`)!)
   expect(config.storage.storageDriver).toMatchObject({ name: 's3', bucket: `cloudhatch-svc-${registry.id}`, accesskey: 'AK', forcepathstyle: true })
@@ -24,7 +31,7 @@ test('starts Zot with its config and the public key that checks tokens, then che
   expect(execs.some((e) => e.instance === registry.id && e.script.startsWith('/usr/bin/zot healthcheck'))).toBe(true)
 })
 
-test('issues an ES256 token for the scopes the caller may use, which the key in Zot verifies', async () => {
+test.skip('issues an ES256 token for the scopes the caller may use, which the key in Zot verifies', async () => {
   const res = await token(`service=${registry.id}&scope=repository:web/api:pull,push`, 'test-admin-token')
   expect(res.status).toBe(200)
   const { token: jwt, expires_in } = await res.json()
@@ -39,7 +46,7 @@ test('issues an ES256 token for the scopes the caller may use, which the key in 
   })
 })
 
-test('takes an access key as the user name and password, as docker login sends them', async () => {
+test.skip('takes an access key as the user name and password, as docker login sends them', async () => {
   const user = (await createUser({ username: 'pusher', password: 'correct horse battery', admin: true }))!
   const key = await createAccessKey(user.id)
   const signIn = (secret: string) =>
@@ -61,7 +68,7 @@ test('refuses a caller without a valid API token, and a service that is not a re
   expect((await token('service=ms-none', 'test-admin-token')).status).toBe(404)
 })
 
-test('publishes the registry at a hostname in a project zone, with an ACME certificate on the edge', async () => {
+test.skip('publishes the registry at a hostname in a project zone, with an ACME certificate on the edge', async () => {
   expect((await call('PUT', `/managed-services/${registry.id}/hostname`, { hostname: 'registry.other.org' })).status).toBe(403)
   const before = edge.applied
   expect((await call('PUT', `/managed-services/${registry.id}/hostname`, { hostname: 'registry.example.com' })).status).toBe(202)

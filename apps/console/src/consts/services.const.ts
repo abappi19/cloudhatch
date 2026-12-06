@@ -13,7 +13,6 @@ export const SERVICES: Service[] = [
   { kind: 'key-pairs', name: 'Key pairs', category: 'Compute', summary: 'SSH keys for signing in to instances' },
   { kind: 'stacks', name: 'Stacks', category: 'Compute', summary: 'Resources described in a YAML template, planned and applied together' },
   { kind: 'schedules', name: 'Scheduled jobs', category: 'Compute', summary: 'Call a URL, run a command or send a message on a cron schedule' },
-  { kind: 'registries', name: 'Container registries', category: 'Compute', summary: 'Private registries for container images' },
   { kind: 'autoscaling-groups', name: 'Auto-scaling groups', category: 'Compute', summary: 'Groups of instances that grow and shrink with load' },
   { kind: 'volumes', name: 'Volumes', category: 'Storage', summary: 'Block disks for instances' },
   { kind: 'snapshots', name: 'Volume snapshots', category: 'Storage', summary: 'Point-in-time copies of volumes' },

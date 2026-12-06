@@ -10,7 +10,6 @@
     "dns",
     "managed-services",
     "analytics",
-    "container-registry",
     "secrets",
     "scheduled-jobs",
     "monitoring",

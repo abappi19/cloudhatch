@@ -1,7 +1,7 @@
 import acme from 'acme-client'
 import { seal, unseal } from '@cloudhatch/feature-iam'
 import { ACME_DIRECTORY } from '../consts/exposure.const'
-import { getExposure, saveExposure } from './settings.service'
+import { consoleDomain, getExposure, saveExposure } from './settings.service'
 
 /**
  * HTTP-01 challenges in progress, for every name being issued: token → key authorization. Answered at
@@ -46,8 +46,8 @@ export async function issueCertificate(hostname: string, directoryUrl = ACME_DIR
 
 /** Gets a certificate for the console's domain and saves it in the exposure row. */
 export async function issueConsoleCertificate(directoryUrl = ACME_DIRECTORY) {
-  const domain = (await getExposure())?.domain
-  if (!domain) throw new Error('Set the domain before asking for a certificate.')
+  const domain = await consoleDomain()
+  if (!domain) throw new Error('Set the domain (or CLOUDHATCH_PUBLIC_URL) before asking for a certificate.')
   const issued = await issueCertificate(domain, directoryUrl)
   await saveExposure({ certificate: issued.certificate, privateKey: issued.privateKey, certificateExpiresAt: issued.expiresAt })
   return issued.expiresAt

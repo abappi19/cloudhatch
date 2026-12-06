@@ -5,7 +5,7 @@ import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { httpApp } from '../index'
 import { challenges } from '../services/acme.service'
 import { renewIfDue } from '../services/jobs/certificate.job'
-import { saveExposure } from '../services/settings.service'
+import { consoleDomain, saveExposure } from '../services/settings.service'
 import { app, call, user } from './fixtures'
 
 const certJobs = () => db.select().from(jobs).where(eq(jobs.kind, 'exposure.certificate'))
@@ -63,4 +63,14 @@ test('the API port answers challenges for any name being issued, without a token
   expect(await res.text()).toBe('site-token.thumbprint')
   expect((await app.handle(new Request('http://static.example.org/.well-known/acme-challenge/other'))).status).toBe(404)
   expect((await app.handle(new Request('http://static.example.org/v1/exposure'))).status).toBe(401)
+})
+
+test('without a domain, the certificate is for CLOUDHATCH_PUBLIC_URL when it names a host Let’s Encrypt can check', async () => {
+  await saveExposure({ domain: null })
+  expect(await consoleDomain('https://cloud.example.net')).toBe('cloud.example.net')
+  expect(await consoleDomain('http://192.168.1.5:8080')).toBeUndefined()
+  expect(await consoleDomain('http://localhost:8080')).toBeUndefined()
+  expect(await consoleDomain(undefined)).toBeUndefined()
+  await saveExposure({ domain: 'cloud.example.com' })
+  expect(await consoleDomain('https://cloud.example.net')).toBe('cloud.example.com')
 })

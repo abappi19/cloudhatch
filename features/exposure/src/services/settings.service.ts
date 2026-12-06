@@ -1,4 +1,6 @@
 import { eq } from 'drizzle-orm'
+import { isIP } from 'node:net'
+import { env } from '@cloudhatch/core/consts/env'
 import { db } from '@cloudhatch/db'
 import { exposure } from '../db/exposure.schema'
 
@@ -21,4 +23,15 @@ export async function saveExposure(values: Partial<Omit<Exposure, 'id'>>) {
     .returning()
   cached = row
   return row!
+}
+
+/**
+ * The name the console's certificate is for: the domain set here, else CLOUDHATCH_PUBLIC_URL's host when
+ * it is a DNS name (an IP address or localhost can't get one from Let's Encrypt). Undefined without either.
+ */
+export async function consoleDomain(configured = env.CLOUDHATCH_PUBLIC_URL) {
+  const domain = (await getExposure())?.domain
+  if (domain) return domain
+  const host = configured ? new URL(configured).hostname : undefined
+  return host && !isIP(host) && host !== 'localhost' && host.includes('.') ? host : undefined
 }

@@ -17,10 +17,12 @@
     "@cloudhatch/db": "workspace:*",
     "@cloudhatch/feature-activity": "workspace:*",
     "@cloudhatch/feature-iam": "workspace:*",
+    "@cloudhatch/feature-nodes": "workspace:*",
     "@cloudhatch/feature-projects": "workspace:*",
     "@cloudhatch/feature-vpcs": "workspace:*",
     "@cloudhatch/incus": "workspace:*",
     "@cloudhatch/jobs": "workspace:*",
+    "@cloudhatch/protocol": "workspace:*",
     "drizzle-orm": "0.45.4"
   },
   "devDependencies": {

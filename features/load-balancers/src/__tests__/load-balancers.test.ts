@@ -4,7 +4,7 @@ import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { networkName } from '@cloudhatch/feature-vpcs'
 import { loadBalancers } from '../db/load-balancers.schema'
-import { targetGroupsApi } from '../index'
+import { haproxyOnEdgeNodes, targetGroupsApi } from '../index'
 import { call, edge, fake, network, runJobs } from './fixtures'
 
 test('an application load balancer is a frontend in the shared HAProxy, and follows its targets', async () => {
@@ -116,4 +116,8 @@ test('a network load balancer in OVN mode is an Incus load balancer on the subne
   await runJobs()
   expect(lbs.size).toBe(0)
   await db.delete(nodes)
+})
+
+test('with no ready node, the HAProxy config has nowhere to go and the job retries', async () => {
+  await expect(haproxyOnEdgeNodes({ config: '', certificates: {} })).rejects.toThrow('No node is ready to run the load balancers.')
 })

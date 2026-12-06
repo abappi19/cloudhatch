@@ -7,6 +7,8 @@ test('an action needs the role the table gives, or one from its verb', () => {
   expect(minRole('instance.list')).toBe('viewer')
   expect(minRole('instance.get')).toBe('viewer')
   expect(minRole('instance.create')).toBe('editor')
+  expect(minRole('secret.read')).toBe('editor')
+  expect(minRole('secrets.read')).toBe('viewer')
 })
 
 test('can() follows the caller role on the project, and cluster admins may do anything', async () => {

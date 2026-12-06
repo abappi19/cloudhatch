@@ -9,6 +9,8 @@ export const permissions: Record<string, Role> = {
   'project.change': 'admin',
   'members.change': 'admin',
   'service-account.change': 'admin',
+  // Reading a secret's value is more than seeing it exists (`secrets.read`).
+  'secret.read': 'editor',
 }
 
 export const rank: Record<Role, number> = { viewer: 1, editor: 2, admin: 3 }

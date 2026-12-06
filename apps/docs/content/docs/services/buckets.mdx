@@ -26,7 +26,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/jso
 | `cors`       | Up to 100 rules: `allowedOrigins`, `allowedMethods` (`GET`, `PUT`, `POST`, `DELETE`, `HEAD`), and optionally `allowedHeaders` and `maxAgeSeconds` |
 | `expireDays` | Delete objects this many days after they were written, 1 to 36500. `null` turns it off                                                            |
 
-The bucket is `creating`, then `available`. `PATCH` changes the last three fields. Delete a bucket once it's empty (`409` otherwise). Buckets count against the project's `buckets` [quota](/docs/concepts/projects#quotas).
+The bucket is `creating`, then `available`. If the object store is down, the bucket stays `creating` while its job retries, for about 17 minutes, and then shows `error`; a `PATCH` (even with `{}`) tries again. `PATCH` changes the last three fields. Delete a bucket once it's empty (`409` otherwise). Buckets count against the project's `buckets` [quota](/docs/concepts/projects#quotas).
 
 ## Access keys
 
@@ -41,8 +41,14 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json
 
 ## Presigned URLs and usage
 
-`POST …/buckets/<name>/presign` with `{ "key": "cat.jpg", "method": "GET", "expiresIn": 3600 }` returns a URL anyone can use to read (`GET`) or upload (`PUT`) that one object until it expires, at most 7 days later. The URL's host is `CLOUDHATCH_S3_PUBLIC_URL`.
+`POST …/buckets/$BUCKET/presign` with `{ "key": "cat.jpg", "method": "GET", "expiresIn": 3600 }` returns a URL anyone can use to read (`GET`) or upload (`PUT`) that one object until it expires, at most 7 days later. The URL's host is `CLOUDHATCH_S3_PUBLIC_URL`.
 
-`GET …/buckets/<name>/usage` counts the bucket's objects and their size.
+`GET …/buckets/$BUCKET/usage` counts the bucket's objects and their size.
+
+## Objects
+
+`GET …/buckets/$BUCKET/objects?prefix=photos/` lists one level of the bucket, up to 1000 objects a page, with the folders below it in `folders` and the next page's token in `nextContinuationToken`. `DELETE …/buckets/$BUCKET/objects?key=photos/cat.jpg` deletes one object and records it in the bucket's activity.
+
+In the console, a bucket's **Objects** tab browses it by folder, uploads files, downloads an object or copies a link to it that works for 5 minutes, and deletes objects. Its **Access** tab gives access keys access to the bucket and takes it away.
 
 The fields are in the [Buckets API reference](/docs/reference/api/buckets).

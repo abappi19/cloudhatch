@@ -57,6 +57,16 @@ test('launches an instance on a node with its type, user data and key', async ()
   })
 })
 
+test('refuses a VM, with the reason, when no node can run VMs, and still launches a container', async () => {
+  await db.update(nodes).set({ kvm: false, kvmReason: 'QEMU is not installed' })
+  try {
+    expect(await launch({})).toMatchObject({ status: 409, body: 'No node in this cluster can run VMs (QEMU is not installed). Launch a container instead.' })
+    expect((await launch({ kind: 'container' })).status).toBe(202)
+  } finally {
+    await db.update(nodes).set({ kvm: true, kvmReason: null })
+  }
+})
+
 test('refuses an unknown type, image or key pair', async () => {
   expect(await launch({ instanceType: 't-huge' })).toMatchObject({ status: 400, body: 'There is no instance type t-huge' })
   expect(await launch({ imageId: 'img-none' })).toMatchObject({ status: 400, body: 'Image img-none is not available' })

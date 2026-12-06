@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
+import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { imageSource } from '@cloudhatch/feature-images'
 import { findInstanceType } from '@cloudhatch/feature-instance-types'
 import { findKeyPair } from '@cloudhatch/feature-keypairs'
@@ -44,6 +45,12 @@ export async function launchInstance(projectId: string, launch: Launch, actor: s
   if (image.vm !== undefined && image.vm !== (launch.kind === 'vm')) return { error: `Image ${launch.imageId} is for ${image.vm ? 'VMs' : 'containers'}` }
   const keyPair = launch.keyPairId ? await findKeyPair(projectId, launch.keyPairId) : undefined
   if (launch.keyPairId && !keyPair) return { error: `There is no key pair ${launch.keyPairId}` }
+  if (launch.kind === 'vm') {
+    // Incus lists the qemu driver only when QEMU and /dev/kvm work; a node not heard from yet (null) may still.
+    const all = await db.select({ kvm: nodes.kvm, reason: nodes.kvmReason }).from(nodes)
+    if (all.length && all.every((n) => n.kvm === false))
+      return { error: `No node in this cluster can run VMs (${all[0]!.reason ?? 'no KVM'}). Launch a container instead.`, conflict: true }
+  }
   if (launch.securityGroupIds?.length && !launch.subnetId) return { error: 'Security groups need a subnet' }
   let nic: Record<string, string> | undefined
   if (launch.subnetId) {

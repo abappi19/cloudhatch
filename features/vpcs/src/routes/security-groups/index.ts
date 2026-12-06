@@ -1,15 +1,15 @@
 import { Elysia, t } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { Name, Rule } from '../../consts/schemas.const'
-import { projectScope } from '../../middlewares/project.middleware'
+import { projectScope } from '@cloudhatch/feature-projects'
 import { createSecurityGroup, listSecurityGroups } from '../../services/security-groups/security-group.service'
 import { securityGroupRoute } from './[group].route'
 
 export const securityGroupsRoutes = new Elysia({ prefix: '/security-groups', tags: ['Security groups'] })
   .use(guard)
-  .use(projectScope)
-  .get('/', ({ project }) => listSecurityGroups(project.id), { detail: { summary: 'List security groups' } })
-  .post('/', async ({ project, body, principal, status }) => status(202, await createSecurityGroup(project.id, body, principal!.id)), {
+  .use(projectScope('network'))
+  .get('/', ({ projectId }) => listSecurityGroups(projectId), { detail: { summary: 'List security groups' } })
+  .post('/', async ({ projectId, body, principal, status }) => status(202, await createSecurityGroup(projectId, body, principal!.id)), {
     body: t.Object({
       vpcId: t.String(),
       name: Name,

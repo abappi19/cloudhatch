@@ -16,7 +16,8 @@ vi.mock('@cloudhatch/feature-nodes', async () => {
   const { incus } = await import('@cloudhatch/incus')
   return { incusFor: (project: string) => incus({ socket, project }) }
 })
-// Subnet subnet-a in VPC vpc-a is the only one there is.
+// Subnet subnet-a in VPC vpc-a is the only one there is; `publicIps` are the elastic IPs.
+const publicIps = vi.hoisted(() => new Map<string, string>())
 vi.mock('@cloudhatch/feature-vpcs', () => ({
   networkUsers: [],
   nicDevice: async (_: string, { subnetId, securityGroupIds = [] }: { subnetId: string; securityGroupIds?: string[] }) => {
@@ -24,6 +25,7 @@ vi.mock('@cloudhatch/feature-vpcs', () => ({
     return { type: 'nic', network: 'net-subnet-a', ...(securityGroupIds.length ? { 'security.acls': securityGroupIds.join(',') } : {}) }
   },
   getSubnet: async (_: string, id: string) => ({ id, vpcId: 'vpc-a' }),
+  publicAddressOf: async (_: string, instanceId: string) => publicIps.get(instanceId),
 }))
 const incus = fake(socket)
 afterEach(() => vi.useRealTimers())
@@ -208,7 +210,8 @@ test('puts an instance in its subnet, keeps the subnet and VPC from being delete
     eth0: { type: 'nic', network: 'net-subnet-a', 'security.acls': 'sg-a' },
     root: { size: '50GiB' },
   })
-  expect((await call('GET', `/${instance.id}`)).body.privateIp).toMatch(/^10\.0\.0\.\d+$/)
+  publicIps.set(instance.id, '203.0.113.7')
+  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ privateIp: expect.stringMatching(/^10\.0\.0\.\d+$/), publicIp: '203.0.113.7' })
   expect(await resolveAddress(project!.id, instance.id)).toMatch(/^10\.0\.0\.\d+$/)
   const [inNetwork] = networkUsers
   expect(await inNetwork!('subnet', 'subnet-a')).toBe(`instance ${instance.id}`)

@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, ne } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { incusFor } from '@cloudhatch/feature-nodes'
-import { type NetworkUser, getSubnet } from '@cloudhatch/feature-vpcs'
+import { type NetworkUser, getSubnet, publicAddressOf } from '@cloudhatch/feature-vpcs'
 import { instances } from '../../db/instances.schema'
 import { type Instance, findInstance } from './instances.service'
 
@@ -40,12 +40,12 @@ export async function resolveAddress(projectId: string, instanceId: string) {
 }
 
 /**
- * The instance as the API shows it: its row, with its addresses read live from Incus (null when Incus can't
- * be reached). ponytail: a list reads each instance's state, one call each; batch it if lists get long.
- * The public address waits on features/vpcs exporting an instance's elastic IP.
+ * The instance as the API shows it: its row, with its private address read live from Incus (null when Incus
+ * can't be reached) and its elastic IP. ponytail: a list reads each instance's state, one call each; batch
+ * it if lists get long.
  */
 export const describeInstance = async (instance: Instance) => ({
   ...instance,
   privateIp: await privateIp(instance).catch(() => null),
-  publicIp: null as string | null,
+  publicIp: (await publicAddressOf(instance.projectId, instance.id)) ?? null,
 })

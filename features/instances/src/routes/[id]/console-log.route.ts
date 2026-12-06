@@ -1,6 +1,6 @@
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { Elysia } from 'elysia'
-import { incusOn } from '@cloudhatch/feature-nodes'
+import { incusFor } from '@cloudhatch/feature-nodes'
 import { projectScope } from '../../middlewares/project.middleware'
 import { findInstance } from '../../services/instances/instances.service'
 
@@ -13,7 +13,7 @@ export const consoleLogRoute = new Elysia()
       const instance = await findInstance(projectId, params.id)
       if (!instance) return status(404, 'Instance not found')
       if (!instance.nodeId || instance.state === 'terminated') return ''
-      return incusOn(instance.nodeId).instances.consoleLog(instance.id)
+      return incusFor(instance.projectId, instance.nodeId).instances.consoleLog(instance.id)
     },
     { detail: { tags: ['Compute'], summary: 'Read what the instance has written to its console' } },
   )

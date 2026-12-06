@@ -1,4 +1,4 @@
-import { incusOn } from '@cloudhatch/feature-nodes'
+import { incusFor } from '@cloudhatch/feature-nodes'
 import { type Incus, IncusError } from '@cloudhatch/incus'
 import type { Job, Step } from '@cloudhatch/jobs'
 import { type Instance, getInstance, setInstance } from '../instances/instances.service'
@@ -27,7 +27,7 @@ export async function incusInstance(incus: Incus, id: string) {
 export async function onNode(job: Job, step: (instance: Instance & { nodeId: string }, incus: Incus) => Promise<Step>): Promise<Step> {
   const instance = await getInstance(job.resourceId)
   if (!instance?.nodeId) return { done: true }
-  const incus = incusOn(instance.nodeId)
+  const incus = incusFor(instance.projectId, instance.nodeId)
   try {
     return await step({ ...instance, nodeId: instance.nodeId }, incus)
   } catch (error) {

@@ -10,7 +10,10 @@ import { instanceJobs, instancesApi } from '..'
 import { call, fake, insertKey, node, project, runJobs } from './fixtures'
 
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-instances-${process.pid}.sock`)
-vi.mock('@cloudhatch/feature-nodes', async () => ({ incusOn: (await import('@cloudhatch/incus')).incus.bind(null, { socket }) }))
+vi.mock('@cloudhatch/feature-nodes', async () => {
+  const { incus } = await import('@cloudhatch/incus')
+  return { incusFor: (project: string) => incus({ socket, project }) }
+})
 const incus = fake(socket)
 afterEach(() => vi.useRealTimers())
 

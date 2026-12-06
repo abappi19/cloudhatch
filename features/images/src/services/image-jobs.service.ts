@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
-import { incusOn } from '@cloudhatch/feature-nodes'
+import { incusFor } from '@cloudhatch/feature-nodes'
 import { IncusError } from '@cloudhatch/incus'
 import type { Handlers, Job } from '@cloudhatch/jobs'
 import { images } from '../db/images.schema'
@@ -30,7 +30,7 @@ export const imageJobs: Handlers = {
     const image = await row(job.resourceId)
     if (!image) return { done: true }
     return lastTry(job, async () => {
-      const incus = incusOn(image.nodeId)
+      const incus = incusFor(image.projectId, image.nodeId)
       if (job.step === 'start') {
         const operation = await incus.images.publish(image.sourceInstanceId, { name: image.name, 'cloudhatch.image': image.id })
         return { next: 'wait', state: { operation: operation.id } }
@@ -50,7 +50,7 @@ export const imageJobs: Handlers = {
     const image = await row(job.resourceId)
     if (!image) return { done: true }
     if (image.fingerprint) {
-      const incus = incusOn(image.nodeId)
+      const incus = incusFor(image.projectId, image.nodeId)
       try {
         await incus.operations.wait((await incus.images.delete(image.fingerprint)).id, 30)
       } catch (error) {

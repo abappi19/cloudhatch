@@ -11,7 +11,10 @@ import { createImage, imageJobs, imageSource, imagesFeature } from '../..'
 
 // Every node's Incus is the fake.
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-images-${process.pid}.sock`)
-vi.mock('@cloudhatch/feature-nodes', async () => ({ incusOn: (await import('@cloudhatch/incus')).incus.bind(null, { socket }) }))
+vi.mock('@cloudhatch/feature-nodes', async () => {
+  const { incus } = await import('@cloudhatch/incus')
+  return { incusFor: (project: string) => incus({ socket, project }) }
+})
 const fake = startFakeIncus(socket)
 afterAll(() => fake.stop())
 
@@ -43,7 +46,7 @@ test('lists the public images and launches them from the image server', async ()
 })
 
 test('makes an image from a stopped instance, launches from it, and deletes it', async () => {
-  const client = incus({ socket })
+  const client = incus({ socket, project: project!.id })
   await client.operations.wait((await client.instances.create({ name: 'i-source', type: 'container', source: { type: 'image', alias: 'debian/12' } })).id)
   const image = await createImage(project!.id, { name: 'golden', instance: { id: 'i-source', nodeId: node!.id, vm: false }, actor: 'admin' })
   expect(image.status).toBe('pending')
@@ -68,7 +71,7 @@ test('makes an image from a stopped instance, launches from it, and deletes it',
 })
 
 test('marks the image failed when its instance is running', async () => {
-  const client = incus({ socket })
+  const client = incus({ socket, project: project!.id })
   await client.operations.wait(
     (await client.instances.create({ name: 'i-running', type: 'container', source: { type: 'image', alias: 'debian/12' }, start: true })).id,
   )

@@ -27,7 +27,10 @@ import { ec2Feature } from '..'
 
 // The stock AWS SDK EC2 client against the API on a real port, every node's Incus a fake.
 const socket = vi.hoisted(() => `${process.env.TMPDIR ?? '/tmp'}/cloudhatch-ec2-${process.pid}.sock`)
-vi.mock('@cloudhatch/feature-nodes', async () => ({ incusOn: (await import('@cloudhatch/incus')).incus.bind(null, { socket }) }))
+vi.mock('@cloudhatch/feature-nodes', async () => {
+  const { incus } = await import('@cloudhatch/incus')
+  return { incusFor: (project: string) => incus({ socket, project }) }
+})
 const fake = startFakeIncus(socket, { images: ['debian/12/cloud'] })
 const app = new Elysia().use(guard).use(iam).use(ec2Feature).listen(0)
 afterAll(async () => {

@@ -17,5 +17,6 @@ export const limaTemplate = (node: MacNode, size: VmSize, port: number) => ({
   nestedVirtualization: node.nested,
   mounts: [],
   containerd: { system: false, user: false },
-  portForwards: [{ guestPort: GUEST_PORT, hostPort: port }],
+  // Only this Mac reaches the console.
+  portForwards: [{ guestPort: GUEST_PORT, hostIP: '127.0.0.1', hostPort: port }],
 })

@@ -22,6 +22,10 @@ const port = portOf('CLOUDHATCH_PORT', '8080')
 // redirect. 443 and 80 by default; on an edge node HAProxy owns those and passes to internal ports here.
 const httpsPort = portOf('CLOUDHATCH_HTTPS_PORT', '443')
 const httpPort = portOf('CLOUDHATCH_HTTP_PORT', '80')
+// The agents' listeners, with the internal CA's certificate: the agent websocket (client certificates only),
+// and joining (a new node has no certificate yet).
+const agentPort = portOf('CLOUDHATCH_AGENT_PORT', '9444')
+const joinPort = portOf('CLOUDHATCH_JOIN_PORT', '9445')
 // Optional: people sign in as the users the first-run setup makes. Set, it signs in as a cluster admin, for automation.
 const adminToken = process.env.CLOUDHATCH_ADMIN_TOKEN ?? ''
 if (adminToken && adminToken.length < 16) problems.push('CLOUDHATCH_ADMIN_TOKEN must be at least 16 characters.')
@@ -68,6 +72,10 @@ export const env = {
   CLOUDHATCH_HTTPS_PORT: httpsPort,
   /** The port for ACME challenges and the redirect to HTTPS, while a public domain is set. */
   CLOUDHATCH_HTTP_PORT: httpPort,
+  /** The port the node agents' websocket listens on, for agents with a certificate from the internal CA. */
+  CLOUDHATCH_AGENT_PORT: agentPort,
+  /** The port new nodes join on. */
+  CLOUDHATCH_JOIN_PORT: joinPort,
   /** A bearer token that signs in as a cluster admin, for automation; empty when not set. */
   CLOUDHATCH_ADMIN_TOKEN: adminToken,
   /** Where the control plane's backups are written. */

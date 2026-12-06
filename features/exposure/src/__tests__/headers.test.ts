@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { contentSecurityPolicy } from '../consts/exposure.const'
 import { hit } from '../middlewares/rate-limit.middleware'
 import { call } from './fixtures'
 
@@ -11,6 +12,10 @@ test('every response has the security headers, errors too, and HSTS only over HT
     expect(res.headers.get('strict-transport-security')).toBeNull()
   }
   expect((await call('GET', '/v1/ping', { url: 'https://localhost' })).headers.get('strict-transport-security')).toBe('max-age=31536000')
+})
+
+test('the CSP lets the browser connect to the object store origin only, without its path', () => {
+  expect(contentSecurityPolicy('https://s3.example.com:9000/some/path')).toContain("connect-src 'self' https://s3.example.com:9000;")
 })
 
 test('the rate limit counts per key in one-minute windows', () => {

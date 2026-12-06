@@ -120,7 +120,7 @@ test('a network load balancer in OVN mode is an Incus load balancer on the subne
 })
 
 test('with no ready node, the HAProxy config has nowhere to go and the job retries', async () => {
-  await expect(haproxyOnEdgeNodes({ config: '', certificates: {} })).rejects.toThrow('No node is ready to run the load balancers.')
+  await expect(haproxyOnEdgeNodes({ config: '', certificates: {} })).rejects.toThrow('No edge node or control-plane node is ready to run the load balancers.')
 })
 
 test('deleting a project removes its load balancers and target groups', async () => {
@@ -142,4 +142,29 @@ test('deleting a project removes its load balancers and target groups', async ()
   expect((await call('GET', `${base}/load-balancers`)).body).toEqual([])
   expect((await call('GET', `${base}/target-groups`)).body).toEqual([])
   expect(edge.config).not.toContain(lb.id)
+})
+
+test('without an edge node, the config goes to the control-plane node only, never to compute nodes', async () => {
+  const [control, compute] = await db
+    .insert(nodes)
+    .values([
+      { name: 'cp', roles: ['control', 'compute'], status: 'ready' },
+      { name: 'worker', roles: ['compute'], status: 'ready' },
+    ])
+    .returning()
+  const sent: string[] = []
+  const call = async (nodeId: string) => {
+    sent.push(nodeId)
+    return { status: 200, body: null }
+  }
+  await haproxyOnEdgeNodes({ config: '', certificates: {} }, call)
+  expect(sent).toEqual([control!.id])
+  await db
+    .update(nodes)
+    .set({ roles: ['compute', 'edge'] })
+    .where(eq(nodes.id, compute!.id))
+  sent.length = 0
+  await haproxyOnEdgeNodes({ config: '', certificates: {} }, call)
+  expect(sent).toEqual([compute!.id])
+  await db.delete(nodes)
 })

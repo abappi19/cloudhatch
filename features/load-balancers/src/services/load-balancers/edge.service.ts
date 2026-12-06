@@ -13,17 +13,19 @@ import { renderHaproxy } from '../../utils/haproxy.util'
 import { type ApplyHaproxy, groupsOf } from './load-balancer-jobs.service'
 
 /**
- * Sends the HAProxy config to every ready edge node's agent, or to every ready node when none has the
- * `edge` role (a one-node install). Throws when there is none, or when a node refuses it, so the job retries.
+ * Sends the HAProxy config to every ready edge node's agent, or, when none has the `edge` role, to
+ * the control plane's node, where the service installed HAProxy (a one-node install); never to plain
+ * compute nodes. Throws when there is none, or when a node refuses it, so the job retries.
  * ponytail: a node that was offline keeps its old config until the next change; reapply on reconnect once
  * that matters.
  */
-export const haproxyOnEdgeNodes: ApplyHaproxy = async (files) => {
+export const haproxyOnEdgeNodes = async (files: Parameters<ApplyHaproxy>[0], call = callAgent) => {
   const ready = await db.select().from(nodes).where(eq(nodes.status, 'ready'))
-  const edges = ready.some((n) => n.roles.includes('edge')) ? ready.filter((n) => n.roles.includes('edge')) : ready
-  if (!edges.length) throw new Error('No node is ready to run the load balancers.')
+  const role = ready.some((n) => n.roles.includes('edge')) ? 'edge' : 'control'
+  const edges = ready.filter((n) => n.roles.includes(role))
+  if (!edges.length) throw new Error('No edge node or control-plane node is ready to run the load balancers.')
   for (const node of edges) {
-    const { status, body } = await callAgent(node.id, 'PUT', HAPROXY_PATH, files)
+    const { status, body } = await call(node.id, 'PUT', HAPROXY_PATH, files)
     if (status !== 200) throw new Error(`Node ${node.name} refused the HAProxy config: ${(body as { error?: string } | null)?.error ?? status}`)
   }
 }

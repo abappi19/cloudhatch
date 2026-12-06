@@ -1,18 +1,21 @@
 import { Elysia } from 'elysia'
 import { openRoutes } from '@cloudhatch/core/middlewares/guard'
 import { nodeUsageSources } from '@cloudhatch/feature-instances'
+import { removalChecks } from '@cloudhatch/feature-nodes'
 import { registerProjectHooks } from '@cloudhatch/feature-projects'
 import { networkUsers } from '@cloudhatch/feature-vpcs'
 import { sitesRoute } from './routes/analytics/sites'
 import { managedServicesRoute } from './routes/managed-services'
 import { registryTokenRoute } from './routes/registry/token.route'
 import { managedNetworkUser } from './services/network-user.service'
+import { managedOnNode } from './services/node-removal.service'
 import { managedNodeUsage } from './services/placement.service'
 import { managedProjectHooks } from './services/project-hooks.service'
 import { renewRegistryCertificates } from './services/registry/publish.service'
 
 networkUsers.push(managedNetworkUser)
 nodeUsageSources.push(managedNodeUsage)
+removalChecks.push(managedOnNode)
 registerProjectHooks(managedProjectHooks)
 // Registry clients sign in there with HTTP Basic, which the route checks itself.
 openRoutes.add('GET /v1/registry/token')

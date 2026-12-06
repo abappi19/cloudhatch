@@ -10,6 +10,7 @@ import { sizes, type Size } from '@cloudhatch/managed'
 import { managedJobs } from '..'
 import { managedServices } from '../db/managed-services.schema'
 import { managedNetworkUser } from '../services/network-user.service'
+import { managedOnNode } from '../services/node-removal.service'
 import { call, drain, execs, fake, health, restored, stored } from './fixtures'
 
 const create = (name: string, engine = 'postgresql', version = '17') =>
@@ -128,4 +129,10 @@ test("the nodes' usage counts managed services", async () => {
     .from(managedServices)
     .where(and(eq(managedServices.nodeId, node!.id), ne(managedServices.status, 'deleted')))
   expect((await nodeUsage()).get(node!.id)?.cpus).toBe(placed.reduce((sum, s) => sum + sizes[s.size as Size].cpus, 0))
+})
+
+test("a node with managed services on it can't be removed", async () => {
+  const [node] = await db.select().from(nodes)
+  expect(await managedOnNode(node!.id)).toMatch(/^\d+ managed services? run on this node$/)
+  expect(await managedOnNode('node-none')).toBeUndefined()
 })

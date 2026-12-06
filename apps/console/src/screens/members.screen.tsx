@@ -37,6 +37,7 @@ export function MembersScreen() {
         </dl>
       </Panel>
       <Panel title="Members">
+        {(members.error ?? users.error) && <p className="p-4 text-danger">{(members.error ?? users.error)!.message}</p>}
         <table className="w-full">
           <tbody>
             {members.data?.map((m) => (

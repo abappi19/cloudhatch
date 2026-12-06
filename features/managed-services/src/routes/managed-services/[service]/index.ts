@@ -4,6 +4,8 @@ import { projectScope } from '@cloudhatch/feature-projects'
 import { Retention, Service, detail } from '../../../consts/shapes.const'
 import { answerChange, findService, requestChange, setRetention } from '../../../services/services.service'
 import { backupsRoute } from './backups'
+import { databasesRoute } from './databases'
+import { usersRoute } from './users'
 import { credentialsRoute } from './credentials.route'
 import { resizeRoute } from './resize.route'
 import { startRoute } from './start.route'
@@ -50,3 +52,5 @@ export const serviceRoute = new Elysia({ prefix: '/:service' })
   .use(resizeRoute)
   .use(credentialsRoute)
   .use(backupsRoute)
+  .use(databasesRoute)
+  .use(usersRoute)

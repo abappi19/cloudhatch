@@ -25,6 +25,9 @@ export const health = { exitCode: 0 }
 /** What the next dump writes, by default `dump of <instance>`. */
 export const dumps = new Map<string, string>()
 
+/** What `psql -At` statements answer, and their exit code. */
+export const psql = { rows: '', exitCode: 0 }
+
 const checks = /pg_isready|valkey-cli' 'ping|wget/
 export const fake = startFakeIncus(socket, {
   images,
@@ -32,6 +35,7 @@ export const fake = startFakeIncus(socket, {
     const script = command[2]!
     execs.push({ instance, script, env })
     if (checks.test(script)) return { return: health.exitCode, stdout: '' }
+    if (script.includes("'-At'")) return { return: psql.exitCode, stdout: Buffer.from(psql.rows).toString('base64') }
     return { return: 0, stdout: Buffer.from(dumps.get(instance) ?? `dump of ${instance}`).toString('base64') }
   },
 })

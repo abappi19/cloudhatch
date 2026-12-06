@@ -40,6 +40,12 @@ export const SERVICES: Service[] = [
 
 export const findService = (kind: string) => SERVICES.find((s) => s.kind === kind)
 
+/**
+ * The services that are built and pass their own tests, but haven't run yet on a real host with the service
+ * they drive (PowerDNS, the edge's HAProxy, VictoriaMetrics). The console marks them Preview. One list.
+ */
+export const PREVIEW = new Set(['dns-zones', 'load-balancers', 'target-groups', 'sites', 'alarms'])
+
 /** Each category's tile colour in the services menu. */
 export const CATEGORY_TONE: Record<Category, string> = {
   Compute: 'bg-[#e8892a]',

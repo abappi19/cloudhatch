@@ -27,6 +27,7 @@ const valueOf = <T,>(col: Column<T>, row: T) => (col.value ? col.value(row) : ((
  */
 export function ResourceTable<T extends { id: string }>({
   title,
+  badge,
   rows,
   columns,
   loading,
@@ -37,6 +38,8 @@ export function ResourceTable<T extends { id: string }>({
   empty,
 }: {
   title: string
+  /** Shown after the title, such as the Preview badge. */
+  badge?: ReactNode
   rows: T[] | undefined
   columns: Column<T>[]
   loading?: boolean
@@ -96,6 +99,7 @@ export function ResourceTable<T extends { id: string }>({
       <header className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
         <h1 className="mr-auto text-lg font-semibold">
           {title} <span className="font-normal text-muted">({rows?.length ?? 0})</span>
+          {badge}
         </h1>
         {onRefresh && (
           <Button size="icon" aria-label="Refresh" onClick={() => onRefresh()}>

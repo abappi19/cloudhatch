@@ -5,6 +5,7 @@ import { cn } from '../../utils/cn.util'
 import { Dialog } from '../ui/dialog.ui'
 import { Icon } from '../ui/icon.ui'
 import { ServiceTile } from './service-tile.component'
+import { PreviewBadge } from '../ui/preview-badge.ui'
 
 /** Finds services by name, category or what they do. */
 export const searchServices = (query: string) => {
@@ -93,7 +94,10 @@ export function ServiceSearch() {
               >
                 <ServiceTile service={s} />
                 <span className="grid">
-                  <span className="font-medium">{s.name}</span>
+                  <span className="font-medium">
+                    {s.name}
+                    <PreviewBadge kind={s.kind} />
+                  </span>
                   <span className="text-xs text-muted">
                     {s.category}: {s.summary}
                   </span>

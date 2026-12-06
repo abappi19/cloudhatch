@@ -3,6 +3,7 @@ import { CATEGORIES, SERVICES } from '../../consts/services.const'
 import { Icon } from '../ui/icon.ui'
 import { Menu } from '../ui/menu.ui'
 import { ServiceTile } from './service-tile.component'
+import { PreviewBadge } from '../ui/preview-badge.ui'
 
 /** Every service, grouped by category, under the top bar's Services button. */
 export function ServicesMenu() {
@@ -29,7 +30,10 @@ export function ServicesMenu() {
                     <Link href={`/${s.kind}`} onClick={close} className="flex items-center gap-2.5 rounded px-2 py-1.5 hover:bg-subtle">
                       <ServiceTile service={s} />
                       <span className="grid">
-                        <span className="font-medium">{s.name}</span>
+                        <span className="font-medium">
+                          {s.name}
+                          <PreviewBadge kind={s.kind} />
+                        </span>
                         <span className="text-xs text-muted">{s.summary}</span>
                       </span>
                     </Link>

@@ -7,6 +7,7 @@ import { Icon } from '../components/ui/icon.ui'
 import { canDelete } from '../services/resource.service'
 import { canCreate } from './create.screen'
 import { EmptyState } from '../components/ui/empty-state.ui'
+import { PreviewBadge } from '../components/ui/preview-badge.ui'
 import { columnsFor } from '../consts/columns.const'
 import { findService } from '../consts/services.const'
 import { useDeleteResources, useResources } from '../hooks/use-resources'
@@ -32,6 +33,7 @@ export function ResourcesScreen({ kind }: { kind: string }) {
     <>
       <ResourceTable
         title={service.name}
+        badge={<PreviewBadge kind={kind} />}
         rows={data}
         columns={columnsFor(kind)}
         loading={isPending}

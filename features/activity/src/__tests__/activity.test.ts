@@ -14,9 +14,9 @@ for (const [resourceId, action] of [
   await recordActivity({ projectId: project!.id, resourceType: 'instance', resourceId: resourceId!, action: action!, actor: 'admin' })
 await recordActivity({ projectId: other!.id, resourceType: 'instance', resourceId: 'i-9', action: 'instance.create.done', actor: 'admin' })
 
-const list = async (query = '', token = 'test-admin-token') => {
+const list = async (query = '', token = 'test-admin-token', projectId = project!.id) => {
   const res = await activityFeature.handle(
-    new Request(`http://localhost/v1/projects/${project!.id}/activity${query}`, { headers: { authorization: `Bearer ${token}` } }),
+    new Request(`http://localhost/v1/projects/${projectId}/activity${query}`, { headers: { authorization: `Bearer ${token}` } }),
   )
   return { status: res.status, body: res.status === 200 ? await res.json() : undefined }
 }
@@ -41,6 +41,7 @@ test('pages with limit and next', async () => {
   expect(second.next).toBeNull()
 })
 
-test('needs a token', async () => {
+test('needs a token and a project that exists', async () => {
   expect((await list('', 'wrong-token-wrong-token')).status).toBe(401)
+  expect((await list('', undefined, 'prj-nope')).status).toBe(404)
 })

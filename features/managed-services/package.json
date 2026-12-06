@@ -17,6 +17,7 @@
     "@cloudhatch/db": "workspace:*",
     "@cloudhatch/feature-buckets": "workspace:*",
     "@cloudhatch/feature-iam": "workspace:*",
+    "@cloudhatch/feature-instances": "workspace:*",
     "@cloudhatch/feature-nodes": "workspace:*",
     "@cloudhatch/feature-projects": "workspace:*",
     "@cloudhatch/feature-secrets": "workspace:*",

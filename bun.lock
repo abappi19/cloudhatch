@@ -243,6 +243,30 @@
         "elysia": "1.4.32",
       },
     },
+    "features/dns-zones": {
+      "name": "@cloudhatch/feature-dns-zones",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-activity": "workspace:*",
+        "@cloudhatch/feature-projects": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
     "features/ec2-api": {
       "name": "@cloudhatch/feature-ec2-api",
       "version": "0.1.0",
@@ -477,6 +501,7 @@
         "@cloudhatch/db": "workspace:*",
         "@cloudhatch/feature-buckets": "workspace:*",
         "@cloudhatch/feature-iam": "workspace:*",
+        "@cloudhatch/feature-instances": "workspace:*",
         "@cloudhatch/feature-nodes": "workspace:*",
         "@cloudhatch/feature-projects": "workspace:*",
         "@cloudhatch/feature-secrets": "workspace:*",
@@ -1007,6 +1032,8 @@
     "@cloudhatch/feature-autoscaling": ["@cloudhatch/feature-autoscaling@workspace:features/autoscaling"],
 
     "@cloudhatch/feature-buckets": ["@cloudhatch/feature-buckets@workspace:features/buckets"],
+
+    "@cloudhatch/feature-dns-zones": ["@cloudhatch/feature-dns-zones@workspace:features/dns-zones"],
 
     "@cloudhatch/feature-ec2-api": ["@cloudhatch/feature-ec2-api@workspace:features/ec2-api"],
 

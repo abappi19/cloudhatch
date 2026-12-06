@@ -16,9 +16,12 @@
       "dependencies": {
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-iam": "workspace:*",
         "@cloudhatch/feature-instance-types": "workspace:*",
         "@cloudhatch/feature-keypairs": "workspace:*",
         "@cloudhatch/feature-nodes": "workspace:*",
+        "@cloudhatch/feature-projects": "workspace:*",
+        "@cloudhatch/feature-setup": "workspace:*",
         "@elysiajs/openapi": "1.4.17",
         "elysia": "1.4.32",
       },

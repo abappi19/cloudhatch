@@ -1,0 +1,35 @@
+{
+  "name": "@cloudhatch/feature-load-balancers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Load balancers and target groups: L4 as Incus OVN load balancers, L7 and lite-mode L4 through the shared HAProxy",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "bunx --bun vitest run"
+  },
+  "dependencies": {
+    "@cloudhatch/db": "workspace:*",
+    "@cloudhatch/feature-vpcs": "workspace:*",
+    "@cloudhatch/incus": "workspace:*",
+    "@cloudhatch/jobs": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@cloudhatch/fake-incus": "workspace:*",
+    "@cloudhatch/testing": "workspace:*",
+    "@types/bun": "1.4.4",
+    "elysia": "1.4.32",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  },
+  "peerDependencies": {
+    "elysia": "1.4.32"
+  }
+}

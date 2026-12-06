@@ -410,6 +410,30 @@
         "elysia": "1.4.32",
       },
     },
+    "features/operations": {
+      "name": "@cloudhatch/feature-operations",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cloudhatch/backup": "workspace:*",
+        "@cloudhatch/core": "workspace:*",
+        "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-activity": "workspace:*",
+        "@cloudhatch/jobs": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "@cloudhatch/testing": "workspace:*",
+        "@types/bun": "1.4.4",
+        "elysia": "1.4.32",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
+      },
+      "peerDependencies": {
+        "elysia": "1.4.32",
+      },
+    },
     "features/projects": {
       "name": "@cloudhatch/feature-projects",
       "version": "0.1.0",
@@ -530,6 +554,17 @@
       },
       "peerDependencies": {
         "elysia": "1.4.32",
+      },
+    },
+    "packages/backup": {
+      "name": "@cloudhatch/backup",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "linter": "workspace:*",
+        "oxlint": "1.90.0",
+        "typescript": "7.0.2",
+        "vitest": "5.0.5",
       },
     },
     "packages/core": {
@@ -690,6 +725,8 @@
 
     "@cloudhatch/api": ["@cloudhatch/api@workspace:apps/api"],
 
+    "@cloudhatch/backup": ["@cloudhatch/backup@workspace:packages/backup"],
+
     "@cloudhatch/cli": ["@cloudhatch/cli@workspace:apps/cloudhatch"],
 
     "@cloudhatch/console": ["@cloudhatch/console@workspace:apps/console"],
@@ -725,6 +762,8 @@
     "@cloudhatch/feature-metrics": ["@cloudhatch/feature-metrics@workspace:features/metrics"],
 
     "@cloudhatch/feature-nodes": ["@cloudhatch/feature-nodes@workspace:features/nodes"],
+
+    "@cloudhatch/feature-operations": ["@cloudhatch/feature-operations@workspace:features/operations"],
 
     "@cloudhatch/feature-projects": ["@cloudhatch/feature-projects@workspace:features/projects"],
 

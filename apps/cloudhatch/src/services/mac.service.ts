@@ -1,0 +1,92 @@
+import { parseArgs } from 'node:util'
+import { deleteVm, inVm, limactl, macFacts, run, startVm, stopVm, vmSetupToken, vmStatus } from '@cloudhatch/installer/mac/lima'
+import { macNode, vmSize } from '@cloudhatch/installer/utils/mac-host'
+import { version } from '../../package.json'
+
+const HELP = `Usage: cloudhatch <command>
+
+On a Mac, cloudhatch runs its node in a Lima VM (Debian 13) and forwards the console to this Mac.
+
+Commands:
+  serve [--cpus <n>] [--memory <GiB>] [--disk <GiB>] [--port <port>]
+                        Create or start the VM, install cloudhatch in it, and keep it running until stopped
+                        (brew services start cloudhatch runs this). The size applies when the VM is created:
+                        by default half this Mac's CPUs and memory and a 100 GiB disk, and the console on port 8080
+  init --non-interactive …
+                        Start the VM and run the first-run setup in it (cloudhatch init --help inside the VM)
+  join <token> [--name <name>]
+                        Start the VM and join it to a cluster
+  status                Say whether the VM runs, what node this Mac can be, and cloudhatch's status in the VM
+  preflight             Say what node this Mac can be: VMs and containers, or containers only
+  stop                  Stop the VM
+  uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete the VM with its instances and data
+`
+
+/** `cloudhatch` on macOS: the same commands as on Linux, acting on the Lima VM that runs the node. Returns the exit code. */
+export async function runMac(argv: string[]) {
+  const { positionals, values } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    strict: false,
+    options: { cpus: { type: 'string' }, memory: { type: 'string' }, disk: { type: 'string' }, port: { type: 'string' }, purge: { type: 'boolean' } },
+  })
+  const [command] = positionals
+  const port = Number(values.port ?? 8080)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port must be a port number.')
+  const facts = await macFacts()
+  const node = macNode(facts)
+  const start = () => startVm(node, vmSize(facts, values as Record<string, string>), port, version)
+  const shell = async (lima: string, args: string[], stdin?: string) => (await run(inVm(lima, args), { inherit: true, stdin })).code
+
+  if (command === 'preflight') {
+    console.log(`${node.nested ? '✓' : '!'} node: ${node.detail}`)
+    console.log(`${limactl() ? '✓' : '!'} lima: ${limactl() ?? 'not installed yet; serve installs it'}`)
+    return 0
+  }
+  if (command === 'serve') {
+    console.log(`Node: ${node.detail}`)
+    const lima = await start()
+    console.log(`The console is at http://localhost:${port}`)
+    const token = await vmSetupToken(lima)
+    if (token) console.log(`Finish setting up cloudhatch there with this one-time setup token:\n\n  ${token}\n`)
+    // Stays up for launchd while the VM runs; stopping the service stops the VM.
+    await new Promise((resolve) => ['SIGTERM', 'SIGINT'].forEach((signal) => process.once(signal, resolve)))
+    await stopVm()
+    return 0
+  }
+  if (command === 'init' || (command === 'join' && positionals[1])) {
+    const lima = await start()
+    // The admin's password goes in through stdin, so it never shows in the VM's process list.
+    const password = process.env.CLOUDHATCH_ADMIN_PASSWORD
+    const code = await shell(lima, ['sudo', 'sh', '-c', 'CLOUDHATCH_ADMIN_PASSWORD="$(cat)" exec cloudhatch "$@"', 'sh', ...argv], password ?? '')
+    return code || (await shell(lima, ['sudo', 'systemctl', 'restart', 'cloudhatch']))
+  }
+  if (command === 'status') {
+    const lima = limactl()
+    const status = lima ? await vmStatus(lima) : 'missing'
+    console.log(`Node: ${node.detail}`)
+    console.log(`VM ${status === 'missing' ? 'not created yet: brew services start cloudhatch' : status}`)
+    if (!lima || status !== 'Running') return 3
+    const code = await shell(lima, ['sudo', 'cloudhatch', 'status'])
+    const token = code === 0 ? await vmSetupToken(lima) : undefined
+    if (token) console.log(`Setup token for http://localhost:${port}: ${token}`)
+    return code
+  }
+  if (command === 'stop') {
+    console.log((await stopVm()) ? 'Stopped the VM. brew services stop cloudhatch keeps it stopped.' : 'The VM is not running.')
+    return 0
+  }
+  if (command === 'uninstall') {
+    if (!values.purge) {
+      console.log('Remove cloudhatch with brew uninstall cloudhatch.')
+      console.log('Then `cloudhatch uninstall --purge` deletes its VM, with every instance, volume and bucket in it.')
+      return 0
+    }
+    const lima = limactl()
+    if (lima && (await vmStatus(lima)) === 'Running') throw new Error('The VM is still running. Stop it first: brew services stop cloudhatch')
+    console.log((await deleteVm()) ? 'Deleted the cloudhatch VM and everything in it.' : 'There was no cloudhatch VM to delete.')
+    return 0
+  }
+  console.log(HELP)
+  return command && !values.help ? 1 : 0
+}

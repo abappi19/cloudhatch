@@ -26,6 +26,17 @@ Commands:
                         (stop the service first). Incus and its instances stay
 `
 
+// On macOS the node runs in a Lima VM, and the commands act on it (services/mac.service.ts).
+if (process.platform === 'darwin') {
+  const { runMac } = await import('./services/mac.service')
+  process.exit(
+    await runMac(process.argv.slice(2)).catch((error) => {
+      console.error((error as Error).message)
+      return 1
+    }),
+  )
+}
+
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {

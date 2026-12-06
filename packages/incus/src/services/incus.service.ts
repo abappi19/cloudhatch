@@ -26,22 +26,27 @@ export class IncusError extends Error {
 
 /**
  * Sends one request to Incus and returns its status and its body: parsed JSON, or the text of a raw answer
- * such as a console log. A string `body` is sent as it is (a file's content), anything else as JSON.
+ * such as a console log, or with `stream` a raw answer as a stream (a file, exec output, an export). A
+ * string, bytes or stream `body` is sent as it is (a file's content), anything else as JSON.
  */
-export type IncusTransport = (method: string, path: string, body?: unknown) => Promise<{ status: number; body: unknown }>
+export type IncusTransport = (method: string, path: string, body?: unknown, options?: { stream?: boolean }) => Promise<{ status: number; body: unknown }>
+
+const isRaw = (body: unknown): body is string | Uint8Array | ReadableStream<Uint8Array> =>
+  typeof body === 'string' || body instanceof Uint8Array || body instanceof ReadableStream
 
 /** Talks to the Incus on this machine over its unix socket (`/var/lib/incus/unix.socket` on a node). */
 export const unixTransport =
   (socket: string): IncusTransport =>
-  async (method, path, body) => {
+  async (method, path, body, options) => {
     const sent =
       body === undefined
         ? {}
-        : typeof body === 'string'
-          ? { headers: { 'content-type': 'application/octet-stream' }, body }
+        : isRaw(body)
+          ? { headers: { 'content-type': 'application/octet-stream' }, body: body as BodyInit }
           : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
     const res = await fetch(new URL(path, 'http://incus'), { method, unix: socket, ...sent })
-    return { status: res.status, body: res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text() }
+    if (res.headers.get('content-type')?.includes('json')) return { status: res.status, body: await res.json() }
+    return { status: res.status, body: options?.stream ? res.body : await res.text() }
   }
 
 /**
@@ -84,6 +89,13 @@ export function incus({
     return answer.metadata
   }
   const name = (instance: string) => `/1.0/instances/${encodeURIComponent(instance)}`
+  // A raw answer as a stream, held in memory nowhere on the way; an error is still Incus's JSON.
+  const download = async (path: string) => {
+    const { body } = await transport('GET', scoped(path), undefined, { stream: true })
+    if (body instanceof ReadableStream) return body as ReadableStream<Uint8Array>
+    const answer = body as IncusResponse<never>
+    throw new IncusError(answer?.type === 'error' ? answer.error : `Expected a raw answer from GET ${path}`, answer?.type === 'error' ? answer.error_code : 500)
+  }
   // A raw answer, such as a console log, is text; an error is still Incus's JSON.
   const text = async (path: string) => {
     const { body } = await transport('GET', scoped(path))
@@ -101,6 +113,12 @@ export function incus({
   })
 
   return {
+    /**
+     * A raw answer (a file, exec output, an image or backup export) as a stream that isn't held in memory on
+     * the way, such as `/1.0/instances/<name>/files?path=…`. Uploads need nothing special: a stream given as
+     * a body to any call is streamed too.
+     */
+    download,
     server: () => sync<Server>('GET', '/1.0'),
     instances: {
       list: () => sync<Instance[]>('GET', '/1.0/instances?recursion=1'),
@@ -133,7 +151,8 @@ export function incus({
       /** A recorded output of `exec`, by the path in its ended operation's `metadata.output` (`"1"` is stdout, `"2"` stderr). */
       output: (path: string) => text(path),
       /** Writes a file into the instance: how a command gets its input, since `exec` has no stdin without a websocket. */
-      push: (instance: string, path: string, content: string) => sync<null>('POST', `${name(instance)}/files?path=${encodeURIComponent(path)}`, content),
+      push: (instance: string, path: string, content: string | Uint8Array | ReadableStream<Uint8Array>) =>
+        sync<null>('POST', `${name(instance)}/files?path=${encodeURIComponent(path)}`, content),
       /** What the instance has written to its console since it started. */
       consoleLog: (instance: string) => text(`${name(instance)}/console`),
     },

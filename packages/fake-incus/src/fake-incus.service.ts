@@ -192,6 +192,10 @@ export function startFakeIncus(
         network: { eth0: { addresses: addresses_, counters: { bytes_received: 4096, bytes_sent: 2048 } } },
       })
     }
+    if (sub === 'files' && req.method === 'GET') {
+      const content = files.get(`${instance.name}:${url.searchParams.get('path')}`)
+      return content === undefined ? error(404, 'Not found') : new Response(content, { headers: { 'content-type': 'application/octet-stream' } })
+    }
     if (sub === 'files' && req.method === 'POST') {
       files.set(`${instance.name}:${url.searchParams.get('path')}`, body)
       return sync(null)

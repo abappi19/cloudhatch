@@ -52,6 +52,14 @@ test('a node joins, its agent connects, and the control plane runs Incus calls t
   expect(fake.instances.get('web-1')).toMatchObject({ status: 'Stopped' })
   expect((await remote.instances.list()).map((i) => i.name)).toEqual(['web-1'])
   await expect(remote.instances.get('nope')).rejects.toThrow('Instance not found')
+  // Large bodies stream both ways through the agent, in chunks: a 6 MB file up, and back down.
+  const big = 'cloudhatch '.repeat(600_000)
+  await remote.instances.push('web-1', '/var/backups/dump.sql', new Blob([big]).stream())
+  expect(fake.files.get('web-1:/var/backups/dump.sql')).toBe(big)
+  const back = await remote.download('/1.0/instances/web-1/files?path=/var/backups/dump.sql')
+  expect(await new Response(back).text()).toBe(big)
+  await expect(remote.download('/1.0/instances/web-1/files?path=/nope')).rejects.toThrow('Not found')
+
   // Raw answers and bodies pass through the agent as text: a console log out, a file in.
   expect(await remote.instances.consoleLog('web-1')).toBe('web-1 login: ')
   await remote.instances.push('web-1', '/etc/motd', 'hello\n')

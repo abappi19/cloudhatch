@@ -28,6 +28,7 @@ export const Result = t.Object({
   id: t.String(),
   status: t.Integer(), // the HTTP status Incus answered with, or 502 when the agent couldn't reach it
   body: t.Unknown(),
+  streamed: t.Optional(t.Boolean()), // the body follows as `chunk` frames and an `end`
 })
 
 /** Control plane → agent: accepted, on this protocol. */
@@ -40,7 +41,19 @@ export const Call = t.Object({
   method: t.String(),
   path: t.String(), // always under /1.0
   body: t.Optional(t.Unknown()),
+  upload: t.Optional(t.Boolean()), // the body follows as `chunk` frames and an `end`, instead of in `body`
+  stream: t.Optional(t.Boolean()), // answer a raw (not JSON) body as `chunk` frames
 })
+
+/**
+ * Either way: one piece of a streamed body (a file, exec output, an image or backup export), base64, and
+ * the end of it, with the error when it broke off. They carry the id of the call they belong to.
+ */
+export const Chunk = t.Object({ type: t.Literal('chunk'), id: t.String(), data: t.String() })
+export const End = t.Object({ type: t.Literal('end'), id: t.String(), error: t.Optional(t.String()) })
+
+/** The most raw bytes in one `chunk` frame. */
+export const CHUNK_BYTES = 256 * 1024
 
 /** Agent → control plane: one Incus lifecycle event from the node (an instance started, a volume was made), as Incus sent it. */
 export const IncusEvent = t.Object({ type: t.Literal('event'), event: t.Unknown() })
@@ -51,8 +64,8 @@ export const Renew = t.Object({ type: t.Literal('renew'), csr: t.String({ maxLen
 /** Control plane → agent: the certificate the internal CA signed for that request, which the agent uses from its next connection. */
 export const Certificate = t.Object({ type: t.Literal('certificate'), certificate: t.String(), ca: t.String() })
 
-export const AgentFrame = t.Union([Hello, Heartbeat, Result, IncusEvent, Renew])
-export const ControlFrame = t.Union([Welcome, Call, Certificate])
+export const AgentFrame = t.Union([Hello, Heartbeat, Result, IncusEvent, Renew, Chunk, End])
+export const ControlFrame = t.Union([Welcome, Call, Certificate, Chunk, End])
 export type AgentFrame = typeof AgentFrame.static
 export type ControlFrame = typeof ControlFrame.static
 

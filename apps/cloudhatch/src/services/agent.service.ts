@@ -4,6 +4,7 @@ import { unixTransport } from '@cloudhatch/incus'
 import { INCUS_SOCKET } from '@cloudhatch/installer/consts/incus'
 import { HEARTBEAT_MS, type AgentFrame, type ControlFrame } from '@cloudhatch/protocol'
 import { connectAgent } from '@cloudhatch/protocol/connect'
+import { receiveChunks, sendChunks } from '@cloudhatch/protocol/stream'
 import { certificateExpires, newNodeKey, RENEW_BEFORE_MS } from '@cloudhatch/protocol/node-key'
 import { HAPROXY_PATH } from '@cloudhatch/protocol/haproxy'
 import { INCUS_INIT_PATH } from '@cloudhatch/protocol/incus-init'
@@ -58,7 +59,10 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
   let stopped = false
   const send = (frame: AgentFrame) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify(frame))
 
-  async function answer(call: Extract<ControlFrame, { type: 'call' }>): Promise<AgentFrame> {
+  // Bodies arriving from the control plane as `chunk` frames, by call id.
+  const uploads = new Map<string, ReturnType<typeof receiveChunks>>()
+
+  async function answer(call: Extract<ControlFrame, { type: 'call' }>): Promise<AgentFrame | undefined> {
     // The agent passes on Incus calls and nothing else on the machine, except the overlay, setting up Incus, and
     // the edge node's HAProxy.
     if (call.method === 'PUT' && call.path === OVN_PATH) return { type: 'result', id: call.id, ...(await applyOvn(call.body)) }
@@ -68,7 +72,13 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
     if (!call.path.startsWith('/1.0'))
       return { type: 'result', id: call.id, status: 403, body: { type: 'error', error: 'The agent only passes calls to Incus (/1.0).', error_code: 403 } }
     try {
-      return { type: 'result', id: call.id, ...(await local(call.method, call.path, call.body)) }
+      const body = call.upload ? uploads.get(call.id)?.stream : call.body
+      const answered = await local(call.method, call.path, body, { stream: call.stream })
+      if (!(answered.body instanceof ReadableStream)) return { type: 'result', id: call.id, ...answered }
+      // A raw answer goes back as it is read, never whole in memory.
+      send({ type: 'result', id: call.id, status: answered.status, body: null, streamed: true })
+      await sendChunks(call.id, answered.body, send, () => ws?.bufferedAmount ?? 0)
+      return undefined
     } catch (error) {
       return {
         type: 'result',
@@ -117,6 +127,12 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
     }
     ws.onmessage = (event) => {
       const frame = JSON.parse(String(event.data)) as ControlFrame
+      if (frame.type === 'chunk' || frame.type === 'end') {
+        uploads.get(frame.id)?.push(frame)
+        if (frame.type === 'end') uploads.delete(frame.id)
+      }
+      // Registered before the call's first `chunk` can arrive.
+      if (frame.type === 'call' && frame.upload) uploads.set(frame.id, receiveChunks())
       if (frame.type === 'call')
         answer(frame)
           // A call that throws (HAProxy's files without root, `wg` missing) is answered with the error; the
@@ -125,7 +141,7 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
             console.error(`Answering ${frame.method} ${frame.path} failed: ${error.message}`)
             return { type: 'result', id: frame.id, status: 500, body: { type: 'error', error: error.message, error_code: 500 } }
           })
-          .then(send)
+          .then((result) => result && send(result))
       if (frame.type === 'certificate' && renewing) {
         // From the next connection on, which the server's check of the old one doesn't care about.
         ;({ certificate, ca } = frame)

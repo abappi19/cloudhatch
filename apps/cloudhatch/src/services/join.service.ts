@@ -1,5 +1,6 @@
 import { incusInstallSteps, incusState, runSteps } from '@cloudhatch/installer/incus-install'
 import { machineFacts, preflight } from '@cloudhatch/installer/preflight'
+import { qemuImgInstallSteps } from '@cloudhatch/installer/qemu-img-install'
 import { wireguardInstallSteps } from '@cloudhatch/installer/wireguard-install'
 import { newNodeKey } from '@cloudhatch/protocol/node-key'
 import { caFingerprint, joinToken } from '@cloudhatch/protocol'
@@ -50,4 +51,5 @@ export async function prepareNode() {
   const { os } = machineFacts()
   if ((await incusState()) === 'missing') await runSteps(incusInstallSteps(os))
   await runSteps(wireguardInstallSteps(os))
+  await runSteps(qemuImgInstallSteps(os)) // converts imported VM disks
 }

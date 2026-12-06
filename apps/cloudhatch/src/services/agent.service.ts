@@ -3,10 +3,12 @@ import { availableParallelism, totalmem } from 'node:os'
 import { unixTransport } from '@cloudhatch/incus'
 import { INCUS_SOCKET } from '@cloudhatch/installer/consts/incus'
 import { HEARTBEAT_MS, type AgentFrame, type ControlFrame } from '@cloudhatch/protocol'
+import { COMPILED } from '@cloudhatch/db/path'
 import { connectAgent } from '@cloudhatch/protocol/connect'
 import { receiveChunks, sendChunks } from '@cloudhatch/protocol/stream'
 import { certificateExpires, newNodeKey, RENEW_BEFORE_MS } from '@cloudhatch/protocol/node-key'
 import { HAPROXY_PATH } from '@cloudhatch/protocol/haproxy'
+import { IMAGE_IMPORT_PATH } from '@cloudhatch/protocol/image-import'
 import { INCUS_INIT_PATH } from '@cloudhatch/protocol/incus-init'
 import { OVERLAY_PATH } from '@cloudhatch/protocol/overlay'
 import { OVN_PATH } from '@cloudhatch/protocol/ovn'
@@ -14,6 +16,7 @@ import { PROTOCOL } from '@cloudhatch/protocol/version'
 import { version } from '../../package.json'
 import type { NodeConfig } from './config.service'
 import { applyHaproxy } from './haproxy.service'
+import { imageImport } from './image-import.service'
 import { incusReadiness, initIncus } from './incus-init.service'
 import { applyOverlay, overlayInfo } from './overlay.service'
 import { applyOvn } from './ovn.service'
@@ -64,11 +67,12 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
 
   async function answer(call: Extract<ControlFrame, { type: 'call' }>): Promise<AgentFrame | undefined> {
     // The agent passes on Incus calls and nothing else on the machine, except the overlay, setting up Incus, and
-    // the edge node's HAProxy.
+    // the edge node's HAProxy, and importing VM disks.
     if (call.method === 'PUT' && call.path === OVN_PATH) return { type: 'result', id: call.id, ...(await applyOvn(call.body)) }
     if (call.path === OVERLAY_PATH) return { type: 'result', id: call.id, ...(call.method === 'GET' ? overlayInfo() : applyOverlay(call.body)) }
     if (call.method === 'POST' && call.path === INCUS_INIT_PATH) return { type: 'result', id: call.id, ...(await initIncus(call.body, local)) }
     if (call.method === 'PUT' && call.path === HAPROXY_PATH) return { type: 'result', id: call.id, ...applyHaproxy(call.body) }
+    if (call.path.startsWith(IMAGE_IMPORT_PATH)) return { type: 'result', id: call.id, ...imageImport(call.method, call.path, call.body, socket) }
     if (!call.path.startsWith('/1.0'))
       return { type: 'result', id: call.id, status: 403, body: { type: 'error', error: 'The agent only passes calls to Incus (/1.0).', error_code: 403 } }
     try {
@@ -109,6 +113,17 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
     send({ type: 'renew', csr: next.csr })
   }
 
+  // The control plane's version, from `welcome`: no node runs ahead of it.
+  let controlVersion: string | undefined
+  function upgrade(to: string) {
+    if (!controlVersion || Bun.semver.order(to, controlVersion) > 0)
+      return console.error(`Refusing to upgrade to ${to}, past the control plane's ${controlVersion ?? 'unknown version'}.`)
+    console.log(`Upgrading this node to ${to}, as the control plane asked.`)
+    // The compiled binary runs itself; from source, Bun runs this entry point again.
+    const self = COMPILED ? [process.execPath] : [process.execPath, process.argv[1]!]
+    Bun.spawn([...self, 'upgrade', '--to', to, '--yes'], { stdout: 'inherit', stderr: 'inherit' })
+  }
+
   function connect() {
     ws = connectAgent(url, nodeId, secret, { ca, cert: certificate, key })
     ws.onopen = () => {
@@ -142,6 +157,8 @@ export function runAgent(config: NodeConfig, { socket = INCUS_SOCKET, onRenewed 
             return { type: 'result', id: frame.id, status: 500, body: { type: 'error', error: error.message, error_code: 500 } }
           })
           .then((result) => result && send(result))
+      if (frame.type === 'welcome') controlVersion = frame.version
+      if (frame.type === 'upgrade') upgrade(frame.version)
       if (frame.type === 'certificate' && renewing) {
         // From the next connection on, which the server's check of the old one doesn't care about.
         ;({ certificate, ca } = frame)

@@ -32,7 +32,13 @@ export const Result = t.Object({
 })
 
 /** Control plane → agent: accepted, on this protocol. */
-export const Welcome = t.Object({ type: t.Literal('welcome'), protocol: t.Integer() })
+export const Welcome = t.Object({ type: t.Literal('welcome'), protocol: t.Integer(), version: t.Optional(t.String()) })
+
+/**
+ * Control plane → agent, during a rolling upgrade after the control plane's own: run `cloudhatch upgrade` to
+ * `version`. An agent refuses a version newer than its control plane's.
+ */
+export const Upgrade = t.Object({ type: t.Literal('upgrade'), version: t.String() })
 
 /** Control plane → agent: one request for the node's Incus, answered by a `result`. */
 export const Call = t.Object({
@@ -65,7 +71,7 @@ export const Renew = t.Object({ type: t.Literal('renew'), csr: t.String({ maxLen
 export const Certificate = t.Object({ type: t.Literal('certificate'), certificate: t.String(), ca: t.String() })
 
 export const AgentFrame = t.Union([Hello, Heartbeat, Result, IncusEvent, Renew, Chunk, End])
-export const ControlFrame = t.Union([Welcome, Call, Certificate, Chunk, End])
+export const ControlFrame = t.Union([Welcome, Call, Certificate, Chunk, End, Upgrade])
 export type AgentFrame = typeof AgentFrame.static
 export type ControlFrame = typeof ControlFrame.static
 

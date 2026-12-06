@@ -1,78 +1,14 @@
 import { Database } from 'bun:sqlite'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterAll } from 'vitest'
-import { startFakeIncus } from '@cloudhatch/fake-incus'
+import { launchStack, until } from '../stack'
 
-const MAIN = new URL('../../../cloudhatch/src/main.ts', import.meta.url).pathname
+export { until }
 
-/** A port nothing listens on now, and none this process handed out before. */
-const handedOut = new Set<number>()
-const freePort = (): number => {
-  const server = Bun.serve({ port: 0, fetch: () => new Response() })
-  const port = server.port!
-  server.stop(true)
-  if (handedOut.has(port)) return freePort()
-  handedOut.add(port)
-  return port
-}
-
-/** Polls `check` every 100 ms until it returns something truthy, for up to `ms`. */
-export async function until<T>(check: () => Promise<T> | T, what: string, ms = 30_000) {
-  for (const end = Date.now() + ms; Date.now() < end; await Bun.sleep(100)) {
-    const value = await check()
-    if (value) return value
-  }
-  throw new Error(`Timed out waiting for ${what}`)
-}
-
-/**
- * Starts `cloudhatch serve` (the real process: API, worker and this machine's agent) on a fresh database,
- * with its Incus a @cloudhatch/fake-incus the test can look into. Stopped after the file's tests.
- */
+/** `launchStack`, stopped after the file's tests. */
 export async function startStack() {
-  const dir = mkdtempSync(join(tmpdir(), 'cloudhatch-e2e-'))
-  const socket = join(dir, 'incus.sock')
-  const incus = startFakeIncus(socket, { images: ['debian/12/cloud', 'ubuntu/24.04/cloud'] })
-  const port = freePort()
-  const db = join(dir, 'cloudhatch.db')
-  const proc = Bun.spawn(['bun', MAIN, 'serve'], {
-    env: {
-      ...process.env,
-      CLOUDHATCH_DB: db,
-      CLOUDHATCH_PORT: String(port),
-      CLOUDHATCH_HTTPS_PORT: String(freePort()),
-      CLOUDHATCH_HTTP_PORT: String(freePort()),
-      // Its own agent and join listeners: the defaults (9444, 9445) may be another cloudhatch's on this machine.
-      CLOUDHATCH_AGENT_PORT: String(freePort()),
-      CLOUDHATCH_JOIN_PORT: String(freePort()),
-      CLOUDHATCH_INCUS_SOCKET: socket,
-      CLOUDHATCH_BACKUP_DIR: join(dir, 'backups'),
-      CLOUDHATCH_HAPROXY_DIR: join(dir, 'haproxy'), // the edge's config, which is /etc/cloudhatch as root
-      CLOUDHATCH_OVERLAY: 'off', // one node needs no WireGuard overlay
-    },
-    stdout: 'pipe',
-    stderr: 'pipe',
-  })
-  let output = ''
-  const read = async (stream: ReadableStream<Uint8Array>) => {
-    for await (const chunk of stream) output += new TextDecoder().decode(chunk)
-  }
-  read(proc.stdout).catch(() => {}) // ends with the process
-  read(proc.stderr).catch(() => {})
-  afterAll(async () => {
-    if (process.env.E2E_OUTPUT) console.log(`cloudhatch serve's output:\n${output}`)
-    proc.kill()
-    await proc.exited
-    await incus.stop()
-    rmSync(dir, { recursive: true, force: true })
-  })
-  const setupToken = await until(() => {
-    if (proc.exitCode !== null) throw new Error(`cloudhatch serve exited with ${proc.exitCode}:\n${output}`)
-    return output.match(/setup token:\s+(\S+)/)?.[1]
-  }, 'the setup token in cloudhatch serve’s output')
-  return { url: `http://localhost:${port}`, incus, db, setupToken, output: () => output }
+  const stack = await launchStack()
+  afterAll(stack.stop)
+  return stack
 }
 
 export type Stack = Awaited<ReturnType<typeof startStack>>

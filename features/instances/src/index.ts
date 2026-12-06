@@ -1,7 +1,13 @@
+import { Elysia } from 'elysia'
 import { networkUsers } from '@cloudhatch/feature-vpcs'
+import { maintenanceRoute } from './routes/cluster/nodes/[node]/maintenance.route'
+import { instancesRoute } from './routes'
 import { instanceInNetwork } from './services/instances/network.service'
+
+/** Instances under each project, and node maintenance, which moves them. */
+export const instancesFeature = new Elysia({ name: 'feature-instances' }).use(instancesRoute).use(maintenanceRoute)
+
 export { instances } from './db/instances.schema'
-export { instancesRoute as instancesFeature } from './routes'
 export { instanceJobs } from './services/jobs/instance-jobs.service'
 export { instancesApi } from './services/instances/instances-api.service'
 export { type InstanceState } from './db/instances.schema'
@@ -14,3 +20,4 @@ export { resolveAddress } from './services/instances/network.service'
 networkUsers.push(instanceInNetwork)
 export { nodeUsage, nodeUsageSources, type NodeLoad } from './services/node-usage.service'
 export { instancesQuotaUsage, terminateProjectInstances } from './services/project-hooks.service'
+export { moveBlockers, planEvacuation, type MoveBlocker } from './services/maintenance/plan.service'

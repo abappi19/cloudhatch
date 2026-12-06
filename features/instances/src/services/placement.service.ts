@@ -1,17 +1,18 @@
 import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { type Demand, place } from '@cloudhatch/scheduler'
-import { nodeUsage } from './node-usage.service'
+import { type NodeLoad, nodeUsage } from './node-usage.service'
+
+type Used = Map<string, Omit<NodeLoad, 'nodeId'>>
 
 /**
- * The node to run an instance on, from what each node reported less everything already placed there.
+ * Every node as the scheduler sees it: what it reported, less what `used` says is placed on it.
  *
  * ponytail: disk counts what's provisioned, so thin pools are never overcommitted; weigh `diskFreeGb` too
  * if nodes fill up on paper long before they do on disk.
  */
-export async function chooseNode(demand: Demand) {
-  const used = await nodeUsage()
-  const candidates = (await db.select().from(nodes)).map((node) => {
+export async function candidates(used: Used) {
+  return (await db.select().from(nodes)).map((node) => {
     const here = used.get(node.id) ?? { cpus: 0, memoryMb: 0, diskGb: 0 }
     return {
       ...node,
@@ -22,5 +23,7 @@ export async function chooseNode(demand: Demand) {
       },
     }
   })
-  return place(demand, candidates)?.id
 }
+
+/** The node to run an instance on, from what each node reported less everything already placed there. */
+export const chooseNode = async (demand: Demand) => place(demand, await candidates(await nodeUsage()))?.id

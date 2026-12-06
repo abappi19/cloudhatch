@@ -2,6 +2,7 @@ import { afterAll, expect, test } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
+import { jobs } from '@cloudhatch/db/schema/jobs.schema'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { runOne } from '@cloudhatch/jobs'
 import { backupStore, bucketJobs, bucketsFeature, configureBuckets, deleteProjectBuckets, serviceBucket, uploadBackup } from '..'
@@ -48,6 +49,21 @@ test('creates a bucket with its CORS rules and expiry, then makes it public and 
   await runJobs()
   expect(settings.size).toBe(0)
   expect((await call('GET', `/${created.body.id}`)).body).toMatchObject({ status: 'available', public: false, cors: [], expireDays: null })
+})
+
+test('a bucket whose create failed for good shows error, and saving its settings makes it', async () => {
+  const created = (await call('POST', '', { name: 'flaky' })).body
+  // Its job on the last of its 10 attempts, and the store down for it.
+  await db.update(jobs).set({ attempts: 9 }).where(eq(jobs.resourceId, created.id))
+  store.failNext = 1
+  await runJobs()
+  expect((await call('GET', `/${created.id}`)).body.status).toBe('error')
+  expect((await call('PATCH', `/${created.id}`, {})).status).toBe(202)
+  await runJobs()
+  expect((await call('GET', `/${created.id}`)).body.status).toBe('available')
+  expect(store.buckets.has('flaky')).toBe(true)
+  await call('DELETE', `/${created.id}`)
+  await runJobs()
 })
 
 test('refuses a taken name and the names kept for cloudhatch', async () => {

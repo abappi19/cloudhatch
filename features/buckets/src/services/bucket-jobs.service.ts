@@ -56,8 +56,10 @@ export const bucketJobs: Handlers = {
     await settle(bucket.id, { status: 'available' })
     return { done: true }
   }),
+  // Makes the bucket too, so an update retries a create that ended in `error`.
   'bucket.update': orError(async (job) => {
     const bucket = (await load(job.resourceId))!
+    await bucketCall('PUT', bucket.name, { ok: [409] })
     await applySettings(bucket)
     await settle(bucket.id, { status: 'available' })
     return { done: true }

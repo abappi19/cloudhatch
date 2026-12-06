@@ -21,8 +21,12 @@ export async function getBucket(projectId: string, id: string) {
   return bucket
 }
 
+/**
+ * Queues a bucket job. It retries 10 times with backoff (about 17 minutes in all), so the object store being
+ * down for a while delays it; past that the bucket shows `error`, and saving its settings again retries.
+ */
 export const queueBucketJob = (bucket: Bucket, kind: string, actor: string, state?: Record<string, unknown>) =>
-  enqueue({ kind, resourceType: 'bucket', resourceId: bucket.id, projectId: bucket.projectId, actor, state })
+  enqueue({ kind, resourceType: 'bucket', resourceId: bucket.id, projectId: bucket.projectId, actor, state, maxAttempts: 10 })
 
 export async function createBucket(projectId: string, { name, ...settings }: { name: string } & Settings, actor: string) {
   if (name.startsWith(SYSTEM_PREFIX)) throw status(400, `Bucket names starting with ${SYSTEM_PREFIX} are kept for cloudhatch`)

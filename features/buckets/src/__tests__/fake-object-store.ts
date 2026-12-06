@@ -11,9 +11,15 @@ const s3Error = (status: number, code: string) =>
 export function startFakeObjectStore() {
   const buckets = new Map<string, FakeBucket>()
   const filerJwts: string[] = []
+  /** How many of the next requests to answer 503, as a store that is down. */
+  const fake = { failNext: 0 }
   const identities = new Map<string, { name: string; credentials: { access_key: string; secret_key: string }[]; actions: string[] }>()
 
   async function handle(req: Request) {
+    if (fake.failNext > 0) {
+      fake.failNext--
+      return s3Error(503, 'ServiceUnavailable')
+    }
     const url = new URL(req.url)
     if (url.pathname.startsWith('/etc/iam/identities/')) {
       const name = decodeURIComponent(url.pathname.slice('/etc/iam/identities/'.length)).replace(/\.json$/, '')
@@ -94,5 +100,5 @@ export function startFakeObjectStore() {
     CLOUDHATCH_S3_ADMIN_SECRET: 'control-secret',
     CLOUDHATCH_S3_FILER_JWT_KEY: 'filer-key',
   })
-  return { buckets, identities, filerJwts, url, stop: () => server.stop(true) }
+  return Object.assign(fake, { buckets, identities, filerJwts, url, stop: () => server.stop(true) })
 }

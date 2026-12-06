@@ -172,6 +172,7 @@
       "dependencies": {
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-activity": "workspace:*",
         "drizzle-orm": "0.45.4",
       },
       "devDependencies": {

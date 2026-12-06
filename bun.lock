@@ -472,6 +472,7 @@
       "dependencies": {
         "@cloudhatch/core": "workspace:*",
         "@cloudhatch/db": "workspace:*",
+        "@cloudhatch/feature-buckets": "workspace:*",
         "@cloudhatch/feature-iam": "workspace:*",
         "@cloudhatch/feature-nodes": "workspace:*",
         "@cloudhatch/feature-projects": "workspace:*",

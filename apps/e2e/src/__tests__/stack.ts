@@ -7,12 +7,15 @@ import { startFakeIncus } from '@cloudhatch/fake-incus'
 
 const MAIN = new URL('../../../cloudhatch/src/main.ts', import.meta.url).pathname
 
-/** A port nothing listens on now. */
-const freePort = () => {
+/** A port nothing listens on now, and none this process handed out before. */
+const handedOut = new Set<number>()
+const freePort = (): number => {
   const server = Bun.serve({ port: 0, fetch: () => new Response() })
-  const { port } = server
+  const port = server.port!
   server.stop(true)
-  return port!
+  if (handedOut.has(port)) return freePort()
+  handedOut.add(port)
+  return port
 }
 
 /** Polls `check` every 100 ms until it returns something truthy, for up to `ms`. */
@@ -41,8 +44,13 @@ export async function startStack() {
       CLOUDHATCH_PORT: String(port),
       CLOUDHATCH_HTTPS_PORT: String(freePort()),
       CLOUDHATCH_HTTP_PORT: String(freePort()),
+      // Its own agent and join listeners: the defaults (9444, 9445) may be another cloudhatch's on this machine.
+      CLOUDHATCH_AGENT_PORT: String(freePort()),
+      CLOUDHATCH_JOIN_PORT: String(freePort()),
       CLOUDHATCH_INCUS_SOCKET: socket,
       CLOUDHATCH_BACKUP_DIR: join(dir, 'backups'),
+      CLOUDHATCH_HAPROXY_DIR: join(dir, 'haproxy'), // the edge's config, which is /etc/cloudhatch as root
+      CLOUDHATCH_OVERLAY: 'off', // one node needs no WireGuard overlay
     },
     stdout: 'pipe',
     stderr: 'pipe',
@@ -100,7 +108,12 @@ export async function signedIn(stack: Stack) {
   const cookie = (await call(stack, 'POST', '/v1/iam/sessions', { body: admin })).headers.get('set-cookie')!.split(';')[0]!
   const { token } = (await call(stack, 'POST', '/v1/iam/tokens', { cookie, body: { name: `e2e-${++projects}` } })).body as { token: string }
   const api = (method: string, path: string, body?: unknown) => call(stack, method, path, { token, body })
-  await until(async () => (await api('GET', '/v1/nodes')).body.some?.((n: { status: string }) => n.status === 'ready'), 'this machine’s node to be ready')
+  await until(
+    async () => (await api('GET', '/v1/nodes')).body.some?.((n: { status: string }) => n.status === 'ready'),
+    'this machine’s node to be ready',
+  ).catch(async (e: Error) => {
+    throw new Error(`${e.message}. Nodes: ${JSON.stringify((await api('GET', '/v1/nodes')).body)}\ncloudhatch serve's output:\n${stack.output().slice(-3000)}`)
+  })
   const org = (await api('POST', '/v1/orgs', { name: `org-${projects}` })).body as { id: string }
   const project = (await api('POST', `/v1/orgs/${org.id}/projects`, { name: 'web' })).body as { id: string }
   const inProject = (method: string, path: string, body?: unknown) => api(method, `/v1/projects/${project.id}${path}`, body)

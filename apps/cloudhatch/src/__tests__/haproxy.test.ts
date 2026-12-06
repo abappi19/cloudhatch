@@ -61,3 +61,10 @@ test('refuses a body that is not config and certificates, or names a file outsid
     expect(applyHaproxy(body, { ...paths, run: runner() }).status).toBe(400)
   expect(readFileSync(paths.config, 'utf8')).toBe('kept')
 })
+
+test('without reload (CLOUDHATCH_HAPROXY_DIR) it only writes the files, and runs nothing', () => {
+  const { paths, commands, runner } = setup()
+  expect(applyHaproxy({ config: 'dev', certificates: { [cert(1)]: 'A' } }, { ...paths, reload: false, run: runner('check') }).status).toBe(200)
+  expect(readFileSync(paths.config, 'utf8')).toBe('dev')
+  expect(commands).toEqual([])
+})

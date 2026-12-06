@@ -18,9 +18,6 @@
     "@cloudhatch/feature-iam": "workspace:*",
     "drizzle-orm": "0.45.4"
   },
-  "peerDependencies": {
-    "elysia": "1.4.32"
-  },
   "devDependencies": {
     "@cloudhatch/testing": "workspace:*",
     "@types/bun": "1.4.4",
@@ -29,5 +26,8 @@
     "oxlint": "1.90.0",
     "typescript": "7.0.2",
     "vitest": "5.0.5"
+  },
+  "peerDependencies": {
+    "elysia": "1.4.32"
   }
 }

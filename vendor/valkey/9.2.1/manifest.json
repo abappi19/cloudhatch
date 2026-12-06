@@ -1,0 +1,21 @@
+{
+  "name": "valkey",
+  "version": "9.2.1",
+  "licence": "BSD-3-Clause",
+  "source": {
+    "project": "https://valkey.io",
+    "release": "https://github.com/valkey-io/valkey/releases/tag/9.2.1",
+    "image": "https://github.com/valkey-io/valkey-container"
+  },
+  "install": "The OCI image, run by Incus as an app container and pinned by its index digest. Valkey stands in for Redis, whose 8.x licence is AGPL/SSPL; clients speak the same protocol.",
+  "oci": {
+    "server": "https://docker.io",
+    "repository": "valkey/valkey",
+    "tag": "9.2.1",
+    "digest": "sha256:1b0f8bddc9e92cfb06880738844dcfab84133c7b6a4825f5379cfcd7b8d53c70",
+    "platforms": {
+      "linux/amd64": "sha256:1799875a16f1e06ae9183b57166bdb8f690011266cd61de6bc818f517d5b5859",
+      "linux/arm64": "sha256:e1e1548660d27ab965b5e1342d8c47317c149eb0a39318e58f950b1df86dd4f4"
+    }
+  }
+}

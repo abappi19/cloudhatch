@@ -1,14 +1,14 @@
 import { Route, Switch } from 'wouter'
 import { AppShell } from './components/shell/app-shell.component'
-import { ActivityScreen } from './screens/activity.screen'
-import { MembersScreen } from './screens/members.screen'
-import { ClusterScreen } from './screens/cluster.screen'
 import { AccountScreen } from './screens/account.screen'
+import { ActivityScreen } from './screens/activity.screen'
+import { ClusterScreen } from './screens/cluster.screen'
 import { CreateScreen } from './screens/create.screen'
 import { HomeScreen } from './screens/home.screen'
 import { InstanceScreen } from './screens/instance.screen'
 import { InstancesScreen } from './screens/instances.screen'
 import { LaunchInstanceScreen } from './screens/launch-instance.screen'
+import { MembersScreen } from './screens/members.screen'
 import { NotFoundScreen } from './screens/not-found.screen'
 import { ResourceScreen } from './screens/resource.screen'
 import { ResourcesScreen } from './screens/resources.screen'
@@ -33,9 +33,9 @@ export function App() {
             <Route path="/instances/new" component={LaunchInstanceScreen} />
             <Route path="/instances/:id">{({ id }) => <InstanceScreen id={id} />}</Route>
             <Route path="/activity" component={ActivityScreen} />
-            <Route path="/members" component={MembersScreen} />
-            <Route path="/cluster" component={ClusterScreen} />
             <Route path="/account" component={AccountScreen} />
+            <Route path="/cluster" component={ClusterScreen} />
+            <Route path="/members" component={MembersScreen} />
             <Route path="/:kind">{({ kind }) => <ResourcesScreen kind={kind} />}</Route>
             <Route path="/:kind/new">{({ kind }) => <CreateScreen kind={kind} />}</Route>
             <Route path="/:kind/:id">{({ kind, id }) => <ResourceScreen kind={kind} id={id} />}</Route>

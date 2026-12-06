@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation } from 'wouter'
 import { ActivityTable } from '../components/activity-table.component'
+import { BucketAccess } from '../components/bucket-access.component'
 import { BucketObjects } from '../components/bucket-objects.component'
 import { DeleteDialog } from '../components/resource/delete-dialog.component'
 import { DetailPage } from '../components/resource/detail-page.component'
@@ -65,7 +66,7 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
               <KeyValues items={fields} />
             </Panel>
           ),
-          ...(kind === 'buckets' && { Objects: () => <BucketObjects bucket={data} /> }),
+          ...(kind === 'buckets' && { Objects: () => <BucketObjects bucket={data} />, Access: () => <BucketAccess bucket={data} /> }),
           ...(kind === 'dns-zones' && { Records: () => <DnsRecords zone={data.id} domain={data.name} /> }),
           ...(kind === 'stacks' && {
             Resources: () => <StackResources name={data.name} />,

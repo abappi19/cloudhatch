@@ -14,3 +14,8 @@ export async function uploadObject(project: string, id: string, key: string, fil
 
 export const deleteObject = (project: string, id: string, key: string) =>
   ok(inProject(project).buckets({ bucket: id }).objects.delete(undefined, { query: { key } }))
+
+export const setGrant = (project: string, id: string, key: string, access: 'read' | 'read-write') =>
+  ok(inProject(project).buckets({ bucket: id }).grants({ key }).put({ access }))
+
+export const removeGrant = (project: string, id: string, key: string) => ok(inProject(project).buckets({ bucket: id }).grants({ key }).delete())

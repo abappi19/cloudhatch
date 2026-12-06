@@ -62,7 +62,11 @@ try {
   if (command === 'serve') {
     // A node that joined another control plane runs only its agent; otherwise this is the control plane.
     if (existsSync(NODE_CONFIG)) runAgent(readNodeConfig(NODE_CONFIG))
-    else await (await import('./services/serve.service')).serveControlPlane()
+    else {
+      // Before core's env loads (serve.service): it makes the object store's admin key the env reads.
+      await (await import('@cloudhatch/installer/object-store')).prepareObjectStore()
+      await (await import('./services/serve.service')).serveControlPlane()
+    }
   } else if (command === 'init') {
     if (!values['non-interactive']) {
       console.log('Open the console to set up cloudhatch: the service prints its address and a one-time setup token (journalctl -u cloudhatch).')

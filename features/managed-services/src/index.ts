@@ -12,6 +12,7 @@ import { managedOnNode } from './services/node-removal.service'
 import { managedNodeUsage } from './services/placement.service'
 import { managedProjectHooks } from './services/project-hooks.service'
 import { renewRegistryCertificates } from './services/registry/publish.service'
+import './resources/service.resource'
 
 networkUsers.push(managedNetworkUser)
 nodeUsageSources.push(managedNodeUsage)

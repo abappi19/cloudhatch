@@ -17,6 +17,8 @@ export const nodes = sqliteTable('nodes', {
   // The disk under Incus's storage, in GB: its size, and what's free as of the last heartbeat.
   diskGb: integer('disk_gb'),
   diskFreeGb: integer('disk_free_gb'),
+  // Where its Incus is, as its agent last said: missing, installed, or ready (a cluster member with its pool).
+  incus: text('incus', { enum: ['missing', 'installed', 'ready'] }),
   agentVersion: text('agent_version'),
   protocol: integer('protocol'),
   // The SHA-256 of the node's secret, which its agent sends to connect. Never the secret.

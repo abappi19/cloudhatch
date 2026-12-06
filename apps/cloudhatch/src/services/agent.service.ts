@@ -5,11 +5,13 @@ import { INCUS_SOCKET } from '@cloudhatch/installer/consts/incus'
 import { HEARTBEAT_MS, type AgentFrame, type ControlFrame } from '@cloudhatch/protocol'
 import { connectAgent } from '@cloudhatch/protocol/connect'
 import { HAPROXY_PATH } from '@cloudhatch/protocol/haproxy'
+import { INCUS_INIT_PATH } from '@cloudhatch/protocol/incus-init'
 import { OVERLAY_PATH } from '@cloudhatch/protocol/overlay'
 import { PROTOCOL } from '@cloudhatch/protocol/version'
 import { version } from '../../package.json'
 import type { NodeConfig } from './config.service'
 import { applyHaproxy } from './haproxy.service'
+import { incusReadiness, initIncus } from './incus-init.service'
 import { applyOverlay, overlayInfo } from './overlay.service'
 
 // Incus's names for the architectures, which the scheduler matches images against.
@@ -22,7 +24,7 @@ const disk = () => {
   return { diskGb: Math.floor((fs.blocks * fs.bsize) / 1024 ** 3), diskFreeGb: Math.floor((fs.bavail * fs.bsize) / 1024 ** 3) }
 }
 
-const hello = (): AgentFrame => ({
+const hello = (incus: Awaited<ReturnType<typeof incusReadiness>>): AgentFrame => ({
   type: 'hello',
   protocol: PROTOCOL,
   agentVersion: version,
@@ -31,11 +33,13 @@ const hello = (): AgentFrame => ({
   memoryMb: Math.floor(totalmem() / 1024 ** 2),
   kvm: existsSync('/dev/kvm'),
   ...disk(),
+  incus,
 })
 
 /**
  * The node agent: keeps the websocket to the control plane open (reconnecting with backoff up to 30 s),
- * says hello, sends a heartbeat every HEARTBEAT_MS, and passes each call to the Incus on `socket`.
+ * says hello, sends a heartbeat every HEARTBEAT_MS with the disk and where Incus is, and passes each call
+ * to the Incus on `socket`.
  * Incus's lifecycle events on the node are relayed as `event` frames.
  */
 export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_SOCKET }: { socket?: string } = {}) {
@@ -48,8 +52,10 @@ export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_S
   const send = (frame: AgentFrame) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify(frame))
 
   async function answer(call: Extract<ControlFrame, { type: 'call' }>): Promise<AgentFrame> {
-    // The agent passes on Incus calls and nothing else on the machine, except the overlay and the edge node's HAProxy.
+    // The agent passes on Incus calls and nothing else on the machine, except the overlay, setting up Incus, and
+    // the edge node's HAProxy.
     if (call.path === OVERLAY_PATH) return { type: 'result', id: call.id, ...(call.method === 'GET' ? overlayInfo() : applyOverlay(call.body)) }
+    if (call.method === 'POST' && call.path === INCUS_INIT_PATH) return { type: 'result', id: call.id, ...(await initIncus(call.body, local)) }
     if (call.method === 'PUT' && call.path === HAPROXY_PATH) return { type: 'result', id: call.id, ...applyHaproxy(call.body) }
     if (!call.path.startsWith('/1.0'))
       return { type: 'result', id: call.id, status: 403, body: { type: 'error', error: 'The agent only passes calls to Incus (/1.0).', error_code: 403 } }
@@ -81,9 +87,9 @@ export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_S
     ws = connectAgent(url, nodeId, secret)
     ws.onopen = () => {
       delay = 1000
-      send(hello())
+      incusReadiness(local).then((incus) => send(hello(incus)))
       relayEvents()
-      beat = setInterval(() => send({ type: 'heartbeat', diskFreeGb: disk().diskFreeGb }), HEARTBEAT_MS)
+      beat = setInterval(async () => send({ type: 'heartbeat', diskFreeGb: disk().diskFreeGb, incus: await incusReadiness(local) }), HEARTBEAT_MS)
     }
     ws.onmessage = (event) => {
       const frame = JSON.parse(String(event.data)) as ControlFrame

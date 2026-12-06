@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { connectAgent } from '@cloudhatch/protocol/connect'
 import { PROTOCOL } from '@cloudhatch/protocol/version'
-import { callAgent, incusFor, incusJoinFor, incusOn } from '../index'
+import { callAgent, incusFor, incusJoinFor, incusOn, joinIncusCluster } from '../index'
 import { ADMIN, app, call, joinAs } from './helpers'
 
 let url = ''
@@ -14,7 +14,18 @@ afterAll(() => {
   app.server?.stop(true)
 })
 
-const hello = { type: 'hello', protocol: PROTOCOL, agentVersion: '0.1.0', arch: 'x86_64', cpus: 4, memoryMb: 8192, kvm: true, diskGb: 500, diskFreeGb: 320 }
+const hello = {
+  type: 'hello',
+  protocol: PROTOCOL,
+  agentVersion: '0.1.0',
+  arch: 'x86_64',
+  cpus: 4,
+  memoryMb: 8192,
+  kvm: true,
+  diskGb: 500,
+  diskFreeGb: 320,
+  incus: 'ready',
+}
 
 /** A hand-made agent: connects with the node's secret and keeps the frames it gets. */
 function agent(nodeId: string, secret: string) {
@@ -94,6 +105,14 @@ test('hello makes the node ready, calls go through the agent, and closing makes 
   })
   const { token } = (await asked) as { token: string }
   expect(JSON.parse(Buffer.from(token, 'base64').toString())).toMatchObject({ server_name: 'node-next', addresses: ['10.0.0.2:8443'] })
+
+  // Setting a node's Incus up: the first member starts the cluster, on the overlay address it is given.
+  const setUp = joinIncusCluster(nodeId, '100.96.0.1')
+  await until(() => a.frames.length > 5)
+  const init = a.frames[5] as { id: string; method: string; path: string; body: unknown }
+  expect(init).toMatchObject({ method: 'POST', path: '/cloudhatch/incus-init', body: { name: nodeId, address: '100.96.0.1', bootstrap: true } })
+  a.send({ type: 'result', id: init.id, status: 200, body: { type: 'sync', status: 'Success', status_code: 200, metadata: null } })
+  await setUp
 
   a.ws.close()
   await a.closed

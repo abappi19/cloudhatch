@@ -70,7 +70,7 @@ try {
     } else {
       const { initCluster, initInput } = await import('./services/init.service')
       const input = initInput(values)
-      // Incus is installed now; serve sets it up as the cluster's member once it knows this node's ID.
+      // Incus is installed now; the control plane sets it up as a cluster member once the node is on the overlay.
       if (input.roles.includes('compute')) {
         needsRoot()
         await prepareNode()
@@ -107,8 +107,7 @@ try {
     needsRoot()
     await prepareNode()
     const name = nodeName(values.name)
-    const { incus, ...config } = await joinCluster(token, name)
-    await prepareNode({ nodeId: config.nodeId, incus })
+    const config = await joinCluster(token, name)
     saveNodeConfig(NODE_CONFIG, config)
     // The service's `serve` runs the agent from the saved config, so the install finishes here.
     console.log(`Joined as ${name} (${config.nodeId}). The cloudhatch service runs its agent; restart it if it is already running.`)

@@ -1,7 +1,6 @@
 import { afterAll, expect, test } from 'vitest'
 import { INCUS } from '../../consts/incus.const'
 import { parseOsRelease } from '../../utils/os-release.util'
-import { privateAddress } from '../../utils/private-address.util'
 import { fetchChecked, incusInitStep, incusInstallSteps } from '../incus-install.service'
 
 test('on Debian and Ubuntu it adds the pinned repo after checking its key, then installs', () => {
@@ -38,14 +37,6 @@ test('a later node joins the cluster with its token, giving only its pool size',
       member_config: [{ entity: 'storage-pool', name: 'default', key: 'size', value: '50GiB' }],
     },
   })
-})
-
-test('Incus listens on a private address, never a public one by default', () => {
-  const nic = (address: string, internal = false) => ({ address, family: 'IPv4', internal })
-  expect(privateAddress(undefined, { lo: [nic('127.0.0.1', true)], eth0: [nic('203.0.113.7')], eth1: [nic('192.168.1.20')] })).toBe('192.168.1.20')
-  expect(privateAddress(undefined, { wg0: [nic('100.64.0.3')] })).toBe('100.64.0.3')
-  expect(privateAddress('10.9.9.9', {})).toBe('10.9.9.9')
-  expect(() => privateAddress(undefined, { eth0: [nic('203.0.113.7')] })).toThrow('CLOUDHATCH_NODE_ADDRESS')
 })
 
 const server = Bun.serve({ port: 0, fetch: () => new Response('key material') })

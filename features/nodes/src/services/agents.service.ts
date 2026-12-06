@@ -9,7 +9,7 @@ import { CALL_TIMEOUT_MS, OFFLINE_AFTER_MS } from '../consts/nodes.const'
 /** The side of an agent's websocket the control plane holds. */
 export type AgentSocket = { send(data: string): unknown; close(code?: number, reason?: string): unknown }
 type Answer = { status: number; body: unknown }
-type Connection = { ws: AgentSocket; pending: Map<string, { resolve: (a: Answer) => void; reject: (e: Error) => void }> }
+type Connection = { ws: AgentSocket; incusReady: boolean; pending: Map<string, { resolve: (a: Answer) => void; reject: (e: Error) => void }> }
 
 // ponytail: the connections live in this process, so calls reach only agents connected to it. One active
 // control plane (plan, Decisions) makes that all of them; a second one needs calls routed between them.
@@ -33,7 +33,7 @@ export async function onFrame(nodeId: string, ws: AgentSocket, frame: AgentFrame
   if (frame.type === 'hello') {
     if (!accepts(frame.protocol)) return ws.close(4001, `This control plane speaks agent protocol ${PROTOCOL}; upgrade the node to match.`)
     connected.get(nodeId)?.ws.close(4002, 'Replaced by a newer connection from the same node.')
-    connected.set(nodeId, { ws, pending: new Map() })
+    connected.set(nodeId, { ws, incusReady: frame.incus === 'ready', pending: new Map() })
     const { type: _, ...facts } = frame // the hello's fields are the node's columns
     const [node] = await touch(nodeId, facts)
     // A draining node stays draining when it reconnects.
@@ -43,7 +43,11 @@ export async function onFrame(nodeId: string, ws: AgentSocket, frame: AgentFrame
   const connection = connected.get(nodeId)
   if (connection?.ws !== ws) return // nothing counts before `hello`, or from a replaced connection
   if (frame.type === 'heartbeat') {
-    const [node] = await touch(nodeId, frame.diskFreeGb === undefined ? {} : { diskFreeGb: frame.diskFreeGb })
+    if (frame.incus) connection.incusReady = frame.incus === 'ready'
+    const [node] = await touch(nodeId, {
+      ...(frame.diskFreeGb === undefined ? {} : { diskFreeGb: frame.diskFreeGb }),
+      ...(frame.incus ? { incus: frame.incus } : {}),
+    })
     if (node?.status === 'offline') await touch(nodeId, { status: 'ready' })
     // Not awaited: a slow listener must not hold up the agent's next frames.
     for (const listener of heartbeatListeners) listener(nodeId).catch((e) => console.error(`A heartbeat listener failed for ${nodeId}:`, e))
@@ -97,19 +101,20 @@ export function callAgent(nodeId: string, method: string, path: string, body?: u
   })
 }
 
-/** Whether any node's agent is connected, so the Incus cluster can be reached. */
-export const anyConnected = () => connected.size > 0
+/** A connected node whose Incus is a set-up cluster member, other than `except`: the way into the cluster. */
+export const memberConnected = (except?: string) => [...connected].find(([id, c]) => id !== except && c.incusReady)?.[0]
 
 /**
  * The Incus cluster, in Incus project `project` (plan, Decisions: every node is a member of one Incus
- * cluster). Calls go through `nodeId`'s agent when it is connected, else through any connected node's, since
- * Incus forwards inside the cluster. With `nodeId`, every call is about that member (`target`): its
- * instances and volumes, and creations land on it. Without, networks and other cluster-wide objects.
+ * cluster). Calls go through `nodeId`'s agent when it is connected and its Incus set up, else through any
+ * such node's, since Incus forwards inside the cluster. With `nodeId`, every call is about that member
+ * (`target`): its instances and volumes, and creations land on it. Without, networks and other
+ * cluster-wide objects.
  */
 export function incusFor(project = 'default', nodeId?: string) {
   const transport: IncusTransport = (method, path, body) => {
-    const through = nodeId && connected.has(nodeId) ? nodeId : connected.keys().next().value
-    if (!through) return Promise.reject(new Error('No node is connected, so Incus can’t be reached.'))
+    const through = nodeId && connected.get(nodeId)?.incusReady ? nodeId : memberConnected()
+    if (!through) return Promise.reject(new Error('No node with Incus set up is connected, so Incus can’t be reached.'))
     return callAgent(through, method, path, body)
   }
   return incus({ transport, project, target: nodeId })

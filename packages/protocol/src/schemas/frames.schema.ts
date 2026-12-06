@@ -1,4 +1,5 @@
 import { t } from 'elysia'
+import { incusStates } from './incus-init.schema'
 
 // The agent dials out to the control plane's `/v1/agent/connect` (works through NAT) with
 // `Authorization: Bearer <node ID>.<node secret>` and keeps the websocket open. Every frame is one JSON
@@ -15,10 +16,11 @@ export const Hello = t.Object({
   kvm: t.Boolean(),
   diskGb: t.Integer(), // the disk under Incus's storage
   diskFreeGb: t.Integer(),
+  incus: t.UnionEnum(incusStates),
 })
 
 /** Agent → control plane, every HEARTBEAT_MS. */
-export const Heartbeat = t.Object({ type: t.Literal('heartbeat'), diskFreeGb: t.Optional(t.Integer()) })
+export const Heartbeat = t.Object({ type: t.Literal('heartbeat'), diskFreeGb: t.Optional(t.Integer()), incus: t.Optional(t.UnionEnum(incusStates)) })
 
 /** Agent → control plane: the answer to the `call` with the same `id`. */
 export const Result = t.Object({

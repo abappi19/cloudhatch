@@ -35,7 +35,7 @@ test("a heartbeat records each running instance's state and ships its new consol
   const recorded: [string, number | undefined][] = []
   const shipped: LogLine[][] = []
   const deps = {
-    incus: local,
+    incus: () => local,
     record: async (_p: string, id: string, state: { memory?: { usage: number } }) => void recorded.push([id, state.memory?.usage]),
     ship: async (lines: LogLine[]) => void shipped.push(lines),
   }

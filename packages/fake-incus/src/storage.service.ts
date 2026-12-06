@@ -45,6 +45,7 @@ export function fakeStorage(instances: Instances, pools: string[]) {
     const [area, pool, kind, type, name, sub, snapshotName] = parts
     if (area !== 'storage-pools') return undefined
     if (!pool || !pools.includes(pool)) return answer(404, 'Storage pool not found')
+    if (!kind && method === 'GET') return answer(200, { name: pool, driver: 'dir', status: 'Created' })
     if (kind !== 'volumes' || type !== 'custom') return answer(404, 'Not found')
     const prefix = `${project}/${pool}/`
 

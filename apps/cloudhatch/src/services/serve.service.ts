@@ -39,22 +39,23 @@ const CHECK_MS = 60 * 60_000
 const exposure = async () => ({ tls: await tlsCertificate(), domain: (await getExposure())?.domain })
 
 /**
- * The control plane: migrates the database, serves the API and the console on CLOUDHATCH_PORT (HTTPS once public exposure
- * has a certificate), listens on port 80 for ACME challenges and the redirect to HTTPS while a public domain
- * is set, and runs this machine's agent when it computes. Every hour it looks again, and restarts
- * when the certificate or the domain changed.
+ * The control plane: migrates the database, serves the API and the console (plain HTTP on CLOUDHATCH_PORT,
+ * or HTTPS on CLOUDHATCH_HTTPS_PORT once public exposure has a certificate), listens on CLOUDHATCH_HTTP_PORT
+ * for ACME challenges and the redirect to HTTPS while a public domain is set, and runs this machine's agent
+ * when it computes. Every hour it looks again, and restarts when the certificate or the domain changed.
  */
 export async function serveControlPlane() {
   migrate()
   const start = await exposure()
-  const server = new Elysia().use(app).use(consoleRoute).listen({ port: env.CLOUDHATCH_PORT, tls: start.tls })
-  const url = `${start.tls ? 'https' : 'http'}://localhost:${env.CLOUDHATCH_PORT}`
+  const port = start.tls ? env.CLOUDHATCH_HTTPS_PORT : env.CLOUDHATCH_PORT
+  const server = new Elysia().use(app).use(consoleRoute).listen({ port, tls: start.tls })
+  const url = `${start.tls ? 'https' : 'http'}://localhost:${port}`
   console.log(`Listening on ${url}`)
   if (start.domain) {
     try {
-      httpApp.listen(80)
+      httpApp.listen(env.CLOUDHATCH_HTTP_PORT)
     } catch (error) {
-      console.error(`Port 80 is not free, so certificates can't be issued over HTTP: ${(error as Error).message}`)
+      console.error(`Port ${env.CLOUDHATCH_HTTP_PORT} is not free, so certificates can't be issued over HTTP: ${(error as Error).message}`)
     }
   }
   setInterval(async () => {

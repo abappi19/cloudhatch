@@ -21,8 +21,8 @@ test('restore refuses while cloudhatch runs, then puts the backup in place and k
   db.close()
   await Bun.write(live, 'the old one')
 
-  await expect(restoreBackup(`http://localhost:${server.port}`, backup, live)).rejects.toThrow('Stop it first')
-  const saved = await restoreBackup('http://localhost:9', backup, live)
+  await expect(restoreBackup([`http://localhost:${server.port}`], backup, live)).rejects.toThrow('Stop it first')
+  const saved = await restoreBackup(['http://localhost:9'], backup, live)
   expect(readFileSync(saved!, 'utf8')).toBe('the old one')
   expect(readFileSync(live)).toEqual(readFileSync(backup))
   expect(existsSync(live)).toBe(true)

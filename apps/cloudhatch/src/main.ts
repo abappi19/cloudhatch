@@ -13,7 +13,8 @@ import { nodeName } from './utils/node-name.util'
 const HELP = `Usage: cloudhatch <command>
 
 Commands:
-  serve                 Run the control plane on CLOUDHATCH_PORT, and this machine's agent if setup gave it
+  serve                 Run the control plane (CLOUDHATCH_PORT, or CLOUDHATCH_HTTPS_PORT with a certificate),
+                        and this machine's agent if setup gave it
                         the compute role; on a node that joined another control plane, run only its agent
   init --non-interactive --admin-username <name> --cluster-name <name> [--roles control,compute]
                         Do the console's first-run setup from the command line, with the admin's password
@@ -54,6 +55,11 @@ const { positionals, values } = parseArgs({
   },
 })
 const [command, token] = positionals
+/** Where a control plane on this machine answers: plain HTTP before it has a certificate, HTTPS after. */
+const localUrls = (env: { CLOUDHATCH_PORT: number; CLOUDHATCH_HTTPS_PORT: number }) => [
+  `http://localhost:${env.CLOUDHATCH_PORT}`,
+  `https://localhost:${env.CLOUDHATCH_HTTPS_PORT}`,
+]
 const needsRoot = () => {
   if (process.getuid?.() !== 0) throw new Error(`\`cloudhatch ${command}\` needs root: run it with sudo.`)
 }
@@ -84,7 +90,7 @@ try {
     }
   } else if (command === 'status') {
     const { env } = await import('@cloudhatch/core/consts/env')
-    const { up, lines } = await status(`http://localhost:${env.CLOUDHATCH_PORT}`, NODE_CONFIG)
+    const { up, lines } = await status(localUrls(env), NODE_CONFIG)
     console.log(lines.join('\n'))
     process.exitCode = up ? 0 : 3 // 3: not running, as systemctl and init scripts say it
   } else if (command === 'uninstall') {
@@ -94,7 +100,7 @@ try {
       console.log('Remove cloudhatch with your package manager: apt remove cloudhatch, dnf remove cloudhatch or brew uninstall cloudhatch.')
       console.log(`Then \`cloudhatch uninstall --purge\` deletes its data too: ${files.join(', ')}. Incus and its instances stay.`)
     } else {
-      const removed = await purge(`http://localhost:${env.CLOUDHATCH_PORT}`, files)
+      const removed = await purge(localUrls(env), files)
       console.log(
         removed.length ? `Deleted ${removed.join(', ')}. Incus and its instances stay; \`incus list\` shows them.` : 'There was no cloudhatch data to delete.',
       )
@@ -102,7 +108,7 @@ try {
   } else if (command === 'restore' && token) {
     const { env } = await import('@cloudhatch/core/consts/env')
     const { restoreBackup } = await import('./services/restore.service')
-    const saved = await restoreBackup(`http://localhost:${env.CLOUDHATCH_PORT}`, token, DB_PATH)
+    const saved = await restoreBackup(localUrls(env), token, DB_PATH)
     console.log(
       `Restored ${token} to ${DB_PATH}.${saved ? ` The database it replaced is at ${saved}.` : ''} Start cloudhatch again: systemctl start cloudhatch`,
     )

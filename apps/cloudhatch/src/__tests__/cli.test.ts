@@ -10,6 +10,7 @@ async function run(...args: string[]) {
     ...process.env,
     CLOUDHATCH_DB: db,
     CLOUDHATCH_PORT: '9',
+    CLOUDHATCH_HTTPS_PORT: '10',
     CLOUDHATCH_NODE_CONFIG: join(tmpdir(), 'cloudhatch-cli-none.json'),
   }
   delete env.CLOUDHATCH_ADMIN_PASSWORD
@@ -21,7 +22,7 @@ async function run(...args: string[]) {
 test('status says the control plane is not running, with exit code 3', async () => {
   const { code, out } = await run('status')
   expect(code).toBe(3)
-  expect(out).toContain('Control plane at http://localhost:9: not running')
+  expect(out).toContain('Control plane: not running (asked http://localhost:9, https://localhost:')
 })
 
 test('init --non-interactive names what is missing', async () => {

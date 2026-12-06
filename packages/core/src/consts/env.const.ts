@@ -11,8 +11,17 @@ const read = (name: string, fallback?: string) => {
   return value ?? ''
 }
 
-const port = Number(read('CLOUDHATCH_PORT', '8080'))
-if (!Number.isInteger(port) || port < 1 || port > 65535) problems.push('CLOUDHATCH_PORT must be a port number.')
+const portOf = (name: string, fallback: string) => {
+  const value = Number(read(name, fallback))
+  if (!Number.isInteger(value) || value < 1 || value > 65535) problems.push(`${name} must be a port number.`)
+  return value
+}
+// Plain HTTP for the console and API while there is no certificate (the first-run setup, a home network).
+const port = portOf('CLOUDHATCH_PORT', '8080')
+// Once public exposure has a certificate: HTTPS for the console and API, and HTTP for ACME challenges and the
+// redirect. 443 and 80 by default; on an edge node HAProxy owns those and passes to internal ports here.
+const httpsPort = portOf('CLOUDHATCH_HTTPS_PORT', '443')
+const httpPort = portOf('CLOUDHATCH_HTTP_PORT', '80')
 // Optional: people sign in as the users the first-run setup makes. Set, it signs in as a cluster admin, for automation.
 const adminToken = process.env.CLOUDHATCH_ADMIN_TOKEN ?? ''
 if (adminToken && adminToken.length < 16) problems.push('CLOUDHATCH_ADMIN_TOKEN must be at least 16 characters.')
@@ -53,8 +62,12 @@ const dns = {
 if (problems.length) throw new Error(`The environment is not right:\n${problems.join('\n')}`)
 
 export const env = {
-  /** The port the API and console listen on. */
+  /** The port the API and console listen on over plain HTTP, while there is no certificate. */
   CLOUDHATCH_PORT: port,
+  /** The port the API and console listen on over HTTPS, once public exposure has a certificate. */
+  CLOUDHATCH_HTTPS_PORT: httpsPort,
+  /** The port for ACME challenges and the redirect to HTTPS, while a public domain is set. */
+  CLOUDHATCH_HTTP_PORT: httpPort,
   /** A bearer token that signs in as a cluster admin, for automation; empty when not set. */
   CLOUDHATCH_ADMIN_TOKEN: adminToken,
   /** Where the control plane's backups are written. */

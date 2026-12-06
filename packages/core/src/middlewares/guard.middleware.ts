@@ -18,6 +18,9 @@ const admin = sha256(env.CLOUDHATCH_ADMIN_TOKEN)
  */
 export type Principal = { kind: 'admin'; id: 'admin' } | { kind: 'user'; id: string; admin: boolean; via: 'session' | 'token' | 'key'; credentialId: string }
 
+/** Whether the caller is a cluster admin: the admin token, or a user marked admin. */
+export const isClusterAdmin = (principal: Principal | null) => principal?.kind === 'admin' || (principal?.kind === 'user' && principal.admin)
+
 /** A sign-in method: the caller it finds in the request, or undefined when the request doesn't carry it. */
 export type Authenticate = (request: Request) => Principal | undefined | Promise<Principal | undefined>
 

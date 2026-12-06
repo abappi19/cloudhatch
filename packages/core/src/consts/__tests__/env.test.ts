@@ -20,3 +20,8 @@ test('the metrics and logs URLs are optional, and checked when set', async () =>
   })
   await expect(load({ CLOUDHATCH_VICTORIALOGS_URL: 'not a url' })).rejects.toThrow('CLOUDHATCH_VICTORIALOGS_URL must be a URL')
 })
+
+test('backups go beside the database unless CLOUDHATCH_BACKUP_DIR says where', async () => {
+  expect((await load({ CLOUDHATCH_DB: '/var/lib/cloudhatch/cloudhatch.db' })).CLOUDHATCH_BACKUP_DIR).toBe('/var/lib/cloudhatch/backups')
+  expect((await load({ CLOUDHATCH_BACKUP_DIR: '/mnt/backups' })).CLOUDHATCH_BACKUP_DIR).toBe('/mnt/backups')
+})

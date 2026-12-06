@@ -1,3 +1,5 @@
+import { dirname, join } from 'node:path'
+
 // The whole environment, read and checked once, when this first loads: it stops with the name of each
 // missing or bad variable. Use `env`, never `process.env`. (@cloudhatch/db reads CLOUDHATCH_DB itself,
 // since it sits below this package; it's checked here with the rest.)
@@ -13,7 +15,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) problems.push('CLOUDHAT
 // Optional: people sign in as the users the first-run setup makes. Set, it signs in as a cluster admin, for automation.
 const adminToken = process.env.CLOUDHATCH_ADMIN_TOKEN ?? ''
 if (adminToken && adminToken.length < 16) problems.push('CLOUDHATCH_ADMIN_TOKEN must be at least 16 characters.')
-read('CLOUDHATCH_DB', 'data/cloudhatch.db')
+const db = read('CLOUDHATCH_DB', 'data/cloudhatch.db')
+// Where the control plane's backups go (features/operations): `backups/` beside the database unless set.
+const backupDir = process.env.CLOUDHATCH_BACKUP_DIR || join(dirname(db), 'backups')
 // Where metrics and logs go (features/metrics, features/logs): optional, since a cluster runs without them.
 const url = (name: string) => {
   const value = process.env[name] || undefined
@@ -30,6 +34,8 @@ export const env = {
   CLOUDHATCH_PORT: port,
   /** A bearer token that signs in as a cluster admin, for automation; empty when not set. */
   CLOUDHATCH_ADMIN_TOKEN: adminToken,
+  /** Where the control plane's backups are written. */
+  CLOUDHATCH_BACKUP_DIR: backupDir,
   /** VictoriaMetrics' URL, where instance and node metrics go; undefined when not set. */
   CLOUDHATCH_VICTORIAMETRICS_URL: victoriaMetrics,
   /** VictoriaLogs' URL, where logs go; undefined when not set. */

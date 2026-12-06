@@ -11,7 +11,7 @@ import { startFakeIncus } from '@cloudhatch/fake-incus'
 import { projects as projectsFeature } from '@cloudhatch/feature-projects'
 import { incus } from '@cloudhatch/incus'
 import { runOne } from '@cloudhatch/jobs'
-import { volumeJobs, volumesFeature } from '..'
+import { deleteProjectVolumes, volumeJobs, volumesFeature } from '..'
 
 const socket = join(tmpdir(), `cloudhatch-volumes-${process.pid}.sock`)
 const fake = startFakeIncus(socket)
@@ -93,6 +93,19 @@ test("makes a volume on its instance's node", async () => {
   await runJobs()
   await call('DELETE', `/${created.body.id}`)
   await runJobs()
+})
+
+test("a deleted project's volumes are detached and deleted", async () => {
+  const volume = (await call('POST', '', { name: 'left', sizeGib: 2 })).body
+  await runJobs()
+  await call('POST', `/${volume.id}/attach`, { instanceId: 'vm-1' })
+  await runJobs()
+  await deleteProjectVolumes(project!.id)
+  await deleteProjectVolumes(project!.id) // a second run queues nothing more
+  await runJobs()
+  expect((await call('GET')).body).toEqual([])
+  expect((await client.instances.get('vm-1')).devices).toEqual({})
+  expect(await client.storage('default').volumes.list()).toEqual([])
 })
 
 test('answers 404 for a project that does not exist, and 401 without a token', async () => {

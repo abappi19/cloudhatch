@@ -76,6 +76,14 @@ export const volumeJobs = (incus: (project: string, nodeId?: string) => Incus): 
     async 'volume.delete'(job) {
       const volume = await load(job.resourceId)
       if (!volume) return { done: true }
+      // Attached only when its project is being deleted; the API refuses otherwise.
+      if (volume.instanceId) {
+        try {
+          await setDisk(on(volume), volume.instanceId, volume)
+        } catch (error) {
+          if (!missing(error)) throw error
+        }
+      }
       try {
         await pool(volume).delete(volume.id)
       } catch (error) {

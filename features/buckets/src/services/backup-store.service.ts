@@ -1,5 +1,5 @@
 import { SYSTEM_PREFIX } from '../consts/object-store.const'
-import { bucketCall, objects } from './object-store.service'
+import { bucketCall, emptyBucket, objects } from './object-store.service'
 
 /** The bucket a project's backups go in, kept by the control plane and not listed with the project's buckets. */
 const backupBucket = (projectId: string) => `${SYSTEM_PREFIX}backups-${projectId}`
@@ -47,3 +47,9 @@ export const backupStore = {
  * Running it again for the same name writes the same object again.
  */
 export const uploadBackup = ({ name, path }: { name: string; path: string }) => putIn(`${SYSTEM_PREFIX}backups`, name, Bun.file(path))
+
+/** Deletes a deleted project's backups and their bucket. Safe to run twice. */
+export async function deleteBackups(projectId: string) {
+  await emptyBucket(backupBucket(projectId))
+  await bucketCall('DELETE', backupBucket(projectId), { ok: [404] })
+}

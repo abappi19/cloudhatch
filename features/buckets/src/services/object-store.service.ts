@@ -32,6 +32,22 @@ export const objects = (bucket: string, endpoint = objectStore().url) => {
   return new Bun.S3Client({ endpoint, bucket, region: 'us-east-1', accessKeyId: store.accessKeyId, secretAccessKey: store.secretAccessKey })
 }
 
+/**
+ * Deletes every object in `bucket`, a page at a time; nothing to do when the bucket is gone.
+ * ponytail: one DELETE per object; S3's batch delete (POST ?delete) when emptying big buckets gets slow.
+ */
+export async function emptyBucket(bucket: string) {
+  const client = objects(bucket)
+  for (;;) {
+    const page = await client.list({ maxKeys: 1000 }).catch((error: { code?: string }) => {
+      if (error.code === 'NoSuchBucket') return { contents: [] }
+      throw error
+    })
+    if (!page.contents?.length) return
+    for (const object of page.contents) await client.delete(object.key)
+  }
+}
+
 export type Identity = { name: string; credentials: { access_key: string; secret_key: string }[]; actions: string[] }
 
 /**

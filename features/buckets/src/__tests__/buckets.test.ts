@@ -4,7 +4,7 @@ import { db } from '@cloudhatch/db'
 import { activity } from '@cloudhatch/db/schema/activity.schema'
 import { orgs, projects } from '@cloudhatch/db/schema/orgs.schema'
 import { runOne } from '@cloudhatch/jobs'
-import { backupStore, bucketJobs, bucketsFeature, configureBuckets, uploadBackup } from '..'
+import { backupStore, bucketJobs, bucketsFeature, configureBuckets, deleteProjectBuckets, uploadBackup } from '..'
 import { startFakeObjectStore } from './fake-object-store'
 
 const store = startFakeObjectStore()
@@ -114,6 +114,18 @@ test('the backup store keeps a project’s files in its own bucket, out of the b
   await uploadBackup({ name: '2026-12-06.db', path: file })
   await uploadBackup({ name: '2026-12-06.db', path: file })
   expect(new TextDecoder().decode(store.buckets.get('cloudhatch-backups')!.objects.get('2026-12-06.db')!.body)).toBe('control plane copy')
+})
+
+test("a deleted project's buckets are emptied and deleted, and its backups with them", async () => {
+  const bucket = (await call('POST', '', { name: 'leftover' })).body
+  await runJobs()
+  store.buckets.get('leftover')!.objects.set('x', { body: new Uint8Array(1), modified: new Date() })
+  await backupStore.put(project!.id, 'db.dump', new Blob(['x']))
+  await deleteProjectBuckets(project!.id)
+  await runJobs()
+  expect(store.buckets.has('leftover')).toBe(false)
+  expect(store.buckets.has(`cloudhatch-backups-${project!.id}`)).toBe(false)
+  expect((await call('GET', `/${bucket.id}`)).status).toBe(404)
 })
 
 test('answers 404 for a project that does not exist, and 401 without a token', async () => {

@@ -5,7 +5,8 @@ import type { Handler, Handlers } from '@cloudhatch/jobs'
 import { type Bucket, bucketGrants, buckets } from '../db/buckets.schema'
 import { corsXml, expiryXml, identityActions, publicReadPolicy } from '../utils/bucket-config.util'
 import { deps } from './deps.service'
-import { bucketCall, setIdentity } from './object-store.service'
+import { deleteBackups } from './backup-store.service'
+import { bucketCall, emptyBucket, setIdentity } from './object-store.service'
 
 /** Sets the bucket's policy, CORS rules and lifecycle on the store to what the row says. Safe to run twice. */
 async function applySettings(bucket: Bucket) {
@@ -61,7 +62,8 @@ export const bucketJobs: Handlers = {
     await settle(bucket.id, { status: 'available' })
     return { done: true }
   }),
-  // `start` deletes the bucket and its row (and so its grants), then `identities` updates the keys that had them.
+  // `start` deletes the bucket (emptying it first when its project is being deleted) and its row, and so its
+  // grants; then `identities` updates the keys that had them.
   'bucket.delete': orError(async (job) => {
     if (job.step === 'identities') {
       for (const key of job.state.keys as string[]) await syncIdentity(key)
@@ -70,11 +72,16 @@ export const bucketJobs: Handlers = {
     const bucket = await load(job.resourceId)
     if (!bucket) return { done: true }
     const keys = (await db.select({ key: bucketGrants.accessKeyId }).from(bucketGrants).where(eq(bucketGrants.bucketId, bucket.id))).map((g) => g.key)
+    if (job.state.purge) await emptyBucket(bucket.name)
     await bucketCall('DELETE', bucket.name, { ok: [404] })
     await db.delete(buckets).where(eq(buckets.id, bucket.id))
     await releaseQuota(bucket.projectId, 'buckets', 1)
     return { next: 'identities', state: { keys } }
   }),
+  async 'backups.delete'(job) {
+    await deleteBackups(job.resourceId)
+    return { done: true }
+  },
   async 'bucket.grant'(job) {
     await syncIdentity(String(job.state.accessKeyId))
     return { done: true }

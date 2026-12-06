@@ -31,6 +31,9 @@ Commands:
   uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete its database and node config
                         (stop the service first). Incus and its instances stay
   plan, apply, stacks   Plan and apply YAML stacks through the API (cloudhatch plan --help)
+  upgrade [--to <version>] [--yes]
+                        Show what a release changes (migrations, changed defaults), then upgrade and restart;
+                        upgrade the control plane first, then the nodes one at a time
 `
 
 // Stacks go through the API, the same on every platform (services/stacks-cli.service.ts).
@@ -38,6 +41,16 @@ if (['plan', 'apply', 'stacks'].includes(process.argv[2] ?? '')) {
   const { runStacksCli } = await import('./services/stacks-cli.service')
   process.exit(
     await runStacksCli(process.argv.slice(2)).catch((error) => {
+      console.error((error as Error).message)
+      return 1
+    }),
+  )
+}
+
+if (process.argv[2] === 'upgrade') {
+  const { runUpgrade } = await import('./services/upgrade.service')
+  process.exit(
+    await runUpgrade(process.argv.slice(3)).catch((error) => {
       console.error((error as Error).message)
       return 1
     }),

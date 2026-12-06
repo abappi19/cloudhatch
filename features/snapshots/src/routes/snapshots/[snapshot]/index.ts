@@ -1,7 +1,7 @@
 import { Elysia } from 'elysia'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { projectScope } from '@cloudhatch/feature-projects'
-import { deleteSnapshot, getSnapshot } from '../../services/snapshots.service'
+import { deleteSnapshot, getSnapshot } from '../../../services/snapshots.service'
 import { restoreRoute } from './restore.route'
 
 export const snapshotRoutes = new Elysia({ prefix: '/:snapshot' })

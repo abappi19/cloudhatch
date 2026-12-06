@@ -1,9 +1,11 @@
 import { Elysia } from 'elysia'
-import { snapshotsRoutes } from './routes'
+import { routes } from './routes'
 import './services/project-hooks.service'
 
-/** Volume snapshots, under /v1/projects/:project/snapshots. */
-export const snapshotsFeature = new Elysia({ name: 'feature-snapshots' }).use(snapshotsRoutes)
+/** Snapshots of volumes and of instances, under /v1/projects/:project/snapshots and /instance-snapshots. */
+export const snapshotsFeature = new Elysia({ name: 'feature-snapshots' }).use(routes)
 
 export { snapshotJobs } from './services/snapshot-jobs.service'
+export { instanceSnapshotJobs } from './services/instance-snapshot-jobs.service'
 export { snapshots, type Snapshot } from './db/snapshots.schema'
+export { instanceSnapshots, type InstanceSnapshot } from './db/instance-snapshots.schema'

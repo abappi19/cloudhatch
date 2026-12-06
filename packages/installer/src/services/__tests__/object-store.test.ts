@@ -31,5 +31,9 @@ test('installs the pinned SeaweedFS for the arch, with its checksum, as a servic
   expect(unit.content).toContain('DynamicUser=yes\nStateDirectory=cloudhatch/seaweedfs\n')
   expect(unit.content).not.toContain('User=root')
   expect(steps.find((s) => 'write' in s && s.write.endsWith('run.sh'))).toMatchObject({ content: expect.stringContaining('weed" server') })
+  // The service's dynamic user can reach run.sh before the service starts: the folders are made under umask 077.
+  const open = steps.findIndex((s) => 'run' in s && s.run.join(' ') === 'chmod 755 /opt/cloudhatch /opt/cloudhatch/seaweedfs /opt/cloudhatch/seaweedfs/4.56')
+  expect(open).toBeGreaterThan(0)
+  expect(open).toBeLessThan(steps.findIndex((s) => 'run' in s && s.run.includes('enable')))
   expect(() => objectStoreSteps('riscv64')).toThrow('no build for riscv64')
 })

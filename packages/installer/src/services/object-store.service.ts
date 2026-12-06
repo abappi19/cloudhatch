@@ -55,6 +55,12 @@ export function objectStoreKeys(path = OBJECT_STORE_ENV) {
   }
 }
 
+/**
+ * Lets the service's dynamic user reach run.sh and weed: the folders are made under cloudhatch's umask 077,
+ * so they would be root's alone, and systemd fails with 203/EXEC.
+ */
+const OPEN_HOME: InstallStep = { run: ['chmod', '755', '/opt/cloudhatch', '/opt/cloudhatch/seaweedfs', HOME] }
+
 /** The steps that install SeaweedFS from its manifest and run it as a service with the key in `OBJECT_STORE_ENV`. */
 export function objectStoreSteps(arch = machineFacts().arch): InstallStep[] {
   const file = manifest.files[`linux-${arch}` as keyof typeof manifest.files]
@@ -84,6 +90,7 @@ WantedBy=multi-user.target
     { run: ['tar', '-xzf', `${HOME}/weed.tar.gz`, '-C', HOME, manifest.binary] },
     { write: `${HOME}/run.sh`, content: runScript },
     { run: ['chmod', '755', `${HOME}/run.sh`] },
+    OPEN_HOME,
     { write: `/etc/systemd/system/${UNIT}.service`, content: unit },
     { run: ['systemctl', 'daemon-reload'] },
     { run: ['systemctl', 'enable', '--now', UNIT] },
@@ -91,10 +98,13 @@ WantedBy=multi-user.target
 }
 
 /**
- * Gives this machine its object store: the key (into this process's environment too), then, as root and
- * once, SeaweedFS and its service. Call it before core's env loads, so the control plane has the key.
+ * Gives this machine its object store: the key (into this process's environment too), then, as root,
+ * SeaweedFS and its service, installed once and started again while it is down. Call it before core's env loads, so the control plane has the key.
  */
-export async function prepareObjectStore() {
+export async function prepareObjectStore(running = () => Bun.spawnSync(['systemctl', 'is-active', '--quiet', UNIT]).success) {
   objectStoreKeys()
-  if (process.getuid?.() === 0 && !existsSync(`${HOME}/${manifest.binary}`)) await runSteps(objectStoreSteps())
+  if (process.getuid?.() !== 0) return
+  if (!existsSync(`${HOME}/${manifest.binary}`)) await runSteps(objectStoreSteps())
+  // Installed but down, as an install with the folders closed left it: open them and start it again.
+  else if (!running()) await runSteps([OPEN_HOME, { run: ['systemctl', 'restart', UNIT] }])
 }

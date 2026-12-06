@@ -13,12 +13,11 @@ StateDirectory=cloudhatch
 WorkingDirectory=/var/lib/cloudhatch
 Restart=on-failure
 # Hardening that leaves serve its job: it installs packages, writes /etc and loads kernel modules (wg), so
-# no ProtectSystem or ProtectKernelModules.
+# no ProtectSystem or ProtectKernelModules; and it checks /dev/kvm, which ProtectClock's device list hides.
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectHome=yes
 UMask=0077
-ProtectClock=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
 RestartSec=5

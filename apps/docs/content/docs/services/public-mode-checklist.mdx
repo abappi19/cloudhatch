@@ -15,7 +15,7 @@ Go through this list before you point a public domain at cloudhatch.
 - [ ] Port 80 is open for Let's Encrypt's checks and the redirect to HTTPS.
 - [ ] The host firewall leaves open only what you serve: the HTTPS port, port 80, the S3 endpoint if buckets are used from outside, port 53 (UDP and TCP) if the cluster serves [DNS zones](/docs/services/dns), and UDP 51820 between nodes. VictoriaMetrics, VictoriaLogs, PowerDNS's API and the object store's admin ports listen on 127.0.0.1 only; keep them there.
 - [ ] [Database backups](/docs/services/cluster-operations) run and are copied off the machine, and you have tried a restore.
-- [ ] cloudhatch runs as the packaged systemd service, which runs it with `NoNewPrivileges`, a private `/tmp`, no access to `/home`, a `077` umask, and SUID, personality and clock changes locked.
+- [ ] cloudhatch runs as the packaged systemd service, which runs it with `NoNewPrivileges`, a private `/tmp`, no access to `/home`, a `077` umask, and SUID and personality changes locked.
 
 ## What public mode turns on
 

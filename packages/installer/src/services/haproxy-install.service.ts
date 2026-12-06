@@ -41,14 +41,28 @@ export const HAPROXY: PackageNames = {
   emerge: ['net-proxy/haproxy'],
 }
 
+/**
+ * Gives systemd's haproxy its runtime folder on every start: the distro's config, there until the agent
+ * writes ours, binds its admin socket in /run/haproxy, which only boot's tmpfiles make, so a fresh install
+ * failed to start until a reboot.
+ */
+const RUNTIME_DIR: InstallStep[] = [
+  { write: '/etc/systemd/system/haproxy.service.d/cloudhatch.conf', content: '[Service]\nRuntimeDirectory=haproxy\nRuntimeDirectoryPreserve=yes\n' },
+  { run: ['systemctl', 'daemon-reload'] },
+]
+
 /** The steps that install HAProxy from the distro (vendor/haproxy/2.6) and start it; the agent writes its config. */
 export function haproxySteps(os: OsRelease, which?: (bin: string) => string | null, init: InitSystem = initSystem()): InstallStep[] {
-  return [...nativeInstall(os, 'HAProxy', HAPROXY, which), ...startService(init, { systemd: 'haproxy', openrc: 'haproxy' })]
+  return [
+    ...nativeInstall(os, 'HAProxy', HAPROXY, which),
+    ...(init === 'systemd' ? RUNTIME_DIR : []),
+    ...startService(init, { systemd: 'haproxy', openrc: 'haproxy' }),
+  ]
 }
 
-/** Makes this machine an edge: the control plane's ports moved, then, as root and once, HAProxy. */
-export async function prepareEdge() {
+/** Makes this machine an edge: the control plane's ports moved, then, as root, HAProxy, installed and started again while it isn't running. */
+export async function prepareEdge(running = () => Bun.spawnSync(['systemctl', 'is-active', '--quiet', 'haproxy']).success) {
   if (process.getuid?.() !== 0) return
   edgePorts()
-  if (!Bun.which('haproxy')) await runSteps(haproxySteps(machineFacts().os))
+  if (!Bun.which('haproxy') || !running()) await runSteps(haproxySteps(machineFacts().os))
 }

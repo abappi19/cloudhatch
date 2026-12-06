@@ -45,6 +45,8 @@ test('Fedora: dnf, then Incus started; RHEL clones have no Incus package and go 
     'dnf install -y wireguard-tools',
     'dnf install -y qemu-img',
     'dnf install -y haproxy',
+    'write /etc/systemd/system/haproxy.service.d/cloudhatch.conf',
+    'systemctl daemon-reload',
     'systemctl enable --now haproxy',
   ])
   expect(hostPath(parseOsRelease(ROCKY), systemd)).toEqual({ vm: 'rocky 9.5 has no package for Incus' })
@@ -58,6 +60,8 @@ test('Arch and its derivatives: pacman', () => {
     'pacman -S --needed --noconfirm wireguard-tools',
     'pacman -S --needed --noconfirm qemu-img',
     'pacman -S --needed --noconfirm haproxy',
+    'write /etc/systemd/system/haproxy.service.d/cloudhatch.conf',
+    'systemctl daemon-reload',
     'systemctl enable --now haproxy',
   ])
 })
@@ -70,6 +74,8 @@ test('openSUSE: zypper', () => {
     'zypper -n in wireguard-tools',
     'zypper -n in qemu-tools',
     'zypper -n in haproxy',
+    'write /etc/systemd/system/haproxy.service.d/cloudhatch.conf',
+    'systemctl daemon-reload',
     'systemctl enable --now haproxy',
   ])
 })

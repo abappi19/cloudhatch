@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { PreviewBadge } from '../preview-badge.ui'
 
+vi.mock('../../../consts/services.const', async (original) => ({ ...(await original<object>()), PREVIEW: new Set(['sites']) })) // none is Preview now
 afterEach(cleanup)
 
 test('only the services on the Preview list get the badge', () => {

@@ -5,6 +5,7 @@ import { useApplyStack, usePlanStack } from '../hooks/use-stack'
 import { type StackValues, stackSchema } from '../schemas/stack.schema'
 import { toast } from '../stores/toast.store'
 import { cn } from '../utils/cn.util'
+import { ResourceTypesHelp } from './resource-types-help.component'
 import { Button } from './ui/button.ui'
 import { CodeEditor } from './ui/code-editor.ui'
 import { Field, Input } from './ui/field.ui'
@@ -42,32 +43,35 @@ export function StackEditor({ name, template }: { name?: string; template?: stri
   const real = changes?.filter((c) => c.action !== 'no-op') ?? []
   return (
     <div className="grid gap-4">
-      <Panel title="Template">
-        <form className="grid gap-4 p-4" onSubmit={form.handleSubmit((v) => plan.mutate(v))} onChange={() => plan.reset()}>
-          {!name && (
-            <Field label="Stack name" error={errors.name?.message}>
-              {(a) => <Input {...a} {...form.register('name')} autoFocus className="max-w-80" placeholder="app" />}
-            </Field>
-          )}
-          <Controller
-            control={form.control}
-            name="template"
-            render={({ field }) => (
-              <div className="grid gap-1">
-                <span className="font-medium">YAML</span>
-                <CodeEditor aria-label="Template" value={field.value} onChange={(e) => field.onChange(e.target.value)} aria-invalid={!!errors.template} />
-                {errors.template && <p className="text-xs text-danger">{errors.template.message}</p>}
-              </div>
+      <div className="grid gap-4 xl:grid-cols-[1fr_20rem]">
+        <Panel title="Template">
+          <form className="grid gap-4 p-4" onSubmit={form.handleSubmit((v) => plan.mutate(v))} onChange={() => plan.reset()}>
+            {!name && (
+              <Field label="Stack name" error={errors.name?.message}>
+                {(a) => <Input {...a} {...form.register('name')} autoFocus className="max-w-80" placeholder="app" />}
+              </Field>
             )}
-          />
-          {plan.error && <pre className="text-danger whitespace-pre-wrap">{plan.error.message}</pre>}
-          <div>
-            <Button type="submit" variant={changes ? 'secondary' : 'primary'} disabled={plan.isPending}>
-              Plan
-            </Button>
-          </div>
-        </form>
-      </Panel>
+            <Controller
+              control={form.control}
+              name="template"
+              render={({ field }) => (
+                <div className="grid gap-1">
+                  <span className="font-medium">YAML</span>
+                  <CodeEditor aria-label="Template" value={field.value} onChange={(e) => field.onChange(e.target.value)} aria-invalid={!!errors.template} />
+                  {errors.template && <p className="text-xs text-danger">{errors.template.message}</p>}
+                </div>
+              )}
+            />
+            {plan.error && <pre className="text-danger whitespace-pre-wrap">{plan.error.message}</pre>}
+            <div>
+              <Button type="submit" variant={changes ? 'secondary' : 'primary'} disabled={plan.isPending}>
+                Plan
+              </Button>
+            </div>
+          </form>
+        </Panel>
+        <ResourceTypesHelp />
+      </div>
       {changes && (
         <Panel
           title={real.length ? `Change set: ${real.length} ${real.length === 1 ? 'change' : 'changes'}` : 'Change set: nothing to change'}

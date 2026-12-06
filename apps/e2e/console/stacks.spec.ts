@@ -5,6 +5,9 @@ import { expect, test } from '@playwright/test'
 test('a stack: plan shows the change set, apply makes it', async ({ page }) => {
   await page.goto('/stacks/new')
   await page.getByLabel('Stack name').fill('net')
+  await page.getByLabel('Filter resource types').fill('sub')
+  await page.getByText('subnet', { exact: true }).click()
+  await expect(page.getByText('An address range in a VPC')).toBeVisible()
   await page.getByRole('button', { name: 'Plan' }).click()
   const changes = page.getByRole('region').filter({ hasText: 'Change set' })
   await expect(page.getByRole('row', { name: /create network vpc/ })).toBeVisible()

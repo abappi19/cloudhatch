@@ -89,6 +89,28 @@ async function answer(method: string, path: string, query: URLSearchParams, body
     return json({ ok: true })
   }
   if (path === '/v1/projects') return json(projects)
+  if (path === '/v1/resource-types')
+    return json([
+      {
+        type: 'vpc',
+        description: 'A private network',
+        input: { properties: { name: { type: 'string' }, cidr: { type: 'string', description: 'Such as 10.0.0.0/16' } }, required: ['name', 'cidr'] },
+        outputs: ['id'],
+        replaceOn: ['cidr'],
+        updatable: false,
+      },
+      {
+        type: 'subnet',
+        description: 'An address range in a VPC',
+        input: {
+          properties: { vpcId: { type: 'string' }, name: { type: 'string' }, cidr: { type: 'string' }, nat: { type: 'boolean' } },
+          required: ['vpcId', 'name', 'cidr'],
+        },
+        outputs: ['id'],
+        replaceOn: [],
+        updatable: false,
+      },
+    ])
   if (path === '/v1/instance-types') return json(instanceTypes)
   if (path === '/v1/cluster/health') return json(health())
   if (path === '/v1/cluster/backups' && method === 'POST') {
@@ -163,6 +185,12 @@ async function answer(method: string, path: string, query: URLSearchParams, body
     return json(row, 201)
   }
   const [kind, id, action] = rest.split('/') as [string, string?, string?]
+  // The mock's preview checks only that there are five fields, then answers the next five hours.
+  if (kind === 'schedules' && id === 'preview') {
+    if (String(body.cron).trim().split(/\s+/).length !== 5)
+      return fail(400, `${body.cron} needs five fields: minute, hour, day of month, month and day of week.`)
+    return json({ runs: Array.from({ length: 5 }, (_, i) => new Date(Math.ceil(Date.now() / 3600_000 + i) * 3600_000).toISOString()) })
+  }
   // Stacks go by name. A plan creates each resource the template names that the stack doesn't have yet.
   if (kind === 'stacks' && id) {
     const stack = data.stacks!.find((s) => s.name === id)

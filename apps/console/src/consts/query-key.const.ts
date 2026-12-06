@@ -12,6 +12,8 @@ export const QUERY_KEYS = {
   records: (project: string, zone: string) => ['resources', project, 'dns-zones', zone, 'records'],
   stack: (project: string, name: string) => ['resources', project, 'stacks', name],
   drift: (project: string, name: string) => ['resources', project, 'stacks', name, 'drift'],
+  schedulePreview: (project: string, cron: string, timeZone: string) => ['schedule-preview', project, cron, timeZone],
+  resourceTypes: ['resource-types'],
   runs: (project: string, id: string) => ['resources', project, 'schedules', id, 'runs'],
   secret: (project: string, id: string) => ['resources', project, 'secrets', id],
   secretValue: (project: string, id: string) => ['resources', project, 'secrets', id, 'value'],

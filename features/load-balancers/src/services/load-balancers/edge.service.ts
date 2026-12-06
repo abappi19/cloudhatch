@@ -1,9 +1,16 @@
 import { eq } from 'drizzle-orm'
+import { env } from '@cloudhatch/core/consts/env'
 import { db } from '@cloudhatch/db'
 import { nodes } from '@cloudhatch/db/schema/nodes.schema'
+import { getExposure } from '@cloudhatch/feature-exposure'
+import { unseal } from '@cloudhatch/feature-iam'
 import { callAgent } from '@cloudhatch/feature-nodes'
+import { SITES_HTTPS_BIND, sitesHaproxy } from '@cloudhatch/feature-sites'
 import { HAPROXY_PATH } from '@cloudhatch/protocol/haproxy'
-import type { ApplyHaproxy } from './load-balancer-jobs.service'
+import { loadBalancers } from '../../db/load-balancers.schema'
+import { renderEdge } from '../../utils/edge.util'
+import { renderHaproxy } from '../../utils/haproxy.util'
+import { type ApplyHaproxy, groupsOf } from './load-balancer-jobs.service'
 
 /**
  * Sends the HAProxy config to every ready edge node's agent, or to every ready node when none has the
@@ -20,3 +27,25 @@ export const haproxyOnEdgeNodes: ApplyHaproxy = async (files) => {
     if (status !== 200) throw new Error(`Node ${node.name} refused the HAProxy config: ${(body as { error?: string } | null)?.error ?? status}`)
   }
 }
+
+/**
+ * The edge nodes' whole HAProxy config: every HAProxy load balancer that isn't being deleted, the console
+ * and ACME on ports 80 and 443, and the sites (features/sites).
+ */
+export async function edgeConfig() {
+  const live = (await db.select().from(loadBalancers).where(eq(loadBalancers.engine, 'haproxy'))).filter((lb) => lb.status !== 'deleting')
+  const unsealed = live.map((lb) => ({ ...lb, certificates: Object.fromEntries(Object.entries(lb.certificates).map(([port, pem]) => [port, unseal(pem)])) }))
+  const balancers = renderHaproxy(unsealed, await groupsOf(live))
+  const sites = await sitesHaproxy()
+  const edge = renderEdge({
+    consoleDomain: (await getExposure())?.domain ?? undefined,
+    console: `127.0.0.1:${env.CLOUDHATCH_HTTPS_PORT}`,
+    acme: `127.0.0.1:${env.CLOUDHATCH_HTTP_PORT}`,
+    sitesHttp: sites.config !== '',
+    sitesHttps: Object.keys(sites.certificates).length ? SITES_HTTPS_BIND : undefined,
+  })
+  return { config: [balancers.config, edge, sites.config].filter(Boolean).join('\n'), certificates: { ...balancers.certificates, ...sites.certificates } }
+}
+
+/** Renders the edge config and sends it to the edge nodes: what load balancer and site jobs run after a change. */
+export const applyEdgeConfig = async (send: ApplyHaproxy = haproxyOnEdgeNodes) => send(await edgeConfig())

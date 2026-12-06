@@ -8,7 +8,7 @@ import { startFakeIncus } from '@cloudhatch/fake-incus'
 import { vpcJobs, vpcsFeature } from '@cloudhatch/feature-vpcs'
 import { incus } from '@cloudhatch/incus'
 import { runOne } from '@cloudhatch/jobs'
-import { loadBalancerJobs, loadBalancersFeature } from '../index'
+import { applyEdgeConfig, loadBalancerJobs, loadBalancersFeature } from '../index'
 
 const socket = join(tmpdir(), `cloudhatch-load-balancers-${process.pid}.sock`)
 export const fake = startFakeIncus(socket)
@@ -21,9 +21,10 @@ const handlers = {
   ...vpcJobs(client),
   ...loadBalancerJobs({
     incus: client,
-    haproxy: async (files) => {
-      Object.assign(edge, files)
-    },
+    applyEdge: () =>
+      applyEdgeConfig(async (files) => {
+        Object.assign(edge, files)
+      }),
   }),
 }
 

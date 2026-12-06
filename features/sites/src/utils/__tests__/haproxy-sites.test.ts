@@ -49,7 +49,9 @@ test('with a certificate, redirects HTTP to HTTPS and serves HTTPS with it', () 
   expect(certificates).toEqual({ 'site-0123456789abcdef0.pem': 'PEM' })
   expect(config).toContain('  http-request redirect scheme https code 301 if { hdr(host),field(1,:) -i www.example.com }')
   expect(config).toContain('  use_backend site-fedcba98765432100 if { hdr(host),field(1,:) -i new.example.org }') // no certificate yet: HTTP
-  expect(config).toContain('frontend sites-https\n  bind :443 ssl crt /etc/cloudhatch/haproxy/certs/site-0123456789abcdef0.pem\n  mode http\n')
+  expect(config).toContain(
+    'frontend sites-https\n  bind 127.0.0.1:9446 accept-proxy ssl crt /etc/cloudhatch/haproxy/certs/site-0123456789abcdef0.pem\n  mode http\n',
+  )
 })
 
 test('an SPA gets its index for paths without an extension, and a missing object goes to the error document', () => {

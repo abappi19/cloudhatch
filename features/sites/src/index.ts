@@ -19,5 +19,6 @@ export const sitesFeature = new Elysia({ name: 'feature-sites' })
 export { configureSites, type SiteDeps } from './services/deps.service'
 export { siteJobs, renewSiteCertificates } from './services/site-jobs.service'
 export { sitesHaproxy } from './services/render.service'
+export { SITES_HTTPS_BIND } from './consts/sites.const'
 export { deleteProjectSites } from './services/project-hooks.service'
 export { sites, type Site } from './db/sites.schema'

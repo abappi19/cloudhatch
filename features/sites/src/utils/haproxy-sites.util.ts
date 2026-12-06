@@ -1,5 +1,5 @@
 import { HAPROXY_CERT_DIR } from '@cloudhatch/protocol/haproxy'
-import { SITES_HTTPS_PORT, SITES_HTTP_PORT } from '../consts/sites.const'
+import { SITES_HTTPS_BIND, SITES_HTTP_PORT } from '../consts/sites.const'
 
 /** What the renderer needs of a verified site. `certificate` is its PEM (certificate, chain and key), once issued. */
 export type HaproxySite = {
@@ -49,7 +49,7 @@ export function renderSites(sites: HaproxySite[], upstreams: SiteUpstreams) {
 
   if (secure.length) {
     const crts = Object.keys(certificates).map((file) => `crt ${HAPROXY_CERT_DIR}/${file}`)
-    const https = [`frontend sites-https`, `  bind :${SITES_HTTPS_PORT} ssl ${crts.join(' ')}`, '  mode http']
+    const https = [`frontend sites-https`, `  bind ${SITES_HTTPS_BIND} accept-proxy ssl ${crts.join(' ')}`, '  mode http']
     for (const site of secure) https.push(`  use_backend ${site.id} if ${host([site.hostname])}`)
     sections.push(https.join('\n') + '\n')
   }

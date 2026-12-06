@@ -7,7 +7,15 @@ const next = (page: Page) => page.getByRole('button', { name: 'Next' }).click()
 test('a scheduled job: create one that calls a URL, then see a schedule’s run history', async ({ page }) => {
   await page.goto('/schedules/new')
   await page.getByLabel('Name').fill('ping')
+  await page.getByLabel('When (cron expression)').fill('0 3 *')
+  await expect(page.getByText('needs five fields')).toBeVisible()
   await page.getByRole('button', { name: 'Every 15 minutes' }).click()
+  await expect(
+    page
+      .getByText(/Next runs, in/)
+      .locator('..')
+      .getByRole('listitem'),
+  ).toHaveCount(5)
   await next(page)
   await next(page)
   await expect(page.getByText('Use an https:// address.')).toBeVisible()

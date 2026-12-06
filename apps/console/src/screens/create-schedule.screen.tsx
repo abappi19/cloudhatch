@@ -3,6 +3,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { CreateResource } from '../components/resource/create-resource.component'
 import { Field, Input, Select, Textarea } from '../components/ui/field.ui'
 import { useResources } from '../hooks/use-resources'
+import { useSchedulePreview } from '../hooks/use-schedule'
 import { type CreateScheduleValues, createScheduleSchema } from '../schemas/create-schedule.schema'
 import { createSchedule } from '../services/schedule.service'
 
@@ -80,6 +81,7 @@ export function CreateScheduleScreen() {
                   </button>
                 ))}
               </div>
+              <NextRuns cron={v.expression} timeZone={v.timeZone} />
               <Field label="Time zone">
                 {(a) => (
                   <Select {...a} {...register('timeZone')} className="max-w-80">
@@ -173,5 +175,28 @@ export function CreateScheduleScreen() {
         ['Does', `${TARGET_TEXT[v.target]}: ${where}`],
       ]}
     />
+  )
+}
+
+/** The next 5 runs of the expression as typed, in its time zone, or why the API refuses it. */
+function NextRuns({ cron, timeZone }: { cron: string; timeZone: string }) {
+  const { data, error, isFetching } = useSchedulePreview(cron, timeZone)
+  const at = new Intl.DateTimeFormat(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'short' })
+  return (
+    <div aria-live="polite" className="rounded border border-line p-3">
+      <p className="mb-1 text-xs text-muted">
+        Next runs, in {timeZone}
+        {isFetching ? '…' : ''}
+      </p>
+      {error ? (
+        <p className="text-danger">{error.message}</p>
+      ) : (
+        <ol className="grid gap-0.5">
+          {data?.runs.map((r) => (
+            <li key={String(r)}>{at.format(new Date(r))}</li>
+          ))}
+        </ol>
+      )}
+    </div>
   )
 }

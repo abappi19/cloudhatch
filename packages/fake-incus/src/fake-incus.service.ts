@@ -1,5 +1,6 @@
 import { rmSync } from 'node:fs'
 import { fakeNetworks } from './networks.service'
+import { fakeStorage } from './storage.service'
 
 // A fake Incus on a unix socket, for the tests and machines without Incus. It answers the calls
 // @cloudhatch/incus makes the way Incus does (https://linuxcontainers.org/incus/docs/main/rest-api/), with
@@ -33,11 +34,12 @@ const error = (code: number, message: string) => Response.json({ type: 'error', 
 const RUNNING = { status: 'Running', status_code: 103 } as const
 const STOPPED = { status: 'Stopped', status_code: 102 } as const
 
-/** Starts the fake on `socket`. `images` are the aliases it can create instances from. */
-export function startFakeIncus(socket: string, { images = ['debian/12'] }: { images?: string[] } = {}) {
+/** Starts the fake on `socket`. `images` are the aliases it can create instances from, `pools` its storage pools. */
+export function startFakeIncus(socket: string, { images = ['debian/12'], pools = ['default'] }: { images?: string[]; pools?: string[] } = {}) {
   const instances = new Map<string, Instance>()
   const operations = new Map<string, Operation>()
   const network = fakeNetworks()
+  const storage = fakeStorage(instances, pools)
   const published = new Map<string, { fingerprint: string; source: string }>() // images made from instances, by fingerprint
 
   const operation = (resource: string, err = '', metadata: Record<string, unknown> | null = null) => {
@@ -68,6 +70,15 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
       code < 300 ? sync(metadata) : error(code, String(metadata ?? 'Not allowed')),
     )
     if (networkAnswer) return networkAnswer
+    const storageAnswer = storage.handle(
+      req.method,
+      parts,
+      project,
+      body,
+      (code, metadata) => (code < 300 ? sync(metadata) : error(code, String(metadata ?? 'Not allowed'))),
+      operation,
+    )
+    if (storageAnswer) return storageAnswer
     if (area === 'images') {
       if (req.method === 'POST') {
         const source = instances.get(body.source?.name)
@@ -120,6 +131,10 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
       return operation(path)
     }
     if (sub === 'console' && req.method === 'GET') return new Response(`${instance.name} login: `, { headers: { 'content-type': 'application/octet-stream' } })
+    if (!sub && req.method === 'PUT') {
+      Object.assign(instance, { config: body.config ?? {}, devices: body.devices ?? {}, profiles: body.profiles ?? instance.profiles })
+      return operation(path)
+    }
     if (sub === 'state' && req.method === 'PUT') {
       Object.assign(instance, body.action === 'stop' ? STOPPED : RUNNING)
       return operation(path)
@@ -136,6 +151,8 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
     /** Networks, ACLs, and forwards and load balancers by `<network>/forwards` or `<network>/load-balancers`. */
     networks: network.networks,
     acls: network.acls,
+    /** Custom volumes by `<project>/<pool>/<name>`, each with its snapshots. */
+    volumes: storage.volumes,
     networkChildren: network.children,
     stop: async () => {
       await server.stop(true)

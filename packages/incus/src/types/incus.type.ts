@@ -41,6 +41,9 @@ export type InstancesPost = {
   start?: boolean
 }
 
+/** PUT replaces the instance's config, devices and profiles; send back what a GET gave, changed. */
+export type InstancePut = { config: Record<string, string>; devices: Record<string, Record<string, string>>; profiles: string[]; description?: string }
+
 export type InstanceStatePut = { action: 'start' | 'stop' | 'restart' | 'freeze' | 'unfreeze'; timeout?: number; force?: boolean }
 
 export type Operation = {

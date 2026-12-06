@@ -1,5 +1,6 @@
 import type { NetworkAcl, NetworkForward, NetworkLoadBalancer, NetworksPost, Network } from '../types/network.type'
-import type { Instance, InstanceStatePut, InstancesPost, IncusResponse, Operation, Server } from '../types/incus.type'
+import type { StorageVolume, StorageVolumePut, StorageVolumeSnapshot, StorageVolumesPost } from '../types/storage.type'
+import type { Instance, InstancePut, InstanceStatePut, InstancesPost, IncusResponse, Operation, Server } from '../types/incus.type'
 
 /** An error Incus answered with, or an operation that ended without success. `code` is Incus's HTTP-style code. */
 export class IncusError extends Error {
@@ -71,6 +72,8 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
       list: () => sync<Instance[]>('GET', '/1.0/instances?recursion=1'),
       get: (instance: string) => sync<Instance>('GET', name(instance)),
       create: (instance: InstancesPost) => async_('POST', '/1.0/instances', instance),
+      /** Replaces config, devices and profiles (PUT): what takes a device away, such as detaching a disk. */
+      replace: (instance: string, put: InstancePut) => async_('PUT', name(instance), put),
       setState: (instance: string, state: InstanceStatePut) => async_('PUT', `${name(instance)}/state`, state),
       delete: (instance: string) => async_('DELETE', name(instance)),
       /** Changes only the keys given, such as `limits.cpu` in `config` or the root disk's `size` in `devices`. */
@@ -90,6 +93,22 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
       loadBalancers: (network: string) => collection<NetworkLoadBalancer>(`/1.0/networks/${encodeURIComponent(network)}/load-balancers`),
     },
     networkAcls: collection<NetworkAcl>('/1.0/network-acls'),
+    /** Custom volumes in storage pool `pool` (block ones attach to VMs as disks), and each volume's snapshots. */
+    storage: (pool: string) => {
+      const base = `/1.0/storage-pools/${encodeURIComponent(pool)}/volumes/custom`
+      const one = (volume: string) => `${base}/${encodeURIComponent(volume)}`
+      return {
+        volumes: {
+          ...collection<StorageVolume, StorageVolumesPost>(base),
+          update: (volume: string, put: StorageVolumePut) => sync<null>('PUT', one(volume), put),
+          snapshots: (volume: string) => ({
+            list: () => sync<StorageVolumeSnapshot[]>('GET', `${one(volume)}/snapshots?recursion=1`),
+            create: (snapshot: string) => async_('POST', `${one(volume)}/snapshots`, { name: snapshot }),
+            delete: (snapshot: string) => async_('DELETE', `${one(volume)}/snapshots/${encodeURIComponent(snapshot)}`),
+          }),
+        },
+      }
+    },
     operations: {
       get: (id: string) => sync<Operation>('GET', `/1.0/operations/${id}`),
       /** Waits up to `timeout` seconds for the operation to end; throws if it failed. Returns it, still running if it timed out. */
@@ -105,3 +124,4 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
 export type Incus = ReturnType<typeof incus>
 export type * from '../types/incus.type'
 export type * from '../types/network.type'
+export type * from '../types/storage.type'

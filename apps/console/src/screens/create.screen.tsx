@@ -41,7 +41,8 @@ const CREATE: Record<string, ComponentType> = {
   schedules: CreateScheduleScreen,
   sites: CreateSiteScreen,
   stacks: CreateStackScreen,
-  registries: () => <CreateManagedServiceScreen kind="registries" />,
+  // Container registries: the API refuses them for now, so there is no wizard (`registries` stays in ENGINE for later).
+
   'access-keys': CreateAccessKeyScreen,
   users: CreateUserScreen,
   'key-pairs': CreateKeyPairScreen,

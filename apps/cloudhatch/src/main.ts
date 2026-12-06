@@ -284,6 +284,6 @@ try {
     process.exitCode = command && !values.help ? 1 : 0
   }
 } catch (error) {
-  console.error((error as Error).message)
+  if (!(error as { shown?: boolean }).shown) console.error((error as Error).message)
   process.exitCode = 1
 }

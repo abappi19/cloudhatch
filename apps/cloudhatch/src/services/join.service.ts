@@ -7,7 +7,7 @@ import { newNodeKey } from '@cloudhatch/protocol/node-key'
 import { caFingerprint, joinToken } from '@cloudhatch/protocol'
 import type { NodeConfig } from './config.service'
 import { systemCard } from '../utils/screens.util'
-import { step } from '../utils/tui.util'
+import { step, stop } from '../utils/tui.util'
 
 const LOCAL = ['localhost', '127.0.0.1']
 
@@ -38,8 +38,7 @@ export async function joinCluster(token: string, name: string): Promise<NodeConf
 }
 
 /** Prints the preflight checks. Returns whether every required one passed. */
-export function printPreflight() {
-  const facts = machineFacts()
+export function printPreflight(facts = machineFacts()) {
   const checks = preflight(facts)
   systemCard(facts, checks)
   return checks.every((c) => c.ok || !c.required)
@@ -50,9 +49,9 @@ export function printPreflight() {
  * sets Incus up as a cluster member later, through the agent, once the overlay has given the node its
  * address (plan, Decisions). Needs root. `forceNative` (the native path set) installs here even where the VM would be picked.
  */
-export async function prepareNode(forceNative = false) {
-  if (!printPreflight()) throw new Error('This machine can’t be a node yet: fix the checks marked ✗ above.')
-  const { os, host } = machineFacts()
+export async function prepareNode(forceNative = false, facts = machineFacts()) {
+  if (!printPreflight(facts)) throw stop('This machine can’t be a node yet.', 'Fix the checks marked ✗ above, then run this again.')
+  const { os, host } = facts
   const path = hostPath(os, host)
   if ('vm' in path && !forceNative) throw new Error(`${describePath(os, path)}. Run cloudhatch without sudo to start that VM.`)
   // An Incus already here is used whatever installed it, when it's new enough; the distro's own package is checked the same way.

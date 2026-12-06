@@ -131,6 +131,14 @@ export function endTasks() {
   tasks = []
 }
 
+/** Ends a run that can't start: the steps not run show as not needed, then a red box says why and `hint` what to do. The error it returns is marked shown. */
+export function stop(message: string, hint: string) {
+  endTasks()
+  if (plain()) console.log(`${badge('fail')} ${message}\n  ${hint}`)
+  else console.log(`${card('stopped', [message], { color: 'red' }).join('\n')}\n${paint('yellow', hint)}`)
+  return Object.assign(new Error(message), { shown: true })
+}
+
 let count = 0
 /**
  * Runs `fn` as a step: a spinner while it runs, then ✓ with the time it took, or ✗ with the end of the error

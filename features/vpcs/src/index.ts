@@ -29,7 +29,7 @@ export const vpcsFeature = new Elysia({ name: 'feature-vpcs' }).use(routes)
 export const vpcJobs = (incus: Incus): Handlers => ({ ...vpcDeleteJob, ...subnetJobs(incus), ...securityGroupJobs(incus), ...elasticIpJobs(incus) })
 
 export { nicDevice } from './services/nic.service'
-export { publicAddressOf } from './services/elastic-ips/elastic-ip.service'
+export { disassociateFromInstance, publicAddressOf } from './services/elastic-ips/elastic-ip.service'
 export { nextPublicAddress, publicAddressHolders } from './services/elastic-ips/public-pool.service'
 export { getSubnet } from './services/vpcs/subnet.service'
 export { getVpc } from './services/vpcs/vpc.service'

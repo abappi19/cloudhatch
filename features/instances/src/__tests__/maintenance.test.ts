@@ -11,7 +11,7 @@ vi.mock('@cloudhatch/feature-nodes', async () => {
   const { incus } = await import('@cloudhatch/incus')
   return { incusFor: (project?: string, target?: string) => incus({ socket, project, target }), removalChecks: [] }
 })
-vi.mock('@cloudhatch/feature-vpcs', () => ({ networkUsers: [], publicAddressOf: async () => undefined }))
+vi.mock('@cloudhatch/feature-vpcs', () => ({ networkUsers: [], disassociateFromInstance: async () => {}, publicAddressOf: async () => undefined }))
 const incus = fake(socket)
 
 const maintenance = (method: string, nodeId: string, query = '') =>

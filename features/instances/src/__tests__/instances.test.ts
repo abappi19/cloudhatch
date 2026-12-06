@@ -22,6 +22,7 @@ vi.mock('@cloudhatch/feature-nodes', async () => {
 const publicIps = vi.hoisted(() => new Map<string, string>())
 vi.mock('@cloudhatch/feature-vpcs', () => ({
   networkUsers: [],
+  disassociateFromInstance: async () => {},
   nicDevice: async (_: string, { subnetId, securityGroupIds = [] }: { subnetId: string; securityGroupIds?: string[] }) => {
     if (subnetId !== 'subnet-a') throw { response: 'Subnet not found' }
     return { type: 'nic', network: 'net-subnet-a', ...(securityGroupIds.length ? { 'security.acls': securityGroupIds.join(',') } : {}) }

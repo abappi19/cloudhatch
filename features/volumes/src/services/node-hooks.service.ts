@@ -1,6 +1,6 @@
 import { and, count, eq, isNotNull, ne } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
-import { moveBlockers } from '@cloudhatch/feature-instances'
+import { moveBlockers, terminationHooks } from '@cloudhatch/feature-instances'
 import { removalChecks } from '@cloudhatch/feature-nodes'
 import { volumes } from '../db/volumes.schema'
 
@@ -21,4 +21,12 @@ removalChecks.push(async (nodeId) => {
     .from(volumes)
     .where(and(eq(volumes.nodeId, nodeId), ne(volumes.status, 'deleting')))
   return row?.n ? `${row.n} volume${row.n === 1 ? '' : 's'} live on this node` : undefined
+})
+
+// Incus drops a terminated instance's disks with it, so its volumes are free to attach elsewhere or delete.
+terminationHooks.push(async (instanceId) => {
+  await db
+    .update(volumes)
+    .set({ status: 'available', instanceId: null })
+    .where(and(eq(volumes.instanceId, instanceId), eq(volumes.status, 'in-use')))
 })

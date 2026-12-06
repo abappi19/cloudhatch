@@ -65,3 +65,25 @@ test('a key pair, a VPC, a subnet and a security group; an instance in them with
   await waitFor(`/instances/${instance.id}`, (i) => i.state === 'terminated', 'the instance to terminate')
   expect(stack.incus.instances.has(instance.id)).toBe(false)
 })
+
+test('terminating an instance frees its volume and its elastic IP, so they can be deleted and released', async () => {
+  const vpc = (await inProject('POST', '/vpcs', { name: 'gone', cidr: '10.1.0.0/16' })).body
+  const subnet = (await inProject('POST', `/vpcs/${vpc.id}/subnets`, { name: 'web', cidr: '10.1.0.0/24' })).body
+  await waitFor(`/vpcs/${vpc.id}/subnets/${subnet.id}`, (s) => s.status === 'available', 'the subnet')
+  const launched = (await inProject('POST', '/instances', { name: 'gone-1', instanceType: 't-small', imageId: 'debian-12', subnetId: subnet.id })).body
+  const instance = await waitFor(`/instances/${launched.id}`, (i) => i.state === 'running' && i.privateIp, 'the instance to run')
+  const volume = (await inProject('POST', '/volumes', { name: 'gone-data', sizeGib: 1, instanceId: instance.id })).body
+  await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'available', 'the volume')
+  await inProject('POST', `/volumes/${volume.id}/attach`, { instanceId: instance.id })
+  await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'in-use', 'the volume to attach')
+  const eip = (await inProject('POST', '/elastic-ips', { address: '203.0.113.11' })).body
+  await inProject('PUT', `/elastic-ips/${eip.id}/association`, { subnetId: subnet.id, privateAddress: instance.privateIp, instanceId: instance.id })
+  await waitFor(`/elastic-ips/${eip.id}`, (e) => e.status === 'associated', 'the elastic IP to associate')
+
+  await inProject('DELETE', `/instances/${instance.id}`)
+  await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'available' && v.instanceId === null, 'the volume to be free')
+  await waitFor(`/elastic-ips/${eip.id}`, (e) => e.status === 'allocated', 'the elastic IP to be free')
+  expect(await inProject('DELETE', `/volumes/${volume.id}`)).toMatchObject({ status: 202 })
+  expect(await inProject('DELETE', `/elastic-ips/${eip.id}`)).toMatchObject({ status: 204 })
+  expect(await inProject('DELETE', `/vpcs/${vpc.id}/subnets/${subnet.id}`)).toMatchObject({ status: 202 })
+})

@@ -58,6 +58,6 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json
   -d '{ "subnetId": "subnet-…", "privateAddress": "10.0.1.5", "instanceId": "i-…" }'
 ```
 
-`DELETE …/association` disassociates it, and only then can it be released. Elastic IPs count against the `publicIps` [quota](/docs/concepts/projects#quotas).
+`DELETE …/association` disassociates it, and only then can it be released. Terminating the instance named in the association disassociates it too. Elastic IPs count against the `publicIps` [quota](/docs/concepts/projects#quotas).
 
 The fields are in the [VPCs](/docs/reference/api/vpcs), [Security groups](/docs/reference/api/security-groups) and [Elastic IPs](/docs/reference/api/elastic-ips) API references.

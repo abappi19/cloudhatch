@@ -32,12 +32,20 @@ export async function releaseUsage(projectId: string, usage: Usage) {
   for (const [resource, amount] of Object.entries(usage) as [QuotaResource, number][]) if (amount > 0) await releaseQuota(projectId, resource, amount)
 }
 
-/** Marks the instance terminated and gives its quota back, once: a step run again after a crash finds it terminated already. */
+/** What a feature frees once an instance is terminated, such as a volume attached to it. Features push one in. */
+export const terminationHooks: ((instanceId: string) => Promise<void>)[] = []
+
+/**
+ * Marks the instance terminated, gives its quota back and runs the termination hooks, once: a step run again
+ * after a crash finds it terminated already.
+ */
 export async function markTerminated(id: string) {
   const [gone] = await db
     .update(instances)
     .set({ state: 'terminated' })
     .where(and(eq(instances.id, id), ne(instances.state, 'terminated')))
     .returning()
-  if (gone) await releaseUsage(gone.projectId, instanceUsage(findInstanceType(gone.instanceType)!, rootDisk(gone)))
+  if (!gone) return
+  await releaseUsage(gone.projectId, instanceUsage(findInstanceType(gone.instanceType)!, rootDisk(gone)))
+  for (const hook of terminationHooks) await hook(id)
 }

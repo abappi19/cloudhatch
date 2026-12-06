@@ -1,0 +1,25 @@
+{
+  "name": "@cloudhatch/managed",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The managed services' engines (PostgreSQL, Valkey, NATS, Umami): what each runs, how it is checked, backed up and reached",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "bunx --bun vitest run"
+  },
+  "dependencies": {
+    "@cloudhatch/incus": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  }
+}

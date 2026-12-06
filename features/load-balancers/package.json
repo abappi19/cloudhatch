@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@cloudhatch/db": "workspace:*",
+    "@cloudhatch/feature-activity": "workspace:*",
     "@cloudhatch/feature-vpcs": "workspace:*",
     "@cloudhatch/incus": "workspace:*",
     "@cloudhatch/jobs": "workspace:*",

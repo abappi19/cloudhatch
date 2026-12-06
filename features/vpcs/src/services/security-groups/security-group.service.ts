@@ -6,6 +6,7 @@ import { securityGroups } from '../../db/security-groups.schema'
 import type { SecurityGroupRule } from '../../types/security-group.type'
 import { checkRule } from '../../utils/acl.util'
 import { getVpc } from '../vpcs/vpc.service'
+import { firstUser } from '../vpcs/users.service'
 
 type Rules = { ingress?: SecurityGroupRule[]; egress?: SecurityGroupRule[] }
 
@@ -71,6 +72,8 @@ export async function setRules(projectId: string, id: string, rules: Required<Ru
 export async function deleteSecurityGroup(projectId: string, id: string, actor: string) {
   const group = await getSecurityGroup(projectId, id)
   if (group.status === 'deleting') return group // its job is queued already
+  const user = await firstUser('security-group', id)
+  if (user) throw status(409, `The security group is still used by ${user}.`)
   await db.update(securityGroups).set({ status: 'deleting' }).where(eq(securityGroups.id, id))
   await enqueue({ kind: 'security-group.delete', resourceType: 'security-group', resourceId: id, projectId, actor })
   return { ...group, status: 'deleting' as const }

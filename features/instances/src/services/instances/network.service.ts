@@ -1,12 +1,20 @@
-import { and, eq, isNotNull, ne } from 'drizzle-orm'
+import { and, eq, isNotNull, ne, sql } from 'drizzle-orm'
 import { db } from '@cloudhatch/db'
 import { incusFor } from '@cloudhatch/feature-nodes'
 import { type NetworkUser, getSubnet, publicAddressOf } from '@cloudhatch/feature-vpcs'
 import { instances } from '../../db/instances.schema'
 import { type Instance, findInstance } from './instances.service'
 
-/** The instance still in subnet or VPC `id`, for features/vpcs to refuse deleting it (`instance i-…`), or undefined. */
+/** The instance still in subnet, VPC or security group `id`, for features/vpcs to refuse deleting it (`instance i-…`), or undefined. */
 export const instanceInNetwork: NetworkUser = async (kind, id) => {
+  if (kind === 'security-group') {
+    const [user] = await db
+      .select({ id: instances.id })
+      .from(instances)
+      .where(and(ne(instances.state, 'terminated'), sql`exists (select 1 from json_each(${instances.securityGroupIds}) where value = ${id})`))
+      .limit(1)
+    return user && `instance ${user.id}`
+  }
   const live = await db
     .select({ id: instances.id, projectId: instances.projectId, subnetId: instances.subnetId })
     .from(instances)

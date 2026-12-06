@@ -66,11 +66,15 @@ test('a key pair, a VPC, a subnet and a security group; an instance in them with
   expect(stack.incus.instances.has(instance.id)).toBe(false)
 })
 
-test('terminating an instance frees its volume and its elastic IP, so they can be deleted and released', async () => {
+test("terminating an instance frees its volume, elastic IP and security group, which can't be deleted while it runs", async () => {
   const vpc = (await inProject('POST', '/vpcs', { name: 'gone', cidr: '10.1.0.0/16' })).body
   const subnet = (await inProject('POST', `/vpcs/${vpc.id}/subnets`, { name: 'web', cidr: '10.1.0.0/24' })).body
   await waitFor(`/vpcs/${vpc.id}/subnets/${subnet.id}`, (s) => s.status === 'available', 'the subnet')
-  const launched = (await inProject('POST', '/instances', { name: 'gone-1', instanceType: 't-small', imageId: 'debian-12', subnetId: subnet.id })).body
+  const group = (await inProject('POST', '/security-groups', { vpcId: vpc.id, name: 'gone' })).body
+  await waitFor(`/security-groups/${group.id}`, (g) => g.status === 'available', 'the security group')
+  const launched = (
+    await inProject('POST', '/instances', { name: 'gone-1', instanceType: 't-small', imageId: 'debian-12', subnetId: subnet.id, securityGroupIds: [group.id] })
+  ).body
   const instance = await waitFor(`/instances/${launched.id}`, (i) => i.state === 'running' && i.privateIp, 'the instance to run')
   const volume = (await inProject('POST', '/volumes', { name: 'gone-data', sizeGib: 1, instanceId: instance.id })).body
   await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'available', 'the volume')
@@ -80,10 +84,12 @@ test('terminating an instance frees its volume and its elastic IP, so they can b
   await inProject('PUT', `/elastic-ips/${eip.id}/association`, { subnetId: subnet.id, privateAddress: instance.privateIp, instanceId: instance.id })
   await waitFor(`/elastic-ips/${eip.id}`, (e) => e.status === 'associated', 'the elastic IP to associate')
 
+  expect(await inProject('DELETE', `/security-groups/${group.id}`)).toMatchObject({ status: 409 }) // the instance uses it
   await inProject('DELETE', `/instances/${instance.id}`)
   await waitFor(`/volumes/${volume.id}`, (v) => v.status === 'available' && v.instanceId === null, 'the volume to be free')
   await waitFor(`/elastic-ips/${eip.id}`, (e) => e.status === 'allocated', 'the elastic IP to be free')
   expect(await inProject('DELETE', `/volumes/${volume.id}`)).toMatchObject({ status: 202 })
   expect(await inProject('DELETE', `/elastic-ips/${eip.id}`)).toMatchObject({ status: 204 })
+  expect(await inProject('DELETE', `/security-groups/${group.id}`)).toMatchObject({ status: 202 })
   expect(await inProject('DELETE', `/vpcs/${vpc.id}/subnets/${subnet.id}`)).toMatchObject({ status: 202 })
 })

@@ -9,6 +9,7 @@ export const loadBalancerNetworkUser: NetworkUser = async (kind, id) => {
     const [lb] = await db.select({ id: loadBalancers.id }).from(loadBalancers).where(eq(loadBalancers.subnetId, id)).limit(1)
     return lb && `load balancer ${lb.id}`
   }
+  if (kind !== 'vpc') return undefined
   const [group] = await db.select({ id: targetGroups.id }).from(targetGroups).where(eq(targetGroups.vpcId, id)).limit(1)
   return group && `target group ${group.id}`
 }

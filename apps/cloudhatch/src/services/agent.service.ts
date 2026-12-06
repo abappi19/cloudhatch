@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, statfsSync } from 'node:fs'
 import { availableParallelism, totalmem } from 'node:os'
 import { unixTransport } from '@cloudhatch/incus'
 import { INCUS_SOCKET } from '@cloudhatch/installer/consts/incus'
@@ -10,8 +10,15 @@ import { version } from '../../package.json'
 import type { NodeConfig } from './config.service'
 import { applyHaproxy } from './haproxy.service'
 
-const ARCH: Record<string, string> = { x64: 'amd64', arm64: 'arm64' }
+// Incus's names for the architectures, which the scheduler matches images against.
+const ARCH: Record<string, string> = { x64: 'x86_64', arm64: 'aarch64' }
 const MAX_RETRY_MS = 30_000
+
+/** The disk Incus keeps its storage on, in GB. */
+const disk = () => {
+  const fs = statfsSync(existsSync('/var/lib/incus') ? '/var/lib/incus' : '/')
+  return { diskGb: Math.floor((fs.blocks * fs.bsize) / 1024 ** 3), diskFreeGb: Math.floor((fs.bavail * fs.bsize) / 1024 ** 3) }
+}
 
 const hello = (): AgentFrame => ({
   type: 'hello',
@@ -21,6 +28,7 @@ const hello = (): AgentFrame => ({
   cpus: availableParallelism(),
   memoryMb: Math.floor(totalmem() / 1024 ** 2),
   kvm: existsSync('/dev/kvm'),
+  ...disk(),
 })
 
 /**
@@ -60,7 +68,7 @@ export function runAgent({ url, nodeId, secret }: NodeConfig, { socket = INCUS_S
     ws.onopen = () => {
       delay = 1000
       send(hello())
-      beat = setInterval(() => send({ type: 'heartbeat' }), HEARTBEAT_MS)
+      beat = setInterval(() => send({ type: 'heartbeat', diskFreeGb: disk().diskFreeGb }), HEARTBEAT_MS)
     }
     ws.onmessage = (event) => {
       const frame = JSON.parse(String(event.data)) as ControlFrame

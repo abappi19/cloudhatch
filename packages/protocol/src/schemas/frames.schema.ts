@@ -9,14 +9,16 @@ export const Hello = t.Object({
   type: t.Literal('hello'),
   protocol: t.Integer(),
   agentVersion: t.String(),
-  arch: t.String(),
+  arch: t.String(), // in Incus's names: x86_64, aarch64
   cpus: t.Integer(),
   memoryMb: t.Integer(),
   kvm: t.Boolean(),
+  diskGb: t.Integer(), // the disk under Incus's storage
+  diskFreeGb: t.Integer(),
 })
 
 /** Agent → control plane, every HEARTBEAT_MS. */
-export const Heartbeat = t.Object({ type: t.Literal('heartbeat') })
+export const Heartbeat = t.Object({ type: t.Literal('heartbeat'), diskFreeGb: t.Optional(t.Integer()) })
 
 /** Agent → control plane: the answer to the `call` with the same `id`. */
 export const Result = t.Object({

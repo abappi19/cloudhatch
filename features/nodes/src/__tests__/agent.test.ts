@@ -14,7 +14,7 @@ afterAll(() => {
   app.server?.stop(true)
 })
 
-const hello = { type: 'hello', protocol: PROTOCOL, agentVersion: '0.1.0', arch: 'amd64', cpus: 4, memoryMb: 8192, kvm: true }
+const hello = { type: 'hello', protocol: PROTOCOL, agentVersion: '0.1.0', arch: 'x86_64', cpus: 4, memoryMb: 8192, kvm: true, diskGb: 500, diskFreeGb: 320 }
 
 /** A hand-made agent: connects with the node's secret and keeps the frames it gets. */
 function agent(nodeId: string, secret: string) {
@@ -53,10 +53,12 @@ test('hello makes the node ready, calls go through the agent, and closing makes 
   expect(a.frames[0]).toEqual({ type: 'welcome', protocol: PROTOCOL })
   expect(await (await call('GET', `/v1/nodes/${nodeId}`, { headers: ADMIN })).json()).toMatchObject({
     status: 'ready',
-    arch: 'amd64',
+    arch: 'x86_64',
     cpus: 4,
     kvm: true,
     protocol: PROTOCOL,
+    diskGb: 500,
+    diskFreeGb: 320,
   })
 
   // The Incus client on the control plane sends a call; this agent answers it as Incus would.

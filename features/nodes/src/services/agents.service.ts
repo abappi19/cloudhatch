@@ -28,15 +28,8 @@ export async function onFrame(nodeId: string, ws: AgentSocket, frame: AgentFrame
     if (!accepts(frame.protocol)) return ws.close(4001, `This control plane speaks agent protocol ${PROTOCOL}; upgrade the node to match.`)
     connected.get(nodeId)?.ws.close(4002, 'Replaced by a newer connection from the same node.')
     connected.set(nodeId, { ws, pending: new Map() })
-    const { type: _, ...facts } = frame
-    const [node] = await touch(nodeId, {
-      arch: facts.arch,
-      cpus: facts.cpus,
-      memoryMb: facts.memoryMb,
-      kvm: facts.kvm,
-      agentVersion: facts.agentVersion,
-      protocol: facts.protocol,
-    })
+    const { type: _, ...facts } = frame // the hello's fields are the node's columns
+    const [node] = await touch(nodeId, facts)
     // A draining node stays draining when it reconnects.
     if (node && node.status !== 'draining') await touch(nodeId, { status: 'ready' })
     return send(ws, { type: 'welcome', protocol: PROTOCOL })
@@ -44,7 +37,7 @@ export async function onFrame(nodeId: string, ws: AgentSocket, frame: AgentFrame
   const connection = connected.get(nodeId)
   if (connection?.ws !== ws) return // nothing counts before `hello`, or from a replaced connection
   if (frame.type === 'heartbeat') {
-    const [node] = await touch(nodeId)
+    const [node] = await touch(nodeId, frame.diskFreeGb === undefined ? {} : { diskFreeGb: frame.diskFreeGb })
     if (node?.status === 'offline') await touch(nodeId, { status: 'ready' })
     return
   }

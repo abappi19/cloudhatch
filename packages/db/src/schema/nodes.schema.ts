@@ -10,10 +10,13 @@ export const nodes = sqliteTable('nodes', {
   name: text('name').notNull().unique(),
   roles: text('roles', { mode: 'json' }).$type<(typeof nodeRoles)[number][]>().notNull(),
   status: text('status', { enum: nodeStatuses }).notNull().default('joining'),
-  arch: text('arch'),
+  arch: text('arch'), // in Incus's names: x86_64, aarch64
   cpus: integer('cpus'),
   memoryMb: integer('memory_mb'),
   kvm: integer('kvm', { mode: 'boolean' }),
+  // The disk under Incus's storage, in GB: its size, and what's free as of the last heartbeat.
+  diskGb: integer('disk_gb'),
+  diskFreeGb: integer('disk_free_gb'),
   agentVersion: text('agent_version'),
   protocol: integer('protocol'),
   // The SHA-256 of the node's secret, which its agent sends to connect. Never the secret.

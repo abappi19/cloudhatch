@@ -5,9 +5,11 @@ import { Ec2Error, ec2Call } from '../utils/xml.util'
 
 type Group = Awaited<ReturnType<typeof listSecurityGroups>>[number]
 
-// One EC2 permission per rule: protocol, port range and the CIDR it allows.
+// One EC2 permission per rule: protocol, port range and the CIDR it allows. A tcp or udp rule without ports is
+// every port, which EC2 writes as 0 to 65535.
 const permission = (rule: SecurityGroupRule) => {
-  const [from, to] = (rule.ports ?? '').split('-')
+  const every = !rule.ports && (rule.protocol === 'tcp' || rule.protocol === 'udp')
+  const [from, to] = (every ? '0-65535' : (rule.ports ?? '')).split('-')
   return {
     ipProtocol: rule.protocol === 'all' ? '-1' : rule.protocol,
     fromPort: from || undefined,
@@ -23,7 +25,9 @@ function rules(params: Params) {
     const protocol = params[`IpPermissions.${n}.IpProtocol`]!
     const from = params[`IpPermissions.${n}.FromPort`]
     const to = params[`IpPermissions.${n}.ToPort`]
-    const ports = protocol === 'tcp' || protocol === 'udp' ? (from === to || !to ? from : `${from}-${to}`) : undefined
+    // 0 to 65535 is every port, as a rule without ports.
+    const ports =
+      protocol === 'tcp' || protocol === 'udp' ? (from === '0' && to === '65535' ? undefined : from === to || !to ? from : `${from}-${to}`) : undefined
     for (let m = 1; params[`IpPermissions.${n}.IpRanges.${m}.CidrIp`]; m++)
       found.push({
         protocol: protocol === '-1' ? 'all' : (protocol as SecurityGroupRule['protocol']),

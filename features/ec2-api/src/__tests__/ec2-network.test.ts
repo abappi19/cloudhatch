@@ -69,6 +69,16 @@ test('creates a security group, changes its rules, launches an instance behind i
   expect(await errorOf(ec2.send(new DescribeSecurityGroupsCommand({ GroupIds: [other.GroupId!] })))).toBe('InvalidGroup.NotFound')
 })
 
+test('a tcp permission from port 0 to 65535 is every port, and reads back the same way', async () => {
+  const { GroupId } = await ec2.send(new CreateSecurityGroupCommand({ GroupName: 'all-tcp', Description: 'Every TCP port', VpcId: vpc.id }))
+  const every = { IpProtocol: 'tcp', FromPort: 0, ToPort: 65535, IpRanges: [{ CidrIp: '10.0.0.0/16' }] }
+  await ec2.send(new AuthorizeSecurityGroupIngressCommand({ GroupId, IpPermissions: [every] }))
+  const [group] = (await ec2.send(new DescribeSecurityGroupsCommand({ GroupIds: [GroupId!] }))).SecurityGroups!
+  expect(group!.IpPermissions).toEqual([every])
+  await ec2.send(new RevokeSecurityGroupIngressCommand({ GroupId, IpPermissions: [every] }))
+  expect((await ec2.send(new DescribeSecurityGroupsCommand({ GroupIds: [GroupId!] }))).SecurityGroups![0]!.IpPermissions).toEqual([])
+})
+
 test('allocates an elastic IP, associates it with an instance and releases it', async () => {
   const run = await ec2.send(
     new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: 't-small' as _InstanceType, MinCount: 1, MaxCount: 1, SubnetId: subnet.id }),

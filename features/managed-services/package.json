@@ -23,6 +23,8 @@
     "@cloudhatch/jobs": "workspace:*",
     "@cloudhatch/managed": "workspace:*",
     "@cloudhatch/scheduler": "workspace:*",
+    "@nats-io/jetstream": "3.5.0",
+    "@nats-io/transport-node": "3.5.0",
     "drizzle-orm": "0.45.4"
   },
   "devDependencies": {

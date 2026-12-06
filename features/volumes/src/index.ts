@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia'
 import { volumesRoutes } from './routes'
 import './services/project-hooks.service'
+import './resources/volume.resource'
 
 /** Block volumes, under /v1/projects/:project/volumes. */
 export const volumesFeature = new Elysia({ name: 'feature-volumes' }).use(volumesRoutes)

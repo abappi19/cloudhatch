@@ -9,7 +9,7 @@ On a Mac, cloudhatch runs its node in a Lima VM (Debian 13) and forwards the con
 
 Commands:
   serve [--cpus <n>] [--memory <GiB>] [--disk <GiB>] [--port <port>]
-                        Create or start the VM, install cloudhatch in it, and keep it running until stopped
+                        Start the VM (creating it the first time) with cloudhatch installed in it, and keep it running until stopped
                         (brew services start cloudhatch runs this). The size applies when the VM is created:
                         by default half this Mac's CPUs and memory and a 100 GiB disk, and the console on port 8080
   init --non-interactive …
@@ -73,7 +73,7 @@ export async function runMac(argv: string[]) {
     return code
   }
   if (command === 'stop') {
-    console.log((await stopVm()) ? 'Stopped the VM. brew services stop cloudhatch keeps it stopped.' : 'The VM is not running.')
+    console.log((await stopVm()) ? 'Stopped the VM. brew services stop cloudhatch keeps it stopped.' : "The VM isn't running.")
     return 0
   }
   if (command === 'uninstall') {

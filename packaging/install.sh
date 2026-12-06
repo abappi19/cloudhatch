@@ -92,7 +92,7 @@ if [ -n "$token" ]; then
   if [ "$os" = Darwin ]; then run cloudhatch join "$token"; else as_root cloudhatch join "$token"; fi
   [ "$service" = systemd ] && as_root systemctl restart cloudhatch
   [ -z "$dry" ] || say "Dry run: nothing was installed."
-  say "cloudhatch is installed and joined the cluster. Check it with: cloudhatch status"
+  say "cloudhatch is installed and has joined the cluster. Check it with: cloudhatch status"
   exit 0
 fi
 
@@ -125,7 +125,7 @@ address=$(hostname -I 2>/dev/null | awk '{ print $1 }')
 say "cloudhatch is running. Open the console at http://${address:-localhost}:8080"
 setup_token=$(as_root journalctl -u cloudhatch -o cat --no-pager | awk '/one-time setup token/ { f = 1; next } f && NF { t = $1; f = 0 } END { print t }')
 if curl -fsS http://localhost:8080/v1/setup | grep -q '"done":true'; then
-  say "It is set up already: sign in there."
+  say "Setup is done already, so sign in there."
 elif [ -n "$setup_token" ]; then
   say "Finish setting up with this one-time setup token: $setup_token"
 fi

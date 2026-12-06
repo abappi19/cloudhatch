@@ -17,12 +17,12 @@ Commands:
                         in CLOUDHATCH_ADMIN_PASSWORD (as root when the roles include compute)
   status                Say whether cloudhatch runs here, the cluster's name, and whether Incus is set up
   preflight             Check whether this machine can be a node
-  join <token> [--name <name>]
-                        Install and set up Incus if needed and join the cluster (needs root); the service's
-                        serve then runs the agent
+  join [--name <name>]  Install Incus if needed and join the cluster with the token in CLOUDHATCH_JOIN_TOKEN or
+                        on stdin (needs root); the service's serve then runs the agent
   agent                 Run the agent of a node that has joined (needs root)
   restore <file>        Put a backup in place of the control plane's database (stop the service first); the
                         database it replaces is kept beside it
+  support-bundle [file] Write a .tar.gz of this machine's state, with secrets taken out, to share when debugging
   uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete its database and node config
                         (stop the service first). Incus and its instances stay
 ```

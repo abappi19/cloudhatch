@@ -12,6 +12,9 @@ import { Ec2Error, ec2ErrorResponse, ec2Response } from '../utils/xml.util'
 
 const actions = { ...instanceActions, ...catalogActions, ...keyPairActions, ...securityGroupActions, ...volumeActions, ...addressActions }
 
+/** The EC2 actions this API answers, for the docs' AWS coverage page. */
+export const ec2Actions = Object.keys(actions).toSorted()
+
 // The project is the region the request is signed for (`aws ec2 --region prj-… --endpoint-url …/ec2`).
 const signedRegion = (authorization: string | undefined) => authorization?.match(/Credential=[^/]+\/\d{8}\/([^/]+)\//)?.[1]
 

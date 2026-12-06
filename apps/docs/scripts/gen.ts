@@ -135,6 +135,18 @@ for (const [group, sections] of groups)
   )
 pages.set(join(API_DIR, 'meta.json'), `${JSON.stringify({ title: 'API', pages: [...groups.keys()].toSorted().map(slug) }, null, 2)}\n`)
 
+const { ec2Actions } = await import('@cloudhatch/feature-ec2-api')
+const { resourceTypes } = await import('@cloudhatch/resources')
+const { coveragePage } = await import('./aws-coverage')
+pages.set(
+  join(root, 'content/docs/aws/coverage.mdx'),
+  coveragePage(
+    spec,
+    ec2Actions,
+    resourceTypes().map((r) => r.type),
+  ),
+)
+
 const help = Bun.spawnSync(['bun', join(root, '../cloudhatch/src/main.ts'), '--help'])
   .stdout.toString()
   .trimEnd()

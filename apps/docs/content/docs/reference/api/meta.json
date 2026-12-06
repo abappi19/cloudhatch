@@ -4,6 +4,7 @@
     "activity",
     "analytics",
     "buckets",
+    "cluster",
     "compute",
     "dns",
     "elastic-ips",
@@ -20,6 +21,7 @@
     "secrets",
     "security-groups",
     "setup",
+    "sites",
     "snapshots",
     "vpcs",
     "volumes"

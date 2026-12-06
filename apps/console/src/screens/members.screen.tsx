@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { Quotas } from '../components/quotas.component'
+import { ServiceAccounts } from '../components/service-accounts.component'
 import { Button } from '../components/ui/button.ui'
 import { Field, Select } from '../components/ui/field.ui'
 import { Panel } from '../components/ui/panel.ui'
@@ -120,6 +122,8 @@ export function MembersScreen() {
           </Button>
         </form>
       </Panel>
+      <ServiceAccounts />
+      <Quotas />
     </div>
   )
 }

@@ -15,7 +15,7 @@ const ENGINE = {
   registries: { engine: 'zot', name: 'container registry', version: '2' },
 } as const
 
-const SIZE_TEXT = { small: '1 vCPU, 1 GB memory', medium: '2 vCPU, 4 GB memory', large: '4 vCPU, 8 GB memory' }
+const SIZE_TEXT = { small: '1 vCPU, 1 GB memory', medium: '2 vCPU, 4 GB memory', large: '4 vCPU, 16 GB memory' }
 
 /** One wizard for Postgres, Valkey and Queues: the managed services API, with the engine fixed by the page. */
 export function CreateManagedServiceScreen({ kind }: { kind: keyof typeof ENGINE }) {

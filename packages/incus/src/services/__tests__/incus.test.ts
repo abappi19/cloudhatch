@@ -39,3 +39,17 @@ test('throws IncusError for an error answer and for a failed operation', async (
   await expect(client.operations.wait(bad.id)).rejects.toBeInstanceOf(IncusError)
   await expect(client.operations.wait(bad.id)).rejects.toThrow('Image not found')
 })
+
+test('resizes an instance, reads its console log, and makes an image from it', async () => {
+  await client.operations.wait((await client.instances.create({ name: 'app-1', type: 'container', source: { type: 'image', alias: 'debian/12' } })).id)
+  await client.operations.wait((await client.instances.update('app-1', { config: { 'limits.cpu': '2' }, devices: { root: { size: '40GiB' } } })).id)
+  expect(await client.instances.get('app-1')).toMatchObject({ config: { 'limits.cpu': '2' }, devices: { root: { size: '40GiB' } } })
+  expect(await client.instances.consoleLog('app-1')).toContain('login:')
+  await expect(client.instances.consoleLog('missing')).rejects.toMatchObject({ code: 404 })
+
+  const published = await client.operations.wait((await client.images.publish('app-1')).id)
+  const fingerprint = String(published.metadata?.fingerprint)
+  await client.operations.wait((await client.instances.create({ name: 'app-2', type: 'container', source: { type: 'image', fingerprint } })).id)
+  await client.operations.wait((await client.images.delete(fingerprint)).id)
+  await expect(client.images.delete(fingerprint)).rejects.toMatchObject({ code: 404 })
+})

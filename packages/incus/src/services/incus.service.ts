@@ -12,7 +12,7 @@ export class IncusError extends Error {
   }
 }
 
-/** Sends one request to Incus and returns its status and parsed JSON body. */
+/** Sends one request to Incus and returns its status and its body: parsed JSON, or the text of a raw answer such as a console log. */
 export type IncusTransport = (method: string, path: string, body?: unknown) => Promise<{ status: number; body: unknown }>
 
 /** Talks to the Incus on this machine over its unix socket (`/var/lib/incus/unix.socket` on a node). */
@@ -21,7 +21,7 @@ export const unixTransport =
   async (method, path, body) => {
     const json = body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
     const res = await fetch(new URL(path, 'http://incus'), { method, unix: socket, ...json })
-    return { status: res.status, body: await res.json() }
+    return { status: res.status, body: res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text() }
   }
 
 /**
@@ -49,6 +49,13 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
     return answer.metadata
   }
   const name = (instance: string) => `/1.0/instances/${encodeURIComponent(instance)}`
+  // A raw answer, such as a console log, is text; an error is still Incus's JSON.
+  const text = async (path: string) => {
+    const { body } = await transport('GET', `${path}?project=${encodeURIComponent(project)}`)
+    if (typeof body === 'string') return body
+    const answer = body as IncusResponse<never>
+    throw new IncusError(answer.type === 'error' ? answer.error : `Expected text from GET ${path}`, answer.type === 'error' ? answer.error_code : 500)
+  }
   // A collection Incus answers synchronously, keyed by name or, for forwards and load balancers, address.
   const collection = <T, Post = T>(base: string) => ({
     list: () => sync<T[]>('GET', `${base}?recursion=1`),
@@ -66,6 +73,16 @@ export function incus({ socket, transport = unixTransport(socket!), project = 'd
       create: (instance: InstancesPost) => async_('POST', '/1.0/instances', instance),
       setState: (instance: string, state: InstanceStatePut) => async_('PUT', `${name(instance)}/state`, state),
       delete: (instance: string) => async_('DELETE', name(instance)),
+      /** Changes only the keys given, such as `limits.cpu` in `config` or the root disk's `size` in `devices`. */
+      update: (instance: string, patch: Pick<InstancesPost, 'config' | 'devices'>) => async_('PATCH', name(instance), patch),
+      /** What the instance has written to its console since it started. */
+      consoleLog: (instance: string) => text(`${name(instance)}/console`),
+    },
+    images: {
+      /** Makes an image from a stopped instance; the operation's `metadata.fingerprint` names it. */
+      publish: (instance: string, properties: Record<string, string> = {}) =>
+        async_('POST', '/1.0/images', { source: { type: 'instance', name: instance }, properties }),
+      delete: (fingerprint: string) => async_('DELETE', `/1.0/images/${fingerprint}`),
     },
     networks: {
       ...collection<Network, NetworksPost>('/1.0/networks'),

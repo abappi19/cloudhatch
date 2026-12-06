@@ -3,7 +3,7 @@ import { fakeNetworks } from './networks.service'
 
 // A fake Incus on a unix socket, for the tests and machines without Incus. It answers the calls
 // @cloudhatch/incus makes the way Incus does (https://linuxcontainers.org/incus/docs/main/rest-api/), with
-// the instances in memory. Operations finish at once; an unknown image fails its operation, as on Incus.
+// the instances in memory. Operations finish at once; an unknown image fails its operation, as on Incus. The console log is a login prompt.
 
 type Instance = {
   name: string
@@ -25,7 +25,7 @@ type Operation = {
   status_code: number
   err: string
   resources: Record<string, string[]>
-  metadata: null
+  metadata: Record<string, unknown> | null
 }
 
 const sync = (metadata: unknown) => Response.json({ type: 'sync', status: 'Success', status_code: 200, metadata })
@@ -38,8 +38,9 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
   const instances = new Map<string, Instance>()
   const operations = new Map<string, Operation>()
   const network = fakeNetworks()
+  const published = new Map<string, { fingerprint: string; source: string }>() // images made from instances, by fingerprint
 
-  const operation = (resource: string, err = '') => {
+  const operation = (resource: string, err = '', metadata: Record<string, unknown> | null = null) => {
     const op: Operation = {
       id: crypto.randomUUID(),
       class: 'task',
@@ -47,7 +48,7 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
       status_code: err ? 400 : 200,
       err,
       resources: { instances: [resource] },
-      metadata: null,
+      metadata,
     }
     operations.set(op.id, op)
     return Response.json({ type: 'async', status: 'Operation created', status_code: 100, operation: `/1.0/operations/${op.id}`, metadata: op }, { status: 202 })
@@ -67,6 +68,18 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
       code < 300 ? sync(metadata) : error(code, String(metadata ?? 'Not allowed')),
     )
     if (networkAnswer) return networkAnswer
+    if (area === 'images') {
+      if (req.method === 'POST') {
+        const source = instances.get(body.source?.name)
+        if (!source || source.project !== project) return error(404, 'Instance not found')
+        if (source.status === 'Running') return operation(`/1.0/instances/${source.name}`, 'Instance is running')
+        const fingerprint = new Bun.CryptoHasher('sha256').update(crypto.randomUUID()).digest('hex')
+        published.set(fingerprint, { fingerprint, source: source.name })
+        return operation(`/1.0/instances/${source.name}`, '', { fingerprint })
+      }
+      if (req.method === 'DELETE' && id && published.delete(id)) return operation(`/1.0/images/${id}`)
+      return error(404, 'Image not found')
+    }
     if (area !== 'instances') return error(404, 'Not found')
 
     if (!id) {
@@ -74,7 +87,8 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
       if (req.method === 'POST') {
         if (instances.has(body.name)) return error(409, `Instance "${body.name}" already exists`)
         const path = `/1.0/instances/${body.name}`
-        if (!images.includes(body.source?.alias)) return operation(path, 'Failed getting remote image info: Image not found')
+        if (!images.includes(body.source?.alias) && !published.has(body.source?.fingerprint))
+          return operation(path, 'Failed getting remote image info: Image not found')
         instances.set(body.name, {
           name: body.name,
           type: body.type ?? 'container',
@@ -99,6 +113,13 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
       instances.delete(instance.name)
       return operation(path)
     }
+    if (!sub && req.method === 'PATCH') {
+      Object.assign(instance.config, body.config)
+      for (const [device, keys] of Object.entries(body.devices ?? {}))
+        instance.devices[device] = { ...(instance.devices[device] as object), ...(keys as object) }
+      return operation(path)
+    }
+    if (sub === 'console' && req.method === 'GET') return new Response(`${instance.name} login: `, { headers: { 'content-type': 'application/octet-stream' } })
     if (sub === 'state' && req.method === 'PUT') {
       Object.assign(instance, body.action === 'stop' ? STOPPED : RUNNING)
       return operation(path)
@@ -110,6 +131,8 @@ export function startFakeIncus(socket: string, { images = ['debian/12'] }: { ima
   const server = Bun.serve({ unix: socket, fetch: handle })
   return {
     instances,
+    /** Images made from instances, by fingerprint. */
+    images: published,
     /** Networks, ACLs, and forwards and load balancers by `<network>/forwards` or `<network>/load-balancers`. */
     networks: network.networks,
     acls: network.acls,

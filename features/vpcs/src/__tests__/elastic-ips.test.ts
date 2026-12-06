@@ -1,0 +1,33 @@
+import { expect, test } from 'vitest'
+import { networkName } from '../index'
+import { call, fakeIncus, project, runJobs } from './fixtures'
+
+const { fake, client } = fakeIncus('elastic-ips')
+
+test('an elastic IP forwards to an address in a subnet while associated', async () => {
+  const p = await project('eip-a')
+  const vpc = (await call('POST', `/v1/projects/${p.id}/vpcs`, { name: 'eip', cidr: '10.60.0.0/16' })).body
+  const subnets = `/v1/projects/${p.id}/vpcs/${vpc.id}/subnets`
+  const subnet = (await call('POST', subnets, { name: 'pub', cidr: '10.60.1.0/24' })).body
+  await runJobs(client)
+  const base = `/v1/projects/${p.id}/elastic-ips`
+
+  expect(await call('POST', base, { address: 'nope' })).toMatchObject({ status: 400 })
+  const eip = await call('POST', base, { address: '203.0.113.7' })
+  expect(eip).toMatchObject({ status: 201, body: { address: '203.0.113.7', status: 'allocated' } })
+  expect(await call('POST', base, { address: '203.0.113.7' })).toMatchObject({ status: 409 })
+
+  const association = `${base}/${eip.body.id}/association`
+  expect(await call('PUT', association, { subnetId: subnet.id, privateAddress: '10.61.0.5' })).toMatchObject({ status: 400 })
+  expect(await call('PUT', association, { subnetId: subnet.id, privateAddress: '10.60.1.5', instanceId: 'i-1' })).toMatchObject({ status: 202 })
+  await runJobs(client)
+  expect(fake.networkChildren.get(`${networkName(subnet.id)}/forwards`)?.get('203.0.113.7')).toMatchObject({ config: { target_address: '10.60.1.5' } })
+  expect((await call('GET', `${base}/${eip.body.id}`)).body).toMatchObject({ status: 'associated', instanceId: 'i-1' })
+  expect(await call('DELETE', `${base}/${eip.body.id}`)).toMatchObject({ status: 409 })
+  expect(await call('DELETE', `${subnets}/${subnet.id}`)).toMatchObject({ status: 409 })
+
+  expect(await call('DELETE', association)).toMatchObject({ status: 202 })
+  await runJobs(client)
+  expect(fake.networkChildren.get(`${networkName(subnet.id)}/forwards`)?.size).toBe(0)
+  expect(await call('DELETE', `${base}/${eip.body.id}`)).toMatchObject({ status: 204 })
+})

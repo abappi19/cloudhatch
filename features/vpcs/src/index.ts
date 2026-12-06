@@ -1,0 +1,19 @@
+import { Elysia } from 'elysia'
+import type { Incus } from '@cloudhatch/incus'
+import type { Handlers } from '@cloudhatch/jobs'
+import { routes } from './routes'
+import { elasticIpJobs } from './services/elastic-ips/elastic-ip-jobs.service'
+import { securityGroupJobs } from './services/security-groups/security-group-jobs.service'
+import { subnetJobs } from './services/vpcs/subnet-jobs.service'
+
+/** VPCs, subnets, security groups and elastic IPs, under /v1/projects/:project. */
+export const vpcsFeature = new Elysia({ name: 'feature-vpcs' }).use(routes)
+
+/** The feature's job handlers, run against the cluster's Incus. */
+export const vpcJobs = (incus: Incus): Handlers => ({ ...subnetJobs(incus), ...securityGroupJobs(incus), ...elasticIpJobs(incus) })
+
+export { nicDevice } from './services/nic.service'
+export { getSubnet } from './services/vpcs/subnet.service'
+export { getVpc } from './services/vpcs/vpc.service'
+export { networkName } from './consts/network.const'
+export { contains, parseCidr, parseIp } from './utils/cidr.util'

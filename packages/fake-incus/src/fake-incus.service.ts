@@ -33,6 +33,8 @@ type Operation = {
 
 const sync = (metadata: unknown) => Response.json({ type: 'sync', status: 'Success', status_code: 200, metadata })
 const error = (code: number, message: string) => Response.json({ type: 'error', error: message, error_code: code }, { status: code })
+const SECUREBOOT = 'The image used by this instance is incompatible with secureboot. Please set security.secureboot=false on the instance'
+const refusesSecureboot = (config: Record<string, string>) => config['image.requirements.secureboot'] === 'false' && config['security.secureboot'] !== 'false'
 const RUNNING = { status: 'Running', status_code: 103 } as const
 const STOPPED = { status: 'Stopped', status_code: 102 } as const
 
@@ -149,12 +151,18 @@ export function startFakeIncus(
         const path = `/1.0/instances/${body.name}`
         if (!images.includes(body.source?.alias) && !published.has(body.source?.fingerprint))
           return operation(path, 'Failed getting remote image info: Image not found')
+        // As Incus does, a VM from an Alpine image records that it needs secureboot off, and won't start without it.
+        const config = {
+          ...(body.type === 'virtual-machine' && body.source?.alias?.startsWith('alpine/') ? { 'image.requirements.secureboot': 'false' } : {}),
+          ...body.config,
+        }
+        const blocked = refusesSecureboot(config)
         instances.set(body.name, {
           name: body.name,
           type: body.type ?? 'container',
-          ...(body.start ? RUNNING : STOPPED),
+          ...(body.start && !blocked ? RUNNING : STOPPED),
           architecture: 'x86_64',
-          config: body.config ?? {},
+          config,
           devices: body.devices ?? {},
           profiles: body.profiles ?? ['default'],
           project,
@@ -162,10 +170,10 @@ export function startFakeIncus(
           created_at: new Date().toISOString(),
         })
         // An address in the network its eth0 names (`ipv4.address` is the gateway, such as 10.1.2.1/24), else 10.0.0.x.
-        const config = network.networks.get(body.devices?.eth0?.network)?.config as Record<string, string> | undefined
-        const gateway = config?.['ipv4.address'] ?? '10.0.0.1/24'
+        const net = network.networks.get(body.devices?.eth0?.network)?.config as Record<string, string> | undefined
+        const gateway = net?.['ipv4.address'] ?? '10.0.0.1/24'
         addresses.set(body.name, `${gateway.split('.').slice(0, 3).join('.')}.${addresses.size + 2}`)
-        return operation(path)
+        return operation(path, body.start && blocked ? SECUREBOOT : '')
       }
     }
     const instance = id ? instances.get(id) : undefined
@@ -246,6 +254,7 @@ export function startFakeIncus(
       return operation(path)
     }
     if (sub === 'state' && req.method === 'PUT') {
+      if (body.action !== 'stop' && refusesSecureboot(instance.config)) return operation(path, SECUREBOOT)
       Object.assign(instance, body.action === 'stop' ? STOPPED : RUNNING)
       return operation(path)
     }

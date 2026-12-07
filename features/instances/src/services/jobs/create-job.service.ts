@@ -42,6 +42,7 @@ export const createInstance: Handler = async (job) => {
         config: {
           'limits.cpu': String(type.cpus),
           'limits.memory': `${type.memoryMb}MiB`,
+          ...(instance.kind === 'vm' && image.noSecureboot ? { 'security.secureboot': 'false' } : {}),
           ...(instance.userData ? { 'cloud-init.user-data': instance.userData } : {}),
           ...(publicKey ? { 'cloud-init.vendor-data': `#cloud-config\nssh_authorized_keys:\n  - ${publicKey}\n` } : {}),
         },

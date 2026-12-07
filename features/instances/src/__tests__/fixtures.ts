@@ -10,7 +10,7 @@ import { instanceJobs, instancesFeature } from '..'
 
 /** The fake Incus `incusFor` reaches for every node in these tests (see the vi.mock in each test file). */
 export const fake = (socket: string) => {
-  const server = startFakeIncus(socket, { images: ['debian/12/cloud', 'ubuntu/24.04/cloud'] })
+  const server = startFakeIncus(socket, { images: ['debian/12/cloud', 'ubuntu/24.04/cloud', 'alpine/3.22/cloud'] })
   afterAll(() => server.stop())
   return server
 }

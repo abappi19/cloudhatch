@@ -314,3 +314,11 @@ test('grows the root disk of a running instance, never shrinks it, and counts it
   expect(incus.instances.get(instance.id)?.devices).toMatchObject({ root: { size: '50GiB' } })
   expect((await instancesQuotaUsage(project!.id)).diskGb).toBeGreaterThanOrEqual(50)
 })
+
+test('a VM from an image that needs secureboot off is made with it off, so it starts', async () => {
+  incus.instances.clear()
+  const res = await launch({ imageId: 'alpine-3.22' })
+  await runJobs()
+  expect((await call('GET', `/${res.body.id}`)).body).toMatchObject({ state: 'running' })
+  expect(incus.instances.get(res.body.id)?.config).toMatchObject({ 'security.secureboot': 'false' })
+})

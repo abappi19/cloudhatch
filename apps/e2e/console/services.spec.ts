@@ -91,3 +91,18 @@ test('node maintenance: the plan, then progress until every instance moved, then
   await page.getByRole('button', { name: 'End maintenance' }).click()
   await expect(page.getByRole('button', { name: 'Maintenance', exact: true })).toBeVisible()
 })
+
+test('an ElastiCache cache page shows how to connect, and keeps the password hidden until revealed', async ({ page }) => {
+  await page.goto('/valkey')
+  await page.getByRole('link', { name: 'sessions' }).click()
+  await page.getByRole('tab', { name: 'Connect' }).click()
+  await expect(page.getByText('10.0.1.20', { exact: true })).toBeVisible()
+  await expect(page.getByText('valkey-cli -h 10.0.1.20 -p 6379 --user default')).toBeVisible()
+  await expect(page.getByText('read -rs REDISCLI_AUTH')).toBeVisible()
+  await expect(page.getByText('mock-pass-0123')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reveal' }).click()
+  await expect(page.getByText('mock-pass-0123', { exact: true })).toBeVisible()
+  await expect(page.getByText('redis://default:mock-pass-0123@10.0.1.20:6379')).toBeVisible()
+  await page.getByRole('button', { name: 'Hide' }).click()
+  await expect(page.getByText('mock-pass-0123')).toHaveCount(0)
+})

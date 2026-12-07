@@ -94,7 +94,17 @@ export function seed(): Record<string, Resource[]> {
     'load-balancers': [r('lb', 'web-lb', 60 * 24 * 20, { status: 'active', type: 'application', subnetId: subnetA.id, address: '203.0.113.40' })],
     'managed-services': [
       r('db', 'app-db', 60 * 24 * 12, { engine: 'postgresql', version: '17', size: 'small', storageGb: 20, subnetId: subnetA.id, status: 'available' }),
-      r('db', 'sessions', 60 * 24 * 12, { engine: 'valkey', version: '9', size: 'small', storageGb: 10, subnetId: subnetA.id, status: 'available' }),
+      r('db', 'sessions', 60 * 24 * 12, {
+        engine: 'valkey',
+        version: '9',
+        size: 'small',
+        storageGb: 10,
+        subnetId: subnetA.id,
+        status: 'available',
+        endpoint: '10.0.1.20',
+        port: 6379,
+        username: 'default',
+      }),
       r('db', 'images', 60 * 24 * 3, {
         engine: 'zot',
         version: '2',

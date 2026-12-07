@@ -176,6 +176,12 @@ async function answer(method: string, path: string, query: URLSearchParams, body
     const rows = state.records[record[1]!]!
     return collection(method, rows, record[2], { ...body, zoneId: record[1] }, 'records')
   }
+  const creds = rest.match(/^managed-services\/([^/]+)\/credentials$/)
+  if (creds) {
+    const row = data['managed-services']!.find((x) => x.id === creds[1])
+    if (!row) return fail(404, 'Managed service not found')
+    return json({ username: row.username, password: 'mock-pass-0123', url: `redis://default:mock-pass-0123@${row.endpoint}:${row.port}` })
+  }
   const secret = rest.match(/^secrets\/([^/]+)\/(value|versions)$/)
   if (secret) {
     const row = data.secrets!.find((x) => x.id === secret[1])

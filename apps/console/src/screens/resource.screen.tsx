@@ -3,6 +3,7 @@ import { useLocation } from 'wouter'
 import { ActivityTable } from '../components/activity-table.component'
 import { BucketAccess } from '../components/bucket-access.component'
 import { BucketObjects } from '../components/bucket-objects.component'
+import { ConnectService } from '../components/connect-service.component'
 import { DeleteDialog } from '../components/resource/delete-dialog.component'
 import { DetailPage } from '../components/resource/detail-page.component'
 import { RestoreButton } from '../components/restore-button.component'
@@ -23,6 +24,9 @@ import { canDelete } from '../services/resource.service'
 import { formatField } from '../utils/format.util'
 import { statusOf } from '../utils/status.util'
 import { NotFoundScreen } from './not-found.screen'
+
+// The managed services a client connects to by address and port.
+const MANAGED_CONNECT = new Set(['postgres', 'valkey', 'queues'])
 
 const SHOWN_ELSEWHERE = new Set(['id', 'name', 'status', 'state', 'projectId'])
 
@@ -77,6 +81,7 @@ export function ResourceScreen({ kind, id }: { kind: string; id: string }) {
             Drift: () => <StackDrift name={data.name} />,
           }),
           ...(kind === 'sites' && { Hostname: () => <SiteHostname site={data} />, Settings: () => <SiteCache site={data} /> }),
+          ...(MANAGED_CONNECT.has(kind) && { Connect: () => <ConnectService service={data} kind={kind} /> }),
           ...(kind === 'registries' && { 'Push and pull': () => <RegistryUsage registry={data} /> }),
           ...(kind === 'schedules' && { Runs: () => <ScheduleRuns schedule={data} /> }),
           ...(kind === 'secrets' && { Value: () => <SecretVersions id={data.id} /> }),

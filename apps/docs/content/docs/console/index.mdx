@@ -21,6 +21,10 @@ On a new cluster the console opens the setup page: paste the [setup token](/docs
 
 Each service has a list page: a table of the project's resources with a filter, sortable columns, a column picker, and checkboxes with actions for the selected rows. A resource's name opens its detail page, with tabs for its settings, its activity and, for instances, monitoring charts. The create button opens a form; launching an instance is a wizard with steps for the name and image, the instance type, the key pair, the network, storage and user data.
 
+## Launching with only a name, image and type
+
+If you pick no network, the instance goes in the project's default network: a `default` VPC, subnet (with internet access) and security group that allows SSH and ping from anywhere and everything inside the subnet. cloudhatch makes them the first time they are needed and reuses them after. The VPC, subnet and security group pickers are under Advanced in the Network step. If the project has a key pair, the wizard preselects it; with none, launching makes one called `default-key` and downloads its private key once. The public images install and start an SSH server on first boot, which needs the subnet's internet access and takes a minute or two.
+
 ## Connecting to an instance
 
 An instance's page has a Connect button and a Connect tab. The tab lists the instance ID, its private and public IP and the key pair it was launched with, then the steps for an SSH client: find the key file (`<key pair name>.pem`, saved when the key pair was made), run `chmod 400` on it, and run `ssh -i "<key pair name>.pem" <user>@<address>`. Each command has a Copy button.

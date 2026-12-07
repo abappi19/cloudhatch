@@ -75,7 +75,7 @@ step() {
 # A boxed block of "label|value" lines.
 summary() {
   width=0
-  for row in "$@"; do [ ${#row} -le $width ] || width=${#row}; done
+  for row in "$@"; do [ ${#row} -le "$width" ] || width=${#row}; done
   bar=$(printf '%*s' $((width + 2)) '' | sed 's/ /─/g')
   say "╭$bar╮"
   for row in "$@"; do printf '│ %s%*s │\n' "$row" $((width - ${#row})) ''; done
@@ -119,7 +119,7 @@ fetch() {
   signed_sums
   curl -fsSL -o "$tmp/$1" "$base/$1"
   expected=$(awk -v f="$1" '$2 == f { print $1 }' "$tmp/SHA256SUMS")
-  [ -n "$expected" ] && [ "$(sha256 "$tmp/$1")" = "$expected" ] || fail "$1 doesn't match the release's SHA256SUMS. Not installing it."
+  { [ -n "$expected" ] && [ "$(sha256 "$tmp/$1")" = "$expected" ]; } || fail "$1 doesn't match the release's SHA256SUMS. Not installing it."
 }
 
 # The Linux ID and ID_LIKE of /etc/os-release, which pick the package format.
@@ -202,8 +202,8 @@ main() {
       [ "$version" = latest ] || say "Homebrew installs the latest release; --version applies to the plain binary only."
       if brew list cloudhatch >/dev/null 2>&1; then step "Upgrade with Homebrew" run brew upgrade abappi19/tap/cloudhatch; else step "Install with Homebrew" run brew install abappi19/tap/cloudhatch; fi ;;
     binary)
-      step "Download cloudhatch-$(echo "$os" | tr 'A-Z' 'a-z')-$arch" fetch "cloudhatch-$(echo "$os" | tr 'A-Z' 'a-z')-$arch"
-      step "Install /usr/local/bin/cloudhatch" as_root install -m 755 "$tmp/cloudhatch-$(echo "$os" | tr 'A-Z' 'a-z')-$arch" /usr/local/bin/cloudhatch ;;
+      step "Download cloudhatch-$(echo "$os" | tr '[:upper:]' '[:lower:]')-$arch" fetch "cloudhatch-$(echo "$os" | tr '[:upper:]' '[:lower:]')-$arch"
+      step "Install /usr/local/bin/cloudhatch" as_root install -m 755 "$tmp/cloudhatch-$(echo "$os" | tr '[:upper:]' '[:lower:]')-$arch" /usr/local/bin/cloudhatch ;;
   esac
 
   if [ -n "$token" ]; then

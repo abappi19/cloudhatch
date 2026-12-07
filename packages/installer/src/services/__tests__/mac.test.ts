@@ -93,14 +93,18 @@ test('the VM is created when missing, started when stopped, and left alone when 
   expect(() => startSteps('Broken', 'limactl', '')).toThrow('The cloudhatch VM is Broken.')
 })
 
-test('a local build is copied into the VM and started as the service, without install.sh', async () => {
+test('a local build is copied into the VM, its components installed, and then started as the service, without install.sh', async () => {
   const binary = join(mkdtempSync(join(tmpdir(), 'cloudhatch-test-')), 'cloudhatch-linux')
   writeFileSync(binary, '')
   const { exec, ran } = fakeRun({ lima: '' })
   await installLocal('lima', binary, exec)
   const commands = ran.map((argv) => argv.join(' '))
   expect(commands[0]).toBe(`lima copy ${binary} cloudhatch:/tmp/cloudhatch`)
-  expect(commands[1]).toContain('systemctl restart cloudhatch')
+  expect(commands[1]).toContain('systemctl enable cloudhatch')
+  expect(commands[1]).not.toContain('restart')
+  // The node's components go in before the service starts, so the two don't wait on apt's lock for each other.
+  expect(commands[2]).toContain('sudo cloudhatch prepare-node')
+  expect(commands[3]).toContain('sudo systemctl restart cloudhatch')
   expect(commands.join('\n')).not.toContain('install.sh')
   await expect(installLocal('lima', '/nope', exec)).rejects.toThrow('bun build --compile')
 })

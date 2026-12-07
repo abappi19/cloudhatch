@@ -105,8 +105,6 @@ export async function runMac(argv: string[], linux?: string, config?: InstallCon
         'Ports 80 and 443 on this Mac reach the VM from the network, so other machines can reach its load balancers and sites (set when the VM is created).',
       )
     console.log(await routeVpcs(lima))
-    // A local build installs the node's components now, one line each, so they aren't missing at the first setup.
-    if (process.env.CLOUDHATCH_LOCAL_BINARY) await shell(lima, ['sudo', 'cloudhatch', 'prepare-node'])
     if (!process.env.CLOUDHATCH_LOCAL_BINARY) console.log('To finish the setup, get the one-time setup token with: cloudhatch setup-token')
     else {
       // A local build isn't on the PATH, so show the token (the VM's service doesn't log one) and the command that works from the source.

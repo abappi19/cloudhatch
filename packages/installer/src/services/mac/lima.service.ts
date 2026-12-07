@@ -102,6 +102,10 @@ export async function installLocal(lima: string, binary: string, exec: Run = run
   if (!existsSync(binary)) throw new Error(`CLOUDHATCH_LOCAL_BINARY=${binary} doesn't exist. ${LOCAL_BUILD_HELP}`)
   await check(exec, [lima, 'copy', binary, `${VM_NAME}:/tmp/cloudhatch`], { inherit: true })
   await check(exec, inVm(lima, ['sudo', 'sh', '-c', LOCAL_INSTALL]), { inherit: true })
+  // The node's components first, one line each, and the service after: both run apt, and a service started
+  // meanwhile waits on its lock before it listens. A failed component is its line, not the end.
+  await exec(inVm(lima, ['sudo', 'cloudhatch', 'prepare-node']), { inherit: true })
+  await check(exec, inVm(lima, ['sudo', 'systemctl', 'restart', 'cloudhatch']), { inherit: true })
 }
 
 /** Creates or starts the VM, then installs the Linux cloudhatch of `version` in it (or upgrades it). Returns limactl. */

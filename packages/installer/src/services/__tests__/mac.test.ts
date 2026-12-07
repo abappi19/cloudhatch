@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { limaTemplate } from '../../utils/lima-template.util'
 import { LINUX_HEADROOM, linuxNode, macNode, vmSize, type MacFacts } from '../../utils/mac-host.util'
-import { macFacts, installLocal, startSteps, vmSetupToken, vmStatus, type Run } from '../mac/lima.service'
+import { macFacts, installLocal, routeVpcs, startSteps, vmSetupToken, vmStatus, type Run } from '../mac/lima.service'
 
 const mac = (brand: string, macos = '15.1', arm64 = true): MacFacts => ({ brand, arm64, macos, cpus: 10, memoryGb: 32, freeDiskGb: 500 })
 
@@ -110,4 +110,20 @@ test('the VM gives its setup token, and nothing once setup is done', async () =>
   expect(await vmSetupToken('lima', exec)).toBe('abc123')
   expect(ran[0]).toEqual(['lima', 'shell', '--workdir', '/', 'cloudhatch', 'sudo', 'cloudhatch', 'setup-token'])
   expect(await vmSetupToken('lima', fakeRun({ 'lima shell': 'Setup is already done.\n' }).exec)).toBeUndefined()
+})
+
+test('the VM gets a Mac-reachable network on vz only, and serve routes the VPC range to it once', async () => {
+  expect(limaTemplate(macNode(mac('Apple M3')), { cpus: 4, memoryGib: 8, diskGib: 100 }, 8080).networks).toEqual([{ vzNAT: true }])
+  const linux = { arm64: false, cpus: 16, memoryGb: 64, freeDiskGb: 500, kvm: true }
+  expect(limaTemplate(linuxNode(linux), vmSize(linux, {}, LINUX_HEADROOM), 8080).networks).toBeUndefined()
+  const vm = { 'lima shell': '2: lima0    inet 192.168.64.5/24 brd 192.168.64.255 scope global lima0\n' }
+  const added = fakeRun({ ...vm, 'route -n get': 'gateway: 192.168.105.1\n', 'sudo route -n add -net 10.192.0.0/10 192.168.64.5': '' })
+  expect(await routeVpcs('lima', added.exec)).toContain('are now reachable from this Mac through the VM at 192.168.64.5')
+  expect(added.ran.at(-1)).toEqual(['sudo', 'route', '-n', 'add', '-net', '10.192.0.0/10', '192.168.64.5'])
+  // Already routed: nothing runs. Not allowed to add it: the command is printed. No lima0: say to make the VM again.
+  const done = fakeRun({ ...vm, 'route -n get': 'gateway: 192.168.64.5\n' })
+  expect(await routeVpcs('lima', done.exec)).toContain('are reachable from this Mac')
+  expect(done.ran.some((a) => a[0] === 'sudo')).toBe(false)
+  expect(await routeVpcs('lima', fakeRun({ ...vm, 'route -n get': '' }).exec)).toContain('run: sudo route -n add -net 10.192.0.0/10 192.168.64.5')
+  expect(await routeVpcs('lima', fakeRun({ 'lima shell': '' }).exec)).toContain('no Mac-reachable address')
 })

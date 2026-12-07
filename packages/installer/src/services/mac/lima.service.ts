@@ -1,7 +1,7 @@
 import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, statfsSync, writeFileSync } from 'node:fs'
 import { availableParallelism, homedir, tmpdir, totalmem } from 'node:os'
 import { join } from 'node:path'
-import { INSTALL_SCRIPT, LIMA, LOCAL_BUILD_HELP, LOCAL_INSTALL, VM_NAME } from '../../consts/lima.const'
+import { INSTALL_SCRIPT, LIMA, LOCAL_BUILD_HELP, LOCAL_INSTALL, VM_NAME, VPC_ROUTE } from '../../consts/lima.const'
 import { limaTemplate } from '../../utils/lima-template.util'
 import type { LinuxFacts, MacFacts, MacNode, VmSize } from '../../utils/mac-host.util'
 import { fetchChecked } from '../incus-install.service'
@@ -147,4 +147,31 @@ export const inVm = (lima: string, args: string[]) => [lima, 'shell', '--workdir
 export async function vmSetupToken(lima: string, exec: Run = run) {
   const out = (await check(exec, inVm(lima, ['sudo', 'cloudhatch', 'setup-token']))).trim()
   return out.startsWith('Setup is already done') ? undefined : out
+}
+
+/** The VM's address on its Mac-reachable interface (lima0), or undefined when the VM has none (made before it had one). */
+export async function vmAddress(lima: string, exec: Run = run) {
+  const out = (await exec(inVm(lima, ['ip', '-4', '-o', 'addr', 'show', 'dev', 'lima0']))).stdout
+  return /inet (\d+\.\d+\.\d+\.\d+)\//.exec(out)?.[1]
+}
+
+/** The command that sends the VPC range from the Mac to the VM. */
+export const routeCommand = (address: string) => ['sudo', 'route', '-n', 'add', '-net', VPC_ROUTE, address]
+
+/**
+ * Lets the Mac reach the instances by their private addresses, as if they were on this machine: a route
+ * for the VPC range through the VM, which sudo asks for once per boot. Returns the line to print:
+ * what it did, or the command to run (and why) when it couldn't.
+ */
+export async function routeVpcs(lima: string, exec: Run = run) {
+  const address = await vmAddress(lima, exec)
+  if (!address)
+    return `The VM has no Mac-reachable address, so instances can't be reached from this Mac. Delete it (cloudhatch uninstall --purge) and run serve again to make it with one.`
+  const current = (await exec(['route', '-n', 'get', VPC_ROUTE.split('/')[0]!])).stdout
+  if (current.includes(`gateway: ${address}`)) return `Instances' private addresses (${VPC_ROUTE}) are reachable from this Mac through the VM at ${address}.`
+  const add = routeCommand(address)
+  const result = await exec(add, { inherit: true })
+  return result.code === 0
+    ? `Instances' private addresses (${VPC_ROUTE}) are now reachable from this Mac through the VM at ${address}.`
+    : `To reach instances by their private addresses from this Mac, run: ${add.join(' ')}`
 }

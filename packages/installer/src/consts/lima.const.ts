@@ -25,3 +25,6 @@ export const LOCAL_INSTALL = [
   'systemctl enable cloudhatch',
   'systemctl restart cloudhatch',
 ].join(' && ')
+
+/** The private addresses the default VPCs take (10.200.0.0/16 to 10.249.0.0/16), as one route from the Mac to the VM. */
+export const VPC_ROUTE = '10.192.0.0/10'

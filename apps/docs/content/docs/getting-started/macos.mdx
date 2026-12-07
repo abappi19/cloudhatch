@@ -17,6 +17,16 @@ brew services start cloudhatch
 
 The [install script](/docs/getting-started/linux#install) does the same on a Mac that has Homebrew, and installs the plain binary in `/usr/local/bin` on one that doesn't. Homebrew installs Lima with it. The service's log is `$(brew --prefix)/var/log/cloudhatch.log`.
 
+## Reaching instances from the Mac
+
+Instances have private addresses (the default VPC uses `10.200.0.0/16` and up) inside the VM. The VM has a second network the Mac can reach, and `serve` adds one route on the Mac for `10.192.0.0/10` through it, so you can `ssh` to an instance's address from the Mac as you would on the same machine:
+
+```sh
+ssh -i ./key.pem alpine@10.200.0.42
+```
+
+The route needs `sudo`, so `serve` asks for your password once per boot (macOS forgets routes at restart). If it can't, it prints the command to run. A VM made before this existed has no such network: run `cloudhatch uninstall --purge` (it deletes the VM) and `serve` again. Other machines on your network don't get the route, only this Mac does. The route covers `10.192.0.0/10`, so a network of yours that uses an address in that range (10.192 to 10.255) is reached through the VM instead.
+
 ## Run a local build
 
 A build from source has no release for the VM to install. From the repository root, `dev:serve` builds the console, compiles the Linux binary for your Mac's chip, and runs `serve` with `CLOUDHATCH_LOCAL_BINARY` pointing at it. `serve` then copies the binary into the VM and runs it as the service. It rebuilds every time, so rerun it to update the VM. Extra arguments go to `serve`.
@@ -26,7 +36,7 @@ bun run dev:serve
 bun run dev:serve --cpus 4
 ```
 
-`dev:serve` builds everything the binary embeds (the console, and the database migrations, which compile in). After the VM is up it runs `cloudhatch prepare-node` in it, which installs Incus, WireGuard tools and qemu-img with the installer's checked steps and prints one line each: `✓ Incus`, or `✗ <name>: <reason>` for one that failed, without stopping the rest. The object store, DNS and the edge's HAProxy install when the service starts. `bun run dev:vendors` runs `prepare-node` again on its own. Some components have no installer step yet (metrics and logs storage), and the OCI images for managed databases are pulled when you create one.
+`dev:serve` builds everything the binary embeds (the console, and the database migrations, which compile in). After the VM is up it runs `cloudhatch prepare-node` in it, which installs Incus, WireGuard tools and qemu-img with the installer's checked steps and prints one line each: `✓ Incus`, or `✗ <name>: <reason>` for one that failed, without stopping the rest. The object store, DNS and the edge's HAProxy install when the service starts. `bun run dev:vendors` runs `prepare-node` again on its own. VictoriaMetrics and VictoriaLogs install when the service starts too, and the OCI images for managed databases are pulled when you create one.
 
 A local build isn't on your PATH, so `serve` prints the setup token itself after the console address. In another terminal, `dev:setup-token` prints a new one, `dev:vendors` installs the node components again, and `dev:stop` stops the VM:
 

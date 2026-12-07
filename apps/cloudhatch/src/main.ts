@@ -6,7 +6,7 @@ import { DB_PATH } from '@cloudhatch/db/path'
 import { NODE_CONFIG } from './consts/paths.const'
 import { runAgent } from './services/agent.service'
 import { readNodeConfig, saveNodeConfig } from './services/config.service'
-import { joinCluster, prepareNode, printPreflight } from './services/join.service'
+import { installComponents, joinCluster, prepareNode, printPreflight } from './services/join.service'
 import { status } from './services/status.service'
 import { dataFiles, purge } from './services/uninstall.service'
 import { nodeName } from './utils/node-name.util'
@@ -27,6 +27,8 @@ Commands:
                         (as root, on the machine where cloudhatch is installed); each run replaces the earlier token
   init --print-config   Print a commented config file with every install setting and its default
   config show           Print each install setting's value and where it came from
+  prepare-node          Install Incus, WireGuard tools and qemu-img now, one line each, instead of at the first-run setup
+                        (needs root)
   status                Say whether cloudhatch runs here, the cluster's name, and whether Incus is set up
   preflight             Check whether this machine can be a node
   join [--name <name>]  Install Incus if needed and join the cluster with the token in CLOUDHATCH_JOIN_TOKEN or
@@ -222,6 +224,9 @@ try {
         took: `${((Date.now() - started) / 1000).toFixed(1)}s`,
       })
     }
+  } else if (command === 'prepare-node') {
+    needsRoot()
+    process.exitCode = (await installComponents(settings.config.path === 'native')) ? 1 : 0
   } else if (command === 'setup-token') {
     // Opens the database and its master key, which only root can read.
     if (process.getuid?.() !== 0) throw stop('`cloudhatch setup-token` needs root.', 'Run it again with sudo.')

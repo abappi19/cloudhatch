@@ -23,6 +23,7 @@ Commands:
   init --non-interactive …
                         Start the VM and run the first-run setup in it (cloudhatch init --help inside the VM)
   setup-token           Print the one-time token the console's first-run setup asks for
+  prepare-node          Install Incus, WireGuard tools and qemu-img in the VM now (a local build does this at serve)
   join [--name <name>]  Start the VM and join it to the cluster whose token is in CLOUDHATCH_JOIN_TOKEN
   status                Say whether the VM runs, what node this Mac can be, and cloudhatch's status in the VM
   preflight             Say what node this Mac can be: VMs and containers, or containers only
@@ -103,6 +104,8 @@ export async function runMac(argv: string[], linux?: string, config?: InstallCon
       console.log(
         'Ports 80 and 443 on this Mac reach the VM from the network, so other machines can reach its load balancers and sites (set when the VM is created).',
       )
+    // A local build installs the node's components now, one line each, so they aren't missing at the first setup.
+    if (process.env.CLOUDHATCH_LOCAL_BINARY) await shell(lima, ['sudo', 'cloudhatch', 'prepare-node'])
     if (!process.env.CLOUDHATCH_LOCAL_BINARY) console.log('To finish the setup, get the one-time setup token with: cloudhatch setup-token')
     else {
       // A local build isn't on the PATH, so show the token (the VM's service doesn't log one) and the command that works from the source.
@@ -131,6 +134,11 @@ export async function runMac(argv: string[], linux?: string, config?: InstallCon
     console.log(`VM ${status === 'missing' ? `not created yet: ${service}` : status}`)
     if (!lima || status !== 'Running') return 3
     return shell(lima, ['sudo', 'cloudhatch', 'status'])
+  }
+  if (command === 'prepare-node') {
+    const lima = limactl()
+    if (!lima || (await vmStatus(lima)) !== 'Running') throw new Error(`The VM is not running: ${service}`)
+    return shell(lima, ['sudo', 'cloudhatch', 'prepare-node'])
   }
   if (command === 'setup-token') {
     const lima = limactl()

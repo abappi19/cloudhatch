@@ -16,6 +16,7 @@
     "format:check": "oxfmt --check",
     "dev:serve": "sh packaging/dev-serve.sh",
     "dev:setup-token": "bun apps/cloudhatch/src/main.ts setup-token",
+    "dev:vendors": "bun apps/cloudhatch/src/main.ts prepare-node",
     "dev:stop": "bun apps/cloudhatch/src/main.ts stop",
     "prepare": "husky"
   },

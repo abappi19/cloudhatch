@@ -7,7 +7,7 @@ import { newNodeKey } from '@cloudhatch/protocol/node-key'
 import { caFingerprint, joinToken } from '@cloudhatch/protocol'
 import type { NodeConfig } from './config.service'
 import { systemCard } from '../utils/screens.util'
-import { step, stop } from '../utils/tui.util'
+import { check, step, stop } from '../utils/tui.util'
 
 const LOCAL = ['localhost', '127.0.0.1']
 
@@ -59,4 +59,40 @@ export async function prepareNode(forceNative = false, facts = machineFacts()) {
   checkIncusVersion(await incusVersion())
   await step('Install WireGuard tools', () => runSteps(wireguardInstallSteps(os)))
   await step('Install qemu-img', () => runSteps(qemuImgInstallSteps(os))) // converts imported VM disks
+}
+
+/** Runs each install and says on one line whether it worked; one that fails doesn't stop the rest. Returns how many failed. */
+export async function runParts(parts: [name: string, install: () => Promise<unknown>][]) {
+  let failed = 0
+  for (const [name, install] of parts) {
+    try {
+      await install()
+      check('ok', name)
+    } catch (error) {
+      failed++
+      check('fail', `${name}: ${(error as Error).message}`)
+    }
+  }
+  return failed
+}
+
+/**
+ * Installs what prepareNode does (Incus, WireGuard tools, qemu-img) ahead of the first-run setup, with the same checked
+ * steps, so a node has them before it needs them. Needs root.
+ */
+export function installComponents(forceNative = false, facts = machineFacts()) {
+  const { os, host } = facts
+  const path = hostPath(os, host)
+  if ('vm' in path && !forceNative) throw new Error(`${describePath(os, path)}. Run cloudhatch without sudo to start that VM.`)
+  return runParts([
+    [
+      'Incus',
+      async () => {
+        if ((await incusState()) === 'missing') await runSteps(incusInstallSteps(os))
+        checkIncusVersion(await incusVersion())
+      },
+    ],
+    ['WireGuard tools', () => runSteps(wireguardInstallSteps(os))],
+    ['qemu-img', () => runSteps(qemuImgInstallSteps(os))],
+  ])
 }

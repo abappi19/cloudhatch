@@ -26,10 +26,13 @@ bun run dev:serve
 bun run dev:serve --cpus 4
 ```
 
-A local build isn't on your PATH, so `serve` prints the setup token itself after the console address. In another terminal, `dev:setup-token` prints a new one and `dev:stop` stops the VM:
+`dev:serve` builds everything the binary embeds (the console, and the database migrations, which compile in). After the VM is up it runs `cloudhatch prepare-node` in it, which installs Incus, WireGuard tools and qemu-img with the installer's checked steps and prints one line each: `✓ Incus`, or `✗ <name>: <reason>` for one that failed, without stopping the rest. The object store, DNS and the edge's HAProxy install when the service starts. `bun run dev:vendors` runs `prepare-node` again on its own. Some components have no installer step yet (metrics and logs storage), and the OCI images for managed databases are pulled when you create one.
+
+A local build isn't on your PATH, so `serve` prints the setup token itself after the console address. In another terminal, `dev:setup-token` prints a new one, `dev:vendors` installs the node components again, and `dev:stop` stops the VM:
 
 ```sh
 bun run dev:setup-token
+bun run dev:vendors
 bun run dev:stop
 ```
 

@@ -35,7 +35,12 @@ export async function findImage(projectId: string, id: string) {
  */
 export async function imageSource(projectId: string, id: string) {
   const image = publicImages.find((i) => i.id === id)
-  if (image) return { source: { type: 'image', alias: image.alias, ...IMAGE_SERVER } satisfies InstancesPost['source'], noSecureboot: 'noSecureboot' in image }
+  if (image)
+    return {
+      source: { type: 'image', alias: image.alias, ...IMAGE_SERVER } satisfies InstancesPost['source'],
+      noSecureboot: 'noSecureboot' in image,
+      family: image.family,
+    }
   const mine = await own(projectId, id)
   if (mine?.status !== 'available' || !mine.fingerprint) return undefined
   return { source: { type: 'image', fingerprint: mine.fingerprint } satisfies InstancesPost['source'], arch: mine.arch, vm: mine.vm }

@@ -5,6 +5,7 @@ import type { Handler } from '@cloudhatch/jobs'
 import { getInstance, setInstance } from '../instances/instances.service'
 import { markTerminated, rootDisk } from '../instances/quota.service'
 import { chooseNode } from '../placement.service'
+import { vendorData } from '../../utils/cloud-init.util'
 import { POLL_MS, ended, incusInstance, onNode, settled } from './steps.service'
 
 /**
@@ -51,7 +52,7 @@ export const createInstance: Handler = async (job) => {
           'limits.memory': `${type.memoryMb}MiB`,
           ...(instance.kind === 'vm' && image.noSecureboot ? { 'security.secureboot': 'false' } : {}),
           ...(instance.userData ? { 'cloud-init.user-data': instance.userData } : {}),
-          ...(publicKey ? { 'cloud-init.vendor-data': `#cloud-config\nssh_authorized_keys:\n  - ${publicKey}\n` } : {}),
+          ...(publicKey ? { 'cloud-init.vendor-data': vendorData(publicKey, image.family) } : {}),
         },
         devices: {
           root: { type: 'disk', path: '/', pool: 'default', size: `${rootDisk(instance)}GiB` },

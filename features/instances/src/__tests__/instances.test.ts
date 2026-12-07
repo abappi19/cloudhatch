@@ -55,7 +55,7 @@ test('launches an instance on a node with its type, user data and key', async ()
       'limits.cpu': '1',
       'limits.memory': '2048MiB',
       'cloud-init.user-data': '#cloud-config\npackages: [nginx]\n',
-      'cloud-init.vendor-data': `#cloud-config\nssh_authorized_keys:\n  - ${KEY}\n`,
+      'cloud-init.vendor-data': `#cloud-config\nssh_authorized_keys:\n  - ${KEY}\npackages:\n  - openssh-server\nruncmd:\n  - [systemctl, enable, --now, ssh]\n`,
     },
     devices: { root: { type: 'disk', path: '/', pool: 'default', size: '20GiB' } },
   })

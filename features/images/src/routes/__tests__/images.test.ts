@@ -34,7 +34,7 @@ const runJobs = async () => {
 
 test('lists the public images and launches them from the image server', async () => {
   const list = await (await call('GET')).json()
-  expect(list).toContainEqual({ id: 'debian-12', name: 'Debian 12', os: 'debian', loginUser: 'debian', public: true, status: 'available' })
+  expect(list).toContainEqual({ id: 'debian-12', name: 'Debian 12', os: 'debian', family: 'debian', loginUser: 'debian', public: true, status: 'available' })
   expect((await imageSource(project!.id, 'debian-12'))?.source).toEqual({
     type: 'image',
     alias: 'debian/12/cloud',

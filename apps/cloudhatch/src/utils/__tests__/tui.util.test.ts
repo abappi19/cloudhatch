@@ -1,3 +1,4 @@
+import { Writable } from 'node:stream'
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, expect, test, vi } from 'vitest'
 import { setPlain, step, summary } from '../tui.util'
@@ -22,7 +23,10 @@ test('plain mode prints one line per step, with no colour or spinner, and the er
 test('every line of the summary box has the same visible width, whatever the row lengths or colours', () => {
   vi.stubEnv('NO_COLOR', undefined as never)
   vi.stubEnv('CI', '')
-  vi.stubGlobal('process', Object.assign(Object.create(process), { stdout: { isTTY: true }, argv: [] }))
+  vi.stubGlobal(
+    'process',
+    Object.assign(Object.create(process), { stdout: Object.assign(new Writable({ write: (_c, _e, done) => done() }), { isTTY: true }), argv: [] }),
+  )
   const lines: string[] = []
   const log = vi.spyOn(console, 'log').mockImplementation((text) => void lines.push(String(text)))
   summary([

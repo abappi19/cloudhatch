@@ -73,7 +73,7 @@ test('refuses a VM, with the reason, when no node can run VMs, and still launche
 
 test('refuses an unknown type, image or key pair', async () => {
   expect(await launch({ instanceType: 't-huge' })).toMatchObject({ status: 400, body: 'There is no instance type t-huge' })
-  expect(await launch({ imageId: 'img-none' })).toMatchObject({ status: 400, body: 'Image img-none is not available' })
+  expect(await launch({ imageId: 'ami-none' })).toMatchObject({ status: 400, body: 'Image ami-none is not available' })
   expect(await launch({ keyPairId: 'key-none' })).toMatchObject({ status: 400, body: 'There is no key pair key-none' })
   expect((await call('GET', '/i-none')).status).toBe(404)
 })

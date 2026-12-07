@@ -67,7 +67,7 @@ export function seed(): Record<string, Resource[]> {
       { id: 'debian-12', name: 'Debian 12', os: 'debian', public: true, status: 'available' } as unknown as Resource,
       { id: 'ubuntu-24.04', name: 'Ubuntu 24.04 LTS', os: 'ubuntu', public: true, status: 'available' } as unknown as Resource,
       { id: 'alpine-3.22', name: 'Alpine 3.22', os: 'alpine', public: true, status: 'available' } as unknown as Resource,
-      r('img', 'web-golden', 60 * 5, { os: 'debian', public: false, status: 'available' }),
+      r('ami', 'web-golden', 60 * 5, { os: 'debian', public: false, status: 'available' }),
     ],
     'key-pairs': [laptop, r('key', 'ci', 60 * 24 * 2, { type: 'ssh-ed25519', fingerprint: 'SHA256:Zx7c1Lr0Bq4Nw8Ue2Ka6Hs3Pd9Vf5Tg1Ym2Jo0Ri4Wc' })],
     'autoscaling-groups': [r('asg', 'web', 60 * 24, { status: 'active', min: 2, max: 6, desired: 2, current: 2 })],
@@ -184,7 +184,7 @@ export function seedActivity(instances: Resource[]): Activity[] {
   return [
     activityRow('instance', cache, 'instance.start.done', 'admin', 'Started build-cache', 2),
     activityRow('instance', cache, 'instance.create.done', 'admin', 'Launched build-cache', 45),
-    activityRow('image', 'img-web-golden', 'image.create.done', 'admin', 'Created image web-golden', 60 * 5),
+    activityRow('image', 'ami-web-golden', 'image.create.done', 'admin', 'Created image web-golden', 60 * 5),
     activityRow('volume', 'vol-scratch', 'volume.attach.failed', 'sam', 'Could not attach scratch: worker is stopped', 60 * 9),
   ]
 }

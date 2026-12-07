@@ -7,7 +7,7 @@ export const imageStatuses = ['pending', 'available', 'deleting', 'failed'] as c
 
 /** An image made from one of the project's instances. Public images aren't rows: see public-images.const.ts. */
 export const images = sqliteTable('images', {
-  id: id('img'),
+  id: id('ami'),
   projectId: text('project_id')
     .notNull()
     .references(() => projects.id),

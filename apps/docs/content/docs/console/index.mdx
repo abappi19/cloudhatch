@@ -21,6 +21,17 @@ On a new cluster the console opens the setup page: paste the [setup token](/docs
 
 Each service has a list page: a table of the project's resources with a filter, sortable columns, a column picker, and checkboxes with actions for the selected rows. A resource's name opens its detail page, with tabs for its settings, its activity and, for instances, monitoring charts. The create button opens a form; launching an instance is a wizard with steps for the name and image, the instance type, the key pair, the network, storage and user data.
 
+## Creating what a form needs
+
+Where a form picks an existing resource, a link beside the field creates one without leaving the form. It opens a dialog; when you create, the new resource is selected and the form keeps what you had typed.
+
+- **Launch instance, Key pair:** Create new key pair asks for a name, makes an Ed25519 pair and downloads the private key as a `.pem` file at once. It is shown only then. RSA keys and `.ppk` files aren't offered; import an RSA key from Key pairs.
+- **Launch instance, Network:** Create new VPC makes the VPC only, or the VPC with its first subnet (named after the VPC, with `-a`). Create new subnet adds one to the chosen VPC. Create security group asks for a name and offers rules for SSH (from the block you give), HTTP and HTTPS.
+- **Create subnet, security group and target group:** Create new VPC, as above.
+- **Create load balancer and managed services:** Create new subnet, where you pick the VPC in the dialog.
+
+A subnet made this way is picked once it is available, which takes a few seconds, because a launch into a pending subnet is refused. There is no default VPC: leaving the VPC empty uses the project's default network. Adding a volume while launching, and creating a bucket from the site form, aren't in the console yet.
+
 Changes that run as [jobs](/docs/concepts/jobs) show the resource in its working state (such as `pending`), and the page updates when the job is done.
 
 ## Other pages

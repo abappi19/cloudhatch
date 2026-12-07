@@ -45,6 +45,9 @@ test('a session stops working when it expires or the user signs out', async () =
 })
 
 test('with TOTP on, signing in needs a fresh code', async () => {
+  // A code is good for one 30 s step; the clock stands still a second into one, so no call can cross into the next.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(Math.floor(Date.now() / STEP_MS) * STEP_MS + 1000)
   const { username, password, cookie } = await signedIn()
   const { body } = await call('POST', '/v1/iam/totp', { token: null, cookie })
   expect(body.uri).toMatch(/^otpauth:\/\/totp\//)
@@ -55,8 +58,9 @@ test('with TOTP on, signing in needs a fresh code', async () => {
   const signIn = (code?: string) => call('POST', '/v1/iam/sessions', { token: null, body: { username, password, code } })
   expect((await signIn()).body.totp).toBe(true)
   expect((await signIn(code())).status).toBe(401) // already used to confirm
-  expect((await signIn(code(1))).status).toBe(200)
-  expect((await signIn(code(1))).status).toBe(401) // replayed
+  const next = code(1)
+  expect((await signIn(next)).status).toBe(200)
+  expect((await signIn(next)).status).toBe(401) // replayed
 })
 
 test('the admin token still works, and other paths need a credential', async () => {

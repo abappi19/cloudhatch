@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useCreate } from '../../hooks/use-resources'
 import { type InlineSecurityGroupValues, inlineSecurityGroupSchema } from '../../schemas/inline-security-group.schema'
 import { createSecurityGroup } from '../../services/network.service'
@@ -32,7 +32,8 @@ function SecurityGroupForm({ vpcId, onClose, onCreated }: { vpcId: string; onClo
     resolver: zodResolver(inlineSecurityGroupSchema),
     defaultValues: { name: '', description: '', ssh: true, sshSource: '0.0.0.0/0', http: false, https: false },
   })
-  const { register, formState, watch } = form
+  const { register, formState, control } = form
+  const ssh = useWatch({ control, name: 'ssh' })
   return (
     <InlineForm
       submitLabel="Create security group"
@@ -63,7 +64,7 @@ function SecurityGroupForm({ vpcId, onClose, onCreated }: { vpcId: string; onClo
           <input type="checkbox" {...register('ssh')} />
           Allow SSH traffic (TCP 22)
         </label>
-        {watch('ssh') && (
+        {ssh && (
           <Field label="SSH from" hint="Anywhere is 0.0.0.0/0. Use a narrower block to limit who can connect." error={formState.errors.sshSource?.message}>
             {(a) => <Input {...a} {...register('sshSource')} className="font-mono" />}
           </Field>

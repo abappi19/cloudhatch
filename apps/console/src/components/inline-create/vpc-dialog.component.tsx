@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useCreate, useWhenAvailable } from '../../hooks/use-resources'
 import { type CreateVpcWithSubnetValues, createVpcWithSubnetSchema } from '../../schemas/create-vpc.schema'
 import { createSubnet, createVpc } from '../../services/network.service'
@@ -31,7 +31,8 @@ function VpcForm({ onClose, onCreated }: { onClose: () => void; onCreated: (vpcI
     resolver: zodResolver(createVpcWithSubnetSchema),
     defaultValues: { name: '', cidr: '10.0.0.0/16', subnet: true, subnetCidr: '10.0.1.0/24', nat: true },
   })
-  const { register, formState, watch } = form
+  const { register, formState, control } = form
+  const subnet = useWatch({ control, name: 'subnet' })
   return (
     <InlineForm
       submitLabel="Create VPC"
@@ -53,15 +54,15 @@ function VpcForm({ onClose, onCreated }: { onClose: () => void; onCreated: (vpcI
       <fieldset className="grid gap-2">
         <legend className="font-medium">Resources to create</legend>
         <label className="flex items-center gap-2">
-          <input type="radio" checked={!watch('subnet')} onChange={() => form.setValue('subnet', false)} />
+          <input type="radio" checked={!subnet} onChange={() => form.setValue('subnet', false)} />
           VPC only
         </label>
         <label className="flex items-center gap-2">
-          <input type="radio" checked={watch('subnet')} onChange={() => form.setValue('subnet', true)} />
+          <input type="radio" checked={subnet} onChange={() => form.setValue('subnet', true)} />
           VPC and subnet
         </label>
       </fieldset>
-      {watch('subnet') && (
+      {subnet && (
         <>
           <Field label="Subnet IPv4 CIDR block" hint="Inside the VPC's block. Named after the VPC, with -a." error={formState.errors.subnetCidr?.message}>
             {(a) => <Input {...a} {...register('subnetCidr')} className="font-mono" />}

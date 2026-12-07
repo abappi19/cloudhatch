@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useCreate, useResources, useWhenAvailable } from '../../hooks/use-resources'
 import { type CreateSubnetValues, createSubnetSchema } from '../../schemas/create-subnet.schema'
 import { createSubnet } from '../../services/network.service'
@@ -21,8 +21,9 @@ function SubnetForm({ vpcId, onClose, onCreated }: { vpcId?: string; onClose: ()
   const create = useCreate('subnets', createSubnet)
   const whenAvailable = useWhenAvailable('subnets')
   const form = useForm<CreateSubnetValues>({ resolver: zodResolver(createSubnetSchema), defaultValues: { vpcId: vpcId ?? '', name: '', cidr: '', nat: true } })
-  const { register, formState, watch } = form
-  const vpc = vpcs.data?.find((x) => x.id === watch('vpcId'))
+  const { register, formState, control } = form
+  const vpcValue = useWatch({ control, name: 'vpcId' })
+  const vpc = vpcs.data?.find((x) => x.id === vpcValue)
   return (
     <InlineForm
       submitLabel="Create subnet"

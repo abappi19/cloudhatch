@@ -21,3 +21,16 @@ test("the worker runs every feature's jobs that are wired in", async () => {
   const { handlers } = await import('../worker')
   expect(Object.keys(handlers)).toEqual(expect.arrayContaining(['instance.create', 'alarm.evaluate', 'volume.create', 'operations.backup']))
 })
+
+test('every resource the API returns carries its ARN', async () => {
+  const { db } = await import('@cloudhatch/db')
+  const { orgs, projects } = await import('@cloudhatch/db/schema/orgs.schema')
+  const [org] = await db.insert(orgs).values({ name: 'arn-org' }).returning()
+  const [project] = await db.insert(projects).values({ orgId: org!.id, name: 'arn-project' }).returning()
+  const headers = { authorization: 'Bearer test-admin-token', 'content-type': 'application/json' }
+  const url = `http://localhost/v1/projects/${project!.id}/key-pairs`
+  const made = await (await app.handle(new Request(url, { method: 'POST', headers, body: JSON.stringify({ name: 'laptop' }) }))).json()
+  expect(made.arn).toBe(`arn:cloudhatch:ec2:local:${project!.id}:key-pair/${made.id}`)
+  const [listed] = await (await app.handle(new Request(url, { headers }))).json()
+  expect(listed.arn).toBe(made.arn)
+})

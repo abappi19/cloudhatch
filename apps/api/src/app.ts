@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia'
 import { openapi } from '@elysiajs/openapi'
+import { arns } from '@cloudhatch/core/middlewares/arn'
 import { guard } from '@cloudhatch/core/middlewares/guard'
 import { version } from '../package.json'
 import { routes } from './routes'
@@ -12,6 +13,7 @@ import './incus-member'
 // worker starts and stops with the server.
 export const app = new Elysia()
   .use(guard)
+  .use(arns)
   .use(openapi({ documentation: { info: { title: 'cloudhatch API', version } } }))
   .use(routes)
   .use(worker)

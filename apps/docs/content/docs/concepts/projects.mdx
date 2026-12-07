@@ -44,4 +44,10 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json
 
 A request that would go over a limit gets `403`. A limit below what the project already uses blocks new use and leaves the rest alone. `POST /v1/projects/<id>/quotas/reconcile` recounts the use.
 
+## IDs and ARNs
+
+Resource IDs are a prefix and 17 hex characters, with the prefixes AWS uses: `i-` for instances, `vol-` volumes, `snap-` snapshots, `ami-` images, `key-` key pairs, `vpc-`, `subnet-`, `sg-`, `eipalloc-` for elastic IPs, `lb-` and `tg-` for load balancers and target groups. The native API, the console and the [EC2 endpoint](/docs/aws/aws-cli) show the same ID for a resource.
+
+Every resource the API returns also has an `arn`, shaped like AWS's: `arn:cloudhatch:<service>:<region>:<project>:<type>/<id>`, such as `arn:cloudhatch:ec2:local:prj-0f3a…:instance/i-0f3a…`. The region is always `local`, since a cluster is one region, and the account is the project's ID. A bucket's is `arn:cloudhatch:s3:::<name>`. Nothing takes an ARN as input yet: policies don't scope by resource.
+
 Deleting a project runs as a job that deletes what's in it. The endpoints are in the [Projects API reference](/docs/reference/api/projects).

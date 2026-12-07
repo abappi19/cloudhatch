@@ -4,18 +4,11 @@ import { useCreate } from '../../hooks/use-resources'
 import { type CreateKeyPairValues, createKeyPairSchema } from '../../schemas/create-key-pair.schema'
 import { createKeyPair } from '../../services/key-pair.service'
 import { toast } from '../../stores/toast.store'
+import { saveFile } from '../../utils/download.util'
+import { keyFile } from '../../utils/ssh.util'
 import { Dialog } from '../ui/dialog.ui'
 import { Field, Input, Select } from '../ui/field.ui'
 import { InlineForm } from './inline-form.component'
-
-/** Saves `text` as a file, as the browser does for a download link. */
-function download(name: string, text: string) {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/x-pem-file' }))
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(a.href)
-}
 
 /** "Create key pair" from inside another form: makes the pair, downloads its private key at once (it is shown only now) and hands back its ID. */
 export function KeyPairDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
@@ -37,7 +30,7 @@ function KeyPairForm({ onClose, onCreated }: { onClose: () => void; onCreated: (
       onCancel={onClose}
       onSubmit={form.handleSubmit(async (v) => {
         const made = await create.mutateAsync(v)
-        if ('privateKey' in made) download(`${made.name}.pem`, made.privateKey as string)
+        if ('privateKey' in made) saveFile(keyFile(made.name), made.privateKey as string)
         toast('privateKey' in made ? `Key pair ${made.name} made; its private key was downloaded.` : `Key pair ${made.name} imported.`)
         onCreated(made.id)
         onClose()

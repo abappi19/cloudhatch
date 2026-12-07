@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Link, useLocation } from 'wouter'
 import { KeyPairDialog } from '../components/inline-create/key-pair-dialog.component'
@@ -13,9 +13,12 @@ import { LinkButton } from '../components/ui/link-button.ui'
 import { KeyValues } from '../components/ui/panel.ui'
 import { useClusterHealth } from '../hooks/use-cluster'
 import { useInstanceTypes, useLaunchInstance } from '../hooks/use-instances'
-import { useResources } from '../hooks/use-resources'
+import { useCreate, useResources } from '../hooks/use-resources'
 import { type LaunchValues, launchSchema } from '../schemas/launch-instance.schema'
+import { createKeyPair } from '../services/key-pair.service'
 import { toast } from '../stores/toast.store'
+import { saveFile } from '../utils/download.util'
+import { keyFile } from '../utils/ssh.util'
 import { formatField } from '../utils/format.util'
 
 /** "Launch instance": name and image, type, key pair, network, storage, user data, then a review. */
@@ -26,6 +29,7 @@ export function LaunchInstanceScreen() {
   const vpcs = useResources('vpcs')
   const subnets = useResources('subnets')
   const groups = useResources('security-groups')
+  const noKeys = keyPairs.isSuccess && !keyPairs.data.length
   const types = useInstanceTypes()
   const nodes = useClusterHealth().data?.nodes
   // Every launch here is a VM, which needs /dev/kvm on a node: say so before the 409.
@@ -33,6 +37,7 @@ export function LaunchInstanceScreen() {
   const kvmMissing = !!nodes?.length && !nodes.some((n) => n.kvm)
   const [creating, setCreating] = useState<'key-pair' | 'vpc' | 'subnet' | 'security-group' | null>(null)
   const launch = useLaunchInstance()
+  const makeKey = useCreate('key-pairs', createKeyPair)
   const form = useForm<LaunchValues>({
     resolver: zodResolver(launchSchema),
     defaultValues: { name: '', imageId: '', instanceType: 't-small', keyPairId: '', vpc: '', subnetId: '', securityGroupIds: [], userData: '' },
@@ -109,13 +114,14 @@ export function LaunchInstanceScreen() {
           hint={
             <>
               The public key goes into the instance, so you can sign in with SSH.{' '}
+              {noKeys && 'You have none yet, so launching makes one called default-key and downloads its private key once. '}
               <LinkButton onClick={() => setCreating('key-pair')}>Create new key pair</LinkButton>
             </>
           }
         >
           {(a) => (
             <Select {...a} {...register('keyPairId')}>
-              <option value="">None</option>
+              <option value="">{noKeys ? 'A new key pair, made for me' : 'None'}</option>
               {keyPairs.data?.map((k) => (
                 <option key={k.id} value={k.id}>
                   {k.name}
@@ -131,74 +137,81 @@ export function LaunchInstanceScreen() {
       fields: ['vpc', 'subnetId', 'securityGroupIds'],
       content: (
         <>
-          <Field
-            label="VPC"
-            hint={
-              <>
-                Leave it empty to use the project's default network. <LinkButton onClick={() => setCreating('vpc')}>Create new VPC</LinkButton>
-              </>
-            }
-          >
-            {(a) => (
-              <Select
-                {...a}
-                {...register('vpc', {
-                  onChange: () => {
-                    setValue('subnetId', '')
-                    setValue('securityGroupIds', [])
-                  },
-                })}
-              >
-                <option value="">Default network</option>
-                {vpcs.data?.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name} ({String(v.cidr)})
-                  </option>
-                ))}
-              </Select>
+          <p>
+            The instance goes in this project's default network, which cloudhatch makes the first time it is needed. SSH (port 22) and ping are allowed in from
+            anywhere, and the instance can reach the internet.
+          </p>
+          <details className="grid gap-4 rounded border border-line p-3" open={!!(values.vpc || values.subnetId)}>
+            <summary className="cursor-pointer font-medium">Advanced: use your own VPC, subnet and security groups</summary>
+            <Field
+              label="VPC"
+              hint={
+                <>
+                  Leave it empty to use the project's default network. <LinkButton onClick={() => setCreating('vpc')}>Create new VPC</LinkButton>
+                </>
+              }
+            >
+              {(a) => (
+                <Select
+                  {...a}
+                  {...register('vpc', {
+                    onChange: () => {
+                      setValue('subnetId', '')
+                      setValue('securityGroupIds', [])
+                    },
+                  })}
+                >
+                  <option value="">Default network</option>
+                  {vpcs.data?.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} ({String(v.cidr)})
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field
+              label="Subnet"
+              hint={
+                values.vpc ? <LinkButton onClick={() => setCreating('subnet')}>Create new subnet</LinkButton> : 'Pick a VPC first to choose or create a subnet.'
+              }
+            >
+              {(a) => (
+                <Controller
+                  control={control}
+                  name="subnetId"
+                  render={({ field }) => (
+                    <Select {...a} {...field} disabled={!values.vpc}>
+                      <option value="">Pick a subnet</option>
+                      {subnets.data
+                        ?.filter((s) => s.vpcId === values.vpc)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} ({String(s.cidr)})
+                          </option>
+                        ))}
+                    </Select>
+                  )}
+                />
+              )}
+            </Field>
+            {values.vpc && (
+              <fieldset className="space-y-1">
+                <legend className="text-sm font-medium">Security groups</legend>
+                {groups.data
+                  ?.filter((g) => g.vpcId === values.vpc)
+                  .map((g) => (
+                    <label key={g.id} className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" value={g.id} {...register('securityGroupIds')} />
+                      {g.name}
+                    </label>
+                  ))}
+                <LinkButton className="text-sm" onClick={() => setCreating('security-group')}>
+                  Create security group
+                </LinkButton>
+              </fieldset>
             )}
-          </Field>
-          <Field
-            label="Subnet"
-            hint={
-              values.vpc ? <LinkButton onClick={() => setCreating('subnet')}>Create new subnet</LinkButton> : 'Pick a VPC first to choose or create a subnet.'
-            }
-          >
-            {(a) => (
-              <Controller
-                control={control}
-                name="subnetId"
-                render={({ field }) => (
-                  <Select {...a} {...field} disabled={!values.vpc}>
-                    <option value="">Pick a subnet</option>
-                    {subnets.data
-                      ?.filter((s) => s.vpcId === values.vpc)
-                      .map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} ({String(s.cidr)})
-                        </option>
-                      ))}
-                  </Select>
-                )}
-              />
-            )}
-          </Field>
-          {values.vpc && (
-            <fieldset className="space-y-1">
-              <legend className="text-sm font-medium">Security groups</legend>
-              {groups.data
-                ?.filter((g) => g.vpcId === values.vpc)
-                .map((g) => (
-                  <label key={g.id} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" value={g.id} {...register('securityGroupIds')} />
-                    {g.name}
-                  </label>
-                ))}
-              <LinkButton className="text-sm" onClick={() => setCreating('security-group')}>
-                Create security group
-              </LinkButton>
-            </fieldset>
-          )}
+          </details>
         </>
       ),
     },
@@ -226,6 +239,14 @@ export function LaunchInstanceScreen() {
     },
   ]
 
+  // Prefer a key pair that exists; with none, the launch makes `default-key` and downloads it.
+  const preselected = useRef(false)
+  useEffect(() => {
+    const first = keyPairs.data?.[0]
+    if (preselected.current || !first) return
+    preselected.current = true
+    if (!form.getValues('keyPairId')) setValue('keyPairId', first.id)
+  }, [keyPairs.data, form, setValue])
   const close = () => setCreating(null)
   return (
     <div className="grid gap-4">
@@ -255,21 +276,32 @@ export function LaunchInstanceScreen() {
         busy={launch.isPending}
         error={launch.error?.message}
         onCancel={() => navigate('/instances')}
-        onSubmit={(v) =>
-          launch.mutate(v, {
-            onSuccess: (instance) => {
-              toast(`Launching ${instance.name}.`)
-              navigate(`/instances/${instance.id}`)
+        onSubmit={async (v) => {
+          let keyPairId = v.keyPairId
+          if (!keyPairId && noKeys) {
+            // The private key is shown only now, so it is saved before the launch can fail.
+            const made = await makeKey.mutateAsync({ name: 'default-key', publicKey: '' })
+            if ('privateKey' in made) saveFile(keyFile(made.name), made.privateKey as string)
+            toast(`Key pair ${made.name} made. Its private key, ${keyFile(made.name)}, was downloaded; it isn't stored, so keep it.`)
+            keyPairId = made.id
+          }
+          launch.mutate(
+            { ...v, keyPairId },
+            {
+              onSuccess: (instance) => {
+                toast(`Launching ${instance.name}.`)
+                navigate(`/instances/${instance.id}`)
+              },
             },
-          })
-        }
+          )
+        }}
         review={
           <KeyValues
             items={[
               ['Name', values.name],
               ['Image', nameOf(images.data, values.imageId)],
               ['Instance type', type ? `${type.name}: ${type.cpus} vCPU, ${formatField('memoryMb', type.memoryMb)}` : values.instanceType],
-              ['Key pair', values.keyPairId ? nameOf(keyPairs.data, values.keyPairId) : 'None'],
+              ['Key pair', values.keyPairId ? nameOf(keyPairs.data, values.keyPairId) : noKeys ? 'A new one, default-key' : 'None'],
               ['Network', values.subnetId ? `${nameOf(vpcs.data, values.vpc)}, ${nameOf(subnets.data, values.subnetId)}` : 'Default network'],
               ['Root disk', type ? `${type.diskGb} GB` : '–'],
               ['User data', values.userData ? `${values.userData.split('\n').length} lines` : 'None'],

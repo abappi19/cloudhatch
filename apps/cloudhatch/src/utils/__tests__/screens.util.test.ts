@@ -1,3 +1,4 @@
+import { Writable } from 'node:stream'
 import { stripVTControlCharacters as strip } from 'node:util'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { logo } from '../logo.util'
@@ -8,7 +9,10 @@ const terminal = (columns: number) => {
   vi.stubEnv('NO_COLOR', undefined as never)
   vi.stubEnv('CI', '')
   vi.stubEnv('COLORTERM', 'truecolor')
-  vi.stubGlobal('process', Object.assign(Object.create(process), { stdout: { isTTY: true, columns, write: () => true }, argv: [] }))
+  vi.stubGlobal(
+    'process',
+    Object.assign(Object.create(process), { stdout: Object.assign(new Writable({ write: (_c, _e, done) => done() }), { isTTY: true, columns }), argv: [] }),
+  )
 }
 let lines: string[] = []
 beforeEach(() => {

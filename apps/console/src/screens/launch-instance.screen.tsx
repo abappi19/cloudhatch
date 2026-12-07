@@ -1,9 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Link, useLocation } from 'wouter'
+import { KeyPairDialog } from '../components/inline-create/key-pair-dialog.component'
+import { SecurityGroupDialog } from '../components/inline-create/security-group-dialog.component'
+import { SubnetDialog } from '../components/inline-create/subnet-dialog.component'
+import { VpcDialog } from '../components/inline-create/vpc-dialog.component'
 import { ChoiceList } from '../components/choice-list.component'
 import { CreateWizard, type WizardStep } from '../components/resource/create-wizard.component'
 import { Field, Input, Select, Textarea } from '../components/ui/field.ui'
+import { LinkButton } from '../components/ui/link-button.ui'
 import { KeyValues } from '../components/ui/panel.ui'
 import { useClusterHealth } from '../hooks/use-cluster'
 import { useInstanceTypes, useLaunchInstance } from '../hooks/use-instances'
@@ -25,6 +31,7 @@ export function LaunchInstanceScreen() {
   // Every launch here is a VM, which needs /dev/kvm on a node: say so before the 409.
   const noKvm = nodes?.length ? nodes.find((n) => !n.kvm)?.kvmReason || 'no node has /dev/kvm' : undefined
   const kvmMissing = !!nodes?.length && !nodes.some((n) => n.kvm)
+  const [creating, setCreating] = useState<'key-pair' | 'vpc' | 'subnet' | 'security-group' | null>(null)
   const launch = useLaunchInstance()
   const form = useForm<LaunchValues>({
     resolver: zodResolver(launchSchema),
@@ -101,11 +108,8 @@ export function LaunchInstanceScreen() {
           label="Key pair"
           hint={
             <>
-              The public key goes into the instance, so you can sign in with SSH. Add one under{' '}
-              <Link href="/key-pairs" className="text-accent hover:underline">
-                Key pairs
-              </Link>
-              .
+              The public key goes into the instance, so you can sign in with SSH.{' '}
+              <LinkButton onClick={() => setCreating('key-pair')}>Create new key pair</LinkButton>
             </>
           }
         >
@@ -127,7 +131,14 @@ export function LaunchInstanceScreen() {
       fields: ['vpc', 'subnetId', 'securityGroupIds'],
       content: (
         <>
-          <Field label="VPC" hint="Leave it empty to use the project's default network.">
+          <Field
+            label="VPC"
+            hint={
+              <>
+                Leave it empty to use the project's default network. <LinkButton onClick={() => setCreating('vpc')}>Create new VPC</LinkButton>
+              </>
+            }
+          >
             {(a) => (
               <Select
                 {...a}
@@ -147,18 +158,29 @@ export function LaunchInstanceScreen() {
               </Select>
             )}
           </Field>
-          <Field label="Subnet">
+          <Field
+            label="Subnet"
+            hint={
+              values.vpc ? <LinkButton onClick={() => setCreating('subnet')}>Create new subnet</LinkButton> : 'Pick a VPC first to choose or create a subnet.'
+            }
+          >
             {(a) => (
-              <Select {...a} {...register('subnetId')} disabled={!values.vpc}>
-                <option value="">Pick a subnet</option>
-                {subnets.data
-                  ?.filter((s) => s.vpcId === values.vpc)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({String(s.cidr)})
-                    </option>
-                  ))}
-              </Select>
+              <Controller
+                control={control}
+                name="subnetId"
+                render={({ field }) => (
+                  <Select {...a} {...field} disabled={!values.vpc}>
+                    <option value="">Pick a subnet</option>
+                    {subnets.data
+                      ?.filter((s) => s.vpcId === values.vpc)
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} ({String(s.cidr)})
+                        </option>
+                      ))}
+                  </Select>
+                )}
+              />
             )}
           </Field>
           {values.vpc && (
@@ -172,6 +194,9 @@ export function LaunchInstanceScreen() {
                     {g.name}
                   </label>
                 ))}
+              <LinkButton className="text-sm" onClick={() => setCreating('security-group')}>
+                Create security group
+              </LinkButton>
             </fieldset>
           )}
         </>
@@ -201,9 +226,28 @@ export function LaunchInstanceScreen() {
     },
   ]
 
+  const close = () => setCreating(null)
   return (
     <div className="grid gap-4">
       <h1 className="text-xl font-semibold">Launch instance</h1>
+      {/* Beside the wizard's form, not in it: a form inside a form would submit the wizard too. */}
+      <KeyPairDialog open={creating === 'key-pair'} onClose={close} onCreated={(id) => setValue('keyPairId', id)} />
+      <VpcDialog
+        open={creating === 'vpc'}
+        onClose={close}
+        onCreated={(vpc, subnet) => {
+          setValue('vpc', vpc)
+          setValue('subnetId', subnet ?? '')
+          setValue('securityGroupIds', [])
+        }}
+      />
+      <SubnetDialog open={creating === 'subnet'} vpcId={values.vpc} onClose={close} onCreated={(id) => setValue('subnetId', id)} />
+      <SecurityGroupDialog
+        open={creating === 'security-group'}
+        vpcId={values.vpc}
+        onClose={close}
+        onCreated={(id) => setValue('securityGroupIds', [...values.securityGroupIds, id])}
+      />
       <CreateWizard
         form={form}
         steps={steps}

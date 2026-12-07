@@ -61,3 +61,20 @@ export function useCreate<V, R>(kind: string, create: (project: string, values: 
   const invalidate = useInvalidate(kind)
   return useMutation({ mutationFn: (values: V) => create(project, values), onSuccess: invalidate })
 }
+
+/**
+ * Resolves once row `id` of `kind` is no longer pending, reloading the list on the way. A resource made in a
+ * dialog is picked at once, as in AWS, and the API refuses to launch into a subnet that is still pending.
+ */
+export function useWhenAvailable(kind: string) {
+  const project = useProject()
+  const client = useQueryClient()
+  return async (id: string) => {
+    for (let i = 0; i < 40; i++) {
+      const rows = await client.fetchQuery({ queryKey: QUERY_KEYS.resources(project, kind), queryFn: () => listResources(project, kind), staleTime: 0 })
+      const row = rows.find((r) => r.id === id)
+      if (!row || statusOf(row) !== 'pending') return
+      await new Promise((done) => setTimeout(done, 500))
+    }
+  }
+}

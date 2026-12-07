@@ -2,9 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { VpcDialog } from '../components/inline-create/vpc-dialog.component'
-import { LinkButton } from '../components/ui/link-button.ui'
+import { CreatableSelect } from '../components/ui/creatable-select.ui'
 import { CreateResource } from '../components/resource/create-resource.component'
-import { Field, Input, Select } from '../components/ui/field.ui'
+import { Field, Input } from '../components/ui/field.ui'
 import { useResources } from '../hooks/use-resources'
 import { type CreateSubnetValues, createSubnetSchema } from '../schemas/create-subnet.schema'
 import { createSubnet } from '../services/network.service'
@@ -29,16 +29,16 @@ export function CreateSubnetScreen() {
           fields: ['vpcId', 'name', 'cidr'],
           content: (
             <>
-              <Field label="VPC" hint={<LinkButton onClick={() => setCreating(true)}>Create new VPC</LinkButton>} error={formState.errors.vpcId?.message}>
+              <Field label="VPC" error={formState.errors.vpcId?.message}>
                 {(a) => (
-                  <Select {...a} {...register('vpcId')}>
+                  <CreatableSelect createLabel="Create new VPC" onCreate={() => setCreating(true)} {...a} {...register('vpcId')}>
                     <option value="">Pick a VPC</option>
                     {vpcs.data?.map((x) => (
                       <option key={x.id} value={x.id}>
                         {x.name} ({String(x.cidr)})
                       </option>
                     ))}
-                  </Select>
+                  </CreatableSelect>
                 )}
               </Field>
               <Field label="Name" error={formState.errors.name?.message}>

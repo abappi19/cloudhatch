@@ -8,8 +8,8 @@ import { SubnetDialog } from '../components/inline-create/subnet-dialog.componen
 import { VpcDialog } from '../components/inline-create/vpc-dialog.component'
 import { ChoiceList } from '../components/choice-list.component'
 import { CreateWizard, type WizardStep } from '../components/resource/create-wizard.component'
-import { Field, Input, Select, Textarea } from '../components/ui/field.ui'
-import { LinkButton } from '../components/ui/link-button.ui'
+import { Field, Input, Textarea } from '../components/ui/field.ui'
+import { CreatableSelect } from '../components/ui/creatable-select.ui'
 import { KeyValues } from '../components/ui/panel.ui'
 import { useClusterHealth } from '../hooks/use-cluster'
 import { useInstanceTypes, useLaunchInstance } from '../hooks/use-instances'
@@ -119,19 +119,14 @@ export function LaunchInstanceScreen() {
           }
         >
           {(a) => (
-            <div className="flex items-center gap-3">
-              <Select {...a} {...register('keyPairId')}>
-                <option value="">{noKeys ? 'A new key pair, made for me' : 'None'}</option>
-                {keyPairs.data?.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.name}
-                  </option>
-                ))}
-              </Select>
-              <LinkButton className="shrink-0" onClick={() => setCreating('key-pair')}>
-                Create new key pair
-              </LinkButton>
-            </div>
+            <CreatableSelect createLabel="Create new key pair" onCreate={() => setCreating('key-pair')} {...a} {...register('keyPairId')}>
+              <option value="">{noKeys ? 'A new key pair, made for me' : 'None'}</option>
+              {keyPairs.data?.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.name}
+                </option>
+              ))}
+            </CreatableSelect>
           )}
         </Field>
       ),
@@ -149,27 +144,24 @@ export function LaunchInstanceScreen() {
             <summary className="cursor-pointer font-medium">Advanced: use your own VPC, subnet and security groups</summary>
             <Field label="VPC" hint={<>Leave it empty to use the project's default network.</>}>
               {(a) => (
-                <div className="flex items-center gap-3">
-                  <Select
-                    {...a}
-                    {...register('vpc', {
-                      onChange: () => {
-                        setValue('subnetId', '')
-                        setValue('securityGroupIds', [])
-                      },
-                    })}
-                  >
-                    <option value="">Default network</option>
-                    {vpcs.data?.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name} ({String(v.cidr)})
-                      </option>
-                    ))}
-                  </Select>
-                  <LinkButton className="shrink-0" onClick={() => setCreating('vpc')}>
-                    Create new VPC
-                  </LinkButton>
-                </div>
+                <CreatableSelect
+                  createLabel="Create new VPC"
+                  onCreate={() => setCreating('vpc')}
+                  {...a}
+                  {...register('vpc', {
+                    onChange: () => {
+                      setValue('subnetId', '')
+                      setValue('securityGroupIds', [])
+                    },
+                  })}
+                >
+                  <option value="">Default network</option>
+                  {vpcs.data?.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} ({String(v.cidr)})
+                    </option>
+                  ))}
+                </CreatableSelect>
               )}
             </Field>
             <Field label="Subnet" hint={values.vpc ? undefined : 'Pick a VPC first to choose or create a subnet.'}>
@@ -178,21 +170,16 @@ export function LaunchInstanceScreen() {
                   control={control}
                   name="subnetId"
                   render={({ field }) => (
-                    <div className="flex items-center gap-3">
-                      <Select {...a} {...field} disabled={!values.vpc}>
-                        <option value="">Pick a subnet</option>
-                        {subnets.data
-                          ?.filter((s) => s.vpcId === values.vpc)
-                          .map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name} ({String(s.cidr)})
-                            </option>
-                          ))}
-                      </Select>
-                      <LinkButton className="shrink-0" disabled={!values.vpc} onClick={() => setCreating('subnet')}>
-                        Create new subnet
-                      </LinkButton>
-                    </div>
+                    <CreatableSelect createLabel="Create new subnet" onCreate={() => setCreating('subnet')} {...a} {...field} disabled={!values.vpc}>
+                      <option value="">Pick a subnet</option>
+                      {subnets.data
+                        ?.filter((s) => s.vpcId === values.vpc)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} ({String(s.cidr)})
+                          </option>
+                        ))}
+                    </CreatableSelect>
                   )}
                 />
               )}
@@ -208,9 +195,13 @@ export function LaunchInstanceScreen() {
                       {g.name}
                     </label>
                   ))}
-                <LinkButton className="text-sm" onClick={() => setCreating('security-group')}>
-                  Create security group
-                </LinkButton>
+                <button
+                  type="button"
+                  className="mt-1 w-full cursor-pointer border-t border-line pt-2 text-left text-sm font-semibold text-accent hover:underline"
+                  onClick={() => setCreating('security-group')}
+                >
+                  + Create new security group
+                </button>
               </fieldset>
             )}
           </details>

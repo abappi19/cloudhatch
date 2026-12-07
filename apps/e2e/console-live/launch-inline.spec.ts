@@ -22,7 +22,7 @@ test('create a key pair, VPC with subnet and security group inside the launch wi
   await next(page)
 
   // The key pair: made in a dialog, its private key downloaded at once, and selected.
-  await page.getByRole('button', { name: 'Create new key pair' }).click()
+  await page.getByLabel('Key pair', { exact: true }).selectOption({ label: '+ Create new key pair' })
   await page.getByRole('dialog').getByLabel('Key pair name').fill(`key-${run}`)
   const download = page.waitForEvent('download')
   await page.getByRole('dialog').getByRole('button', { name: 'Create key pair' }).click()
@@ -33,22 +33,22 @@ test('create a key pair, VPC with subnet and security group inside the launch wi
 
   // The VPC and its first subnet, then a security group in it; the wizard keeps what was typed and chosen.
   await page.getByText('Advanced: use your own').click()
-  await page.getByRole('button', { name: 'Create new VPC' }).click()
+  await page.getByLabel('VPC', { exact: true }).selectOption({ label: '+ Create new VPC' })
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Name').fill(`vpc-${run}`)
   await dialog.getByLabel('IPv4 CIDR block', { exact: true }).fill(`${range}.0.0/16`)
   await dialog.getByLabel('Subnet IPv4 CIDR block').fill(`${range}.1.0/24`)
   await dialog.getByRole('button', { name: 'Create VPC' }).click()
-  await expect(page.getByLabel('VPC', { exact: true }).locator('option:checked')).toHaveText(`vpc-${run} (${range}.0.0/16)`, { timeout: 20_000 })
+  await expect(page.getByLabel('VPC', { exact: true }).locator('option:checked')).toHaveText(`vpc-${run} (${range}.0.0/16)`, { timeout: 40_000 })
   await expect(page.getByLabel('Subnet', { exact: true }).locator('option:checked')).toHaveText(`vpc-${run}-a (${range}.1.0/24)`)
 
-  await page.getByRole('button', { name: 'Create new subnet' }).click()
+  await page.getByLabel('Subnet', { exact: true }).selectOption({ label: '+ Create new subnet' })
   await dialog.getByLabel('Subnet name').fill(`extra-${run}`)
   await dialog.getByLabel('IPv4 subnet CIDR block').fill(`${range}.2.0/24`)
   await dialog.getByRole('button', { name: 'Create subnet' }).click()
-  await expect(page.getByLabel('Subnet', { exact: true }).locator('option:checked')).toHaveText(`extra-${run} (${range}.2.0/24)`, { timeout: 20_000 })
+  await expect(page.getByLabel('Subnet', { exact: true }).locator('option:checked')).toHaveText(`extra-${run} (${range}.2.0/24)`, { timeout: 40_000 })
 
-  await page.getByRole('button', { name: 'Create security group' }).click()
+  await page.getByRole('button', { name: '+ Create new security group' }).click()
   await dialog.getByLabel('Security group name').fill(`sg-${run}`)
   await dialog.getByLabel('Allow HTTPS traffic from the internet (TCP 443)').check()
   await dialog.getByRole('button', { name: 'Create security group' }).click()

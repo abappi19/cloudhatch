@@ -15,7 +15,7 @@ test('make a VPC from the create subnet page, then a subnet from the create Post
   await expect(page.getByLabel('Username')).toHaveCount(0)
 
   await page.goto('/subnets/new')
-  await page.getByRole('button', { name: 'Create new VPC' }).click()
+  await page.getByLabel('VPC', { exact: true }).selectOption({ label: '+ Create new VPC' })
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Name').fill(`net-${run}`)
   await dialog.getByLabel('IPv4 CIDR block', { exact: true }).fill(`${range}.0.0/16`)
@@ -33,7 +33,7 @@ test('make a VPC from the create subnet page, then a subnet from the create Post
   await page.getByLabel('Name', { exact: true }).fill(`db-${run}`)
   await next(page)
   await next(page)
-  await page.getByRole('button', { name: 'Create new subnet' }).click()
+  await page.getByLabel('Subnet', { exact: true }).selectOption({ label: '+ Create new subnet' })
   await dialog.getByLabel('VPC').selectOption({ label: `net-${run} (${range}.0.0/16)` })
   await dialog.getByLabel('Subnet name').fill(`db-${run}`)
   await dialog.getByLabel('IPv4 subnet CIDR block').fill(`${range}.2.0/24`)

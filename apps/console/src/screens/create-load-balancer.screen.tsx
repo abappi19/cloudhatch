@@ -3,7 +3,7 @@ import { Link } from 'wouter'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { SubnetDialog } from '../components/inline-create/subnet-dialog.component'
-import { LinkButton } from '../components/ui/link-button.ui'
+import { CreatableSelect } from '../components/ui/creatable-select.ui'
 import { CreateResource } from '../components/resource/create-resource.component'
 import { Field, Input, Select, Textarea } from '../components/ui/field.ui'
 import { useResources } from '../hooks/use-resources'
@@ -62,16 +62,16 @@ export function CreateLoadBalancerScreen() {
           fields: ['subnetId', 'address'],
           content: (
             <>
-              <Field label="Subnet" hint={<LinkButton onClick={() => setCreating(true)}>Create new subnet</LinkButton>} error={errors.subnetId?.message}>
+              <Field label="Subnet" error={errors.subnetId?.message}>
                 {(a) => (
-                  <Select {...a} {...register('subnetId')}>
+                  <CreatableSelect createLabel="Create new subnet" onCreate={() => setCreating(true)} {...a} {...register('subnetId')}>
                     <option value="">Pick a subnet</option>
                     {subnets.data?.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name} ({String(s.cidr)})
                       </option>
                     ))}
-                  </Select>
+                  </CreatableSelect>
                 )}
               </Field>
               <Field label="Address" hint="The address clients connect to." error={errors.address?.message}>

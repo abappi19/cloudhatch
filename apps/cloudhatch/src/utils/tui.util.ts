@@ -90,16 +90,18 @@ function draw() {
   drawn = tasks.length
 }
 const showCursor = () => process.stdout.write('\x1b[?25h')
+const onSigint = () => {
+  showCursor()
+  process.exit(130)
+}
 function startLive() {
   if (!hooked) {
     hooked = true
     process.stdout.write('\x1b[?25l') // hide the cursor while the list moves
     process.on('exit', showCursor)
-    process.on('SIGINT', () => {
-      showCursor()
-      process.exit(130)
-    })
   }
+  // Ctrl-C ends the run while the list moves; endTasks gives it back, for a command that stops itself on it.
+  if (!process.listeners('SIGINT').includes(onSigint)) process.on('SIGINT', onSigint)
   timer ??= setInterval(() => {
     frame++
     draw()
@@ -125,6 +127,7 @@ export function plan(titles: string[]) {
 export function endTasks() {
   for (const t of tasks) if (t.state === 'pending') t.state = 'skipped'
   stopLive()
+  process.off('SIGINT', onSigint)
   if (drawn) draw()
   if (hooked) showCursor()
   drawn = 0

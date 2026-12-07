@@ -36,7 +36,7 @@ bun run dev:serve
 bun run dev:serve --cpus 4
 ```
 
-`dev:serve` builds everything the binary embeds (the console, and the database migrations, which compile in). After the VM is up and before the service starts (both use apt, so they run one after the other), it runs `cloudhatch prepare-node` in it, which installs Incus, WireGuard tools and qemu-img with the installer's checked steps and prints one line each: `✓ Incus`, or `✗ <name>: <reason>` for one that failed, without stopping the rest. The object store, DNS and the edge's HAProxy install when the service starts. `bun run dev:vendors` runs `prepare-node` again on its own. VictoriaMetrics and VictoriaLogs install when the service starts too, and the OCI images for managed databases are pulled when you create one.
+`dev:serve` builds everything the binary embeds (the console, and the database migrations, which compile in). Before the VM starts, `serve` installs each of the node's components with `cloudhatch prepare-node <component>`: Incus, WireGuard tools, qemu-img, the object store, DNS, the edge's HAProxy, VictoriaMetrics and VictoriaLogs. A component that fails to install is off until you fix it; `bun run dev:vendors` tries them all again. The OCI images for managed databases are pulled when you create one.
 
 A local build isn't on your PATH, so `serve` prints the setup token itself after the console address. In another terminal, `dev:setup-token` prints a new one, `dev:vendors` installs the node components again, and `dev:stop` stops the VM:
 
@@ -45,6 +45,20 @@ bun run dev:setup-token
 bun run dev:vendors
 bun run dev:stop
 ```
+
+## What you see
+
+`serve` lists every step first, then ticks each one off with a spinner and the time it took. A local build does these in order:
+
+1. Check this Mac.
+2. Install Lima, which runs the VM.
+3. Start the VM, a Debian 13 Linux machine that runs the cloud. The first run downloads its image, which takes a few minutes.
+4. Copy cloudhatch into the VM, or for a release, install it from the release.
+5. Install the node's components, one step each.
+6. Add a network route so this Mac can reach instances by their private addresses. `serve` asks for your password once, before the list starts, for this.
+7. Start the service, then wait until the console answers.
+
+A step's output is hidden unless it fails; then the last lines show in a red box with what to do next. With `--plain`, in CI or off a terminal, there is no colour or spinner: each step is one line and the commands' own output streams. When the console answers, a card shows its address, the setup token (a local build only; a release says to run `cloudhatch setup-token`), how to SSH to an instance, where the VM's disk lives, and how to stop. Ctrl-C stops the VM too.
 
 ## How it runs
 

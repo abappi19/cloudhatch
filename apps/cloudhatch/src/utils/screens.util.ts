@@ -61,7 +61,7 @@ export function systemCard(facts: MachineFacts, checks: Check[]) {
 /** The card at the end of a run: a success banner, the console as a link, the rows, the next commands, the docs and the time. */
 export function finalCard({ title, rows, next, docs, took }: { title: string; rows: [string, string][]; next: string[]; docs: string; took: string }) {
   if (plain()) {
-    emit([title, ...rows.map(([l, v]) => `${l}: ${v}`), ...next.map((n) => `Next: ${n}`), `Docs: ${docs}`, `Done in ${took}`].join('\n'))
+    emit([title, ...rows.map(([l, v]) => (l ? `${l}: ${v}` : `  ${v}`)), ...next.map((n) => `Next: ${n}`), `Docs: ${docs}`, `Done in ${took}`].join('\n'))
     return
   }
   const width = Math.max(...rows.map(([l]) => l.length))

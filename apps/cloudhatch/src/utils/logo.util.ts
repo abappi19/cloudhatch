@@ -1,21 +1,16 @@
 import { colorLevel, dim, paint, rgb, seen } from './tui.util'
 
-// The mark, three rows: a thick slash, and to its right three bars (small, medium, long) whose left edges follow the
-// slash's diagonal, so they step outward as they go down. Block characters only; the slash is the first `██` of a row.
-const MARK = ['   ██ ▄', '  ██ ▄▄▄', ' ██ ▄▄▄▄▄']
-
-const FROM: [number, number, number] = [34, 211, 238] // cyan
-const TO: [number, number, number] = [167, 139, 250] // violet
-const mix = (t: number) => FROM.map((a, i) => Math.round(a + (TO[i]! - a) * t)) as [number, number, number]
+// The mark, three rows like assets/logo.svg: three squares (teal) stepping down and left, and to their right three bars
+// (magenta, half a square tall, 1, 3 and 5 wide). Block characters only: `█` is a square's width of two, `▄` a bar.
+const MARK = ['  ██ ▄', ' ██ ▄▄▄', '██ ▄▄▄▄▄']
+const TEAL: [number, number, number] = [0x37, 0xb1, 0xbf]
+const MAGENTA: [number, number, number] = [0xce, 0x38, 0xca]
 const WIDTH = Math.max(...MARK.map((l) => l.length))
 
-/** A mark row shaded from cyan to violet across its width, the slash bold; plain where there is no colour. */
+/** A mark row with the squares teal and the bars magenta; plain where there is no colour. */
 function shade(row: string) {
   if (!colorLevel()) return row.padEnd(WIDTH)
-  const slash = row.indexOf('██')
-  return [...row.padEnd(WIDTH)]
-    .map((ch, i) => (ch === ' ' ? ch : (i === slash ? '\x1b[1m' : '') + rgb(...mix(i / (WIDTH - 1)), ch) + (i === slash ? '\x1b[22m' : '')))
-    .join('')
+  return [...row.padEnd(WIDTH)].map((ch) => (ch === ' ' ? ch : rgb(...(ch === '█' ? TEAL : MAGENTA), ch))).join('')
 }
 
 /** The logo as three lines of the same visible width: the mark, with `cloudhatch`, the version and a tagline beside it. */

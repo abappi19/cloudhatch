@@ -38,14 +38,15 @@ test('the logo is three lines of the same visible width that fit the terminal, w
     expect(coloured).toHaveLength(3)
     expect(coloured.map(strip)).toEqual(plainLines)
     expect(new Set(plainLines.map((l) => l.length)).size).toBe(1)
-    expect(plainLines[1]).toMatch(/^ {2}██ ▄▄▄ {4}cloudhatch {2}v0\.1\.0/)
+    expect(plainLines[1]).toMatch(/^ ██ ▄▄▄ {4}cloudhatch {2}v0\.1\.0/)
     expect(plainLines[0]!.length).toBeLessThanOrEqual(columns)
   }
 })
 
-test('the logo is coloured in truecolor, its slash bold, and has no escape codes in plain mode', () => {
+test('the logo is coloured in truecolor, squares teal and bars magenta, and has no escape codes in plain mode', () => {
   terminal(100)
-  expect(logo('v1', 100).join('')).toContain('\x1b[1m\x1b[38;2;')
+  expect(logo('v1', 100).join('')).toContain('\x1b[38;2;55;177;191m█')
+  expect(logo('v1', 100).join('')).toContain('\x1b[38;2;206;56;202m▄')
   setPlain()
   expect(logo('v1', 100).join('')).not.toContain('\x1b')
 })

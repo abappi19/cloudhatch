@@ -45,3 +45,6 @@ export function addArns(response: unknown, project?: string) {
     }
   }
 }
+
+/** The cluster's one availability zone, named as AWS names them: the region and a letter. */
+export const ZONE = `${REGION}-a`

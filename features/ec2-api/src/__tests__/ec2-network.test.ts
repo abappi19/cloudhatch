@@ -105,9 +105,9 @@ test('creates a volume, attaches it to an instance, detaches and deletes it', as
   const instanceId = run.Instances![0]!.InstanceId!
   await runJobs()
   const created = await ec2.send(
-    new CreateVolumeCommand({ Size: 20, AvailabilityZone: 'local', TagSpecifications: [{ ResourceType: 'volume', Tags: [{ Key: 'Name', Value: 'data' }] }] }),
+    new CreateVolumeCommand({ Size: 20, AvailabilityZone: 'local-a', TagSpecifications: [{ ResourceType: 'volume', Tags: [{ Key: 'Name', Value: 'data' }] }] }),
   )
-  expect(created).toMatchObject({ Size: 20, State: 'creating', AvailabilityZone: 'local' })
+  expect(created).toMatchObject({ Size: 20, State: 'creating', AvailabilityZone: 'local-a' })
   await runJobs()
   const VolumeId = created.VolumeId!
 

@@ -80,6 +80,7 @@ test('runs instances once per client token, then stops, starts, reboots and term
   const described = running.Reservations!.flatMap((r) => r.Instances!)
   expect(described.map((i) => i.InstanceId).sort()).toEqual([...ids].sort())
   expect(described[0]!.Tags).toEqual([{ Key: 'Name', Value: 'web' }])
+  expect(described[0]!.Placement).toEqual({ AvailabilityZone: 'local-a' })
 
   const stopped = await ec2.send(new StopInstancesCommand({ InstanceIds: ids }))
   expect(stopped.StoppingInstances![0]).toMatchObject({ PreviousState: { Name: 'running' }, CurrentState: { Name: 'stopping' } })

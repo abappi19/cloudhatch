@@ -36,7 +36,7 @@ await s3.send(new ListObjectsV2Command({ Bucket: 'photos-acme' }))
 
 ## EC2
 
-The EC2 endpoint is `/ec2` on the API. The region is the project's ID: that is how a request says which project it is for.
+The EC2 endpoint is `/ec2` on the API. The region is the project's ID: that is how a request says which project it is for. The one availability zone is `local-a`, in the `local` region that ARNs name.
 
 ```sh
 aws --profile cloudhatch --endpoint-url http://localhost:8080/ec2 --region prj-… ec2 describe-instances

@@ -1,6 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from 'wouter'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { SubnetDialog } from '../components/inline-create/subnet-dialog.component'
+import { LinkButton } from '../components/ui/link-button.ui'
 import { CreateResource } from '../components/resource/create-resource.component'
 import { Field, Input, Select, Textarea } from '../components/ui/field.ui'
 import { useResources } from '../hooks/use-resources'
@@ -9,6 +12,7 @@ import { createLoadBalancer } from '../services/network.service'
 
 export function CreateLoadBalancerScreen() {
   const subnets = useResources('subnets')
+  const [creating, setCreating] = useState(false)
   const groups = useResources('target-groups')
   const form = useForm<CreateLoadBalancerValues>({
     resolver: zodResolver(createLoadBalancerSchema),
@@ -22,6 +26,7 @@ export function CreateLoadBalancerScreen() {
       kind="load-balancers"
       noun="load balancer"
       form={form}
+      aside={<SubnetDialog open={creating} onClose={() => setCreating(false)} onCreated={(id) => form.setValue('subnetId', id)} />}
       create={createLoadBalancer}
       steps={[
         {
@@ -57,7 +62,7 @@ export function CreateLoadBalancerScreen() {
           fields: ['subnetId', 'address'],
           content: (
             <>
-              <Field label="Subnet" error={errors.subnetId?.message}>
+              <Field label="Subnet" hint={<LinkButton onClick={() => setCreating(true)}>Create new subnet</LinkButton>} error={errors.subnetId?.message}>
                 {(a) => (
                   <Select {...a} {...register('subnetId')}>
                     <option value="">Pick a subnet</option>

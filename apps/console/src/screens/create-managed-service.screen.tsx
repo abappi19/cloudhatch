@@ -1,6 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { ChoiceList } from '../components/choice-list.component'
+import { SubnetDialog } from '../components/inline-create/subnet-dialog.component'
+import { LinkButton } from '../components/ui/link-button.ui'
 import { CreateResource } from '../components/resource/create-resource.component'
 import { Field, Input, Select } from '../components/ui/field.ui'
 import { useResources } from '../hooks/use-resources'
@@ -21,6 +24,7 @@ const SIZE_TEXT = { small: '1 vCPU, 1 GB memory', medium: '2 vCPU, 4 GB memory',
 export function CreateManagedServiceScreen({ kind }: { kind: keyof typeof ENGINE }) {
   const preset = ENGINE[kind]
   const subnets = useResources('subnets')
+  const [creating, setCreating] = useState(false)
   const form = useForm<CreateManagedServiceValues>({
     resolver: zodResolver(createManagedServiceSchema),
     defaultValues: { engine: preset.engine, name: '', version: preset.version, size: 'small', storageGb: 10, subnetId: '', keepBackups: 7 },
@@ -33,6 +37,7 @@ export function CreateManagedServiceScreen({ kind }: { kind: keyof typeof ENGINE
       kind={kind}
       noun={preset.name}
       form={form}
+      aside={<SubnetDialog open={creating} onClose={() => setCreating(false)} onCreated={(id) => form.setValue('subnetId', id)} />}
       create={createManagedService}
       steps={[
         {
@@ -74,7 +79,15 @@ export function CreateManagedServiceScreen({ kind }: { kind: keyof typeof ENGINE
           title: 'Network',
           fields: ['subnetId'],
           content: (
-            <Field label="Subnet" hint="Instances in the same VPC reach it on its private address." error={errors.subnetId?.message}>
+            <Field
+              label="Subnet"
+              hint={
+                <>
+                  Instances in the same VPC reach it on its private address. <LinkButton onClick={() => setCreating(true)}>Create new subnet</LinkButton>
+                </>
+              }
+              error={errors.subnetId?.message}
+            >
               {(a) => (
                 <Select {...a} {...register('subnetId')}>
                   <option value="">Pick a subnet</option>

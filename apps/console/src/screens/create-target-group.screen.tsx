@@ -1,5 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { VpcDialog } from '../components/inline-create/vpc-dialog.component'
+import { LinkButton } from '../components/ui/link-button.ui'
 import { CreateResource } from '../components/resource/create-resource.component'
 import { Field, Input, Select } from '../components/ui/field.ui'
 import { useResources } from '../hooks/use-resources'
@@ -8,6 +11,7 @@ import { createTargetGroup } from '../services/network.service'
 
 export function CreateTargetGroupScreen() {
   const vpcs = useResources('vpcs')
+  const [creating, setCreating] = useState(false)
   const form = useForm<CreateTargetGroupValues>({
     resolver: zodResolver(createTargetGroupSchema),
     defaultValues: { vpcId: '', name: '', protocol: 'http', port: 80, healthPath: '/' },
@@ -19,6 +23,7 @@ export function CreateTargetGroupScreen() {
       kind="target-groups"
       noun="target group"
       form={form}
+      aside={<VpcDialog open={creating} onClose={() => setCreating(false)} onCreated={(id) => form.setValue('vpcId', id)} />}
       create={createTargetGroup}
       steps={[
         {
@@ -26,7 +31,7 @@ export function CreateTargetGroupScreen() {
           fields: ['vpcId', 'name'],
           content: (
             <>
-              <Field label="VPC" error={formState.errors.vpcId?.message}>
+              <Field label="VPC" hint={<LinkButton onClick={() => setCreating(true)}>Create new VPC</LinkButton>} error={formState.errors.vpcId?.message}>
                 {(a) => (
                   <Select {...a} {...register('vpcId')}>
                     <option value="">Pick a VPC</option>

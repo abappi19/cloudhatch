@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { VpcDialog } from '../components/inline-create/vpc-dialog.component'
+import { LinkButton } from '../components/ui/link-button.ui'
 import { CreateResource } from '../components/resource/create-resource.component'
 import { Button } from '../components/ui/button.ui'
 import { Field, Input, Select } from '../components/ui/field.ui'
@@ -13,6 +16,7 @@ const SSH = { protocol: 'tcp' as const, ports: '22', cidr: '0.0.0.0/0', descript
 /** A security group with its inbound rules. Outbound is open, as the API sets it by default. */
 export function CreateSecurityGroupScreen() {
   const vpcs = useResources('vpcs')
+  const [creating, setCreating] = useState(false)
   const form = useForm<CreateSecurityGroupValues>({
     resolver: zodResolver(createSecurityGroupSchema),
     defaultValues: { vpcId: '', name: '', description: '', ingress: [SSH] },
@@ -26,6 +30,7 @@ export function CreateSecurityGroupScreen() {
       kind="security-groups"
       noun="security group"
       form={form}
+      aside={<VpcDialog open={creating} onClose={() => setCreating(false)} onCreated={(id) => form.setValue('vpcId', id)} />}
       create={createSecurityGroup}
       steps={[
         {
@@ -33,7 +38,7 @@ export function CreateSecurityGroupScreen() {
           fields: ['vpcId', 'name', 'description'],
           content: (
             <>
-              <Field label="VPC" error={formState.errors.vpcId?.message}>
+              <Field label="VPC" hint={<LinkButton onClick={() => setCreating(true)}>Create new VPC</LinkButton>} error={formState.errors.vpcId?.message}>
                 {(a) => (
                   <Select {...a} {...register('vpcId')}>
                     <option value="">Pick a VPC</option>

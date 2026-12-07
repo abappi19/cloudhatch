@@ -17,6 +17,7 @@ export function CreateResource<T extends FieldValues>({
   steps,
   review,
   create,
+  aside,
 }: {
   kind: string
   noun: string
@@ -24,6 +25,8 @@ export function CreateResource<T extends FieldValues>({
   steps: WizardStep<T>[]
   review: [string, ReactNode][]
   create: (project: string, values: T) => Promise<unknown>
+  /** Dialogs and the like, rendered beside the wizard's form, not in it: a form inside a form would submit the wizard too. */
+  aside?: ReactNode
 }) {
   const [, navigate] = useLocation()
   const mutation = useCreate(kind, create)
@@ -47,6 +50,7 @@ export function CreateResource<T extends FieldValues>({
           })
         }
       />
+      {aside}
     </div>
   )
 }

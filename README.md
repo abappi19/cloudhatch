@@ -29,7 +29,7 @@ You need [Bun](https://bun.sh) and a Linux machine with root access. Check the m
 git clone https://github.com/abappi19/cloudhatch.git
 cd cloudhatch
 bun install
-bun run --cwd apps/cloudhatch build   # writes apps/cloudhatch/dist/cloudhatch
+bun run --cwd apps/cloudhatch build   # builds the console, then writes apps/cloudhatch/dist/cloudhatch
 sudo install apps/cloudhatch/dist/cloudhatch /usr/local/bin/
 
 sudo cloudhatch preflight

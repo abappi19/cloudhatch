@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "build": "bun build --compile src/main.ts --outfile dist/cloudhatch",
+    "build": "bun run --cwd ../console build && bun build --compile src/main.ts --outfile dist/cloudhatch",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
     "test": "bunx --bun vitest run"

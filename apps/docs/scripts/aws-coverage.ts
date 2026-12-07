@@ -80,7 +80,7 @@ const rows: [group: string, Row[]][] = [
     [
       { aws: 'RDS for PostgreSQL', cloudhatch: 'Managed PostgreSQL', page: 'services/managed-services', has: { engine: 'postgresql' } },
       { aws: 'RDS for MySQL, Aurora', cloudhatch: '', has: {} },
-      { aws: 'ElastiCache', cloudhatch: 'ElastiCache for Valkey', page: 'services/managed-services', has: { engine: 'valkey' } },
+      { aws: 'ElastiCache', cloudhatch: 'ElastiCache for Valkey', page: 'services/managed-services#elasticache-for-valkey', has: { engine: 'valkey' } },
       {
         aws: 'SQS, SNS',
         cloudhatch: 'NATS queues and topics',

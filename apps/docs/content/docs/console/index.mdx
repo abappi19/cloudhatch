@@ -21,6 +21,16 @@ On a new cluster the console opens the setup page: paste the [setup token](/docs
 
 Each service has a list page: a table of the project's resources with a filter, sortable columns, a column picker, and checkboxes with actions for the selected rows. A resource's name opens its detail page, with tabs for its settings, its activity and, for instances, monitoring charts. The create button opens a form; launching an instance is a wizard with steps for the name and image, the instance type, the key pair, the network, storage and user data.
 
+## Connecting to an instance
+
+An instance's page has a Connect button and a Connect tab. The tab lists the instance ID, its private and public IP and the key pair it was launched with, then the steps for an SSH client: find the key file (`<key pair name>.pem`, saved when the key pair was made), run `chmod 400` on it, and run `ssh -i "<key pair name>.pem" <user>@<address>`. Each command has a Copy button.
+
+- The user is the image's default one: `ubuntu`, `debian` or `alpine` for those public images. For other images cloudhatch doesn't know it, and the tab says so.
+- The address is the public IP when an elastic IP is associated, otherwise the private IP. The private IP is reachable from the node and from instances in the same VPC; to connect from another machine, [associate an elastic IP](/docs/services/vpcs#elastic-ips).
+- An instance that isn't running shows its state instead of the commands. One launched without a key pair says so: a key pair can only be chosen when you launch.
+
+AWS's Session Manager, EC2 Instance Connect and serial console tabs aren't built, and there is no public DNS name, only addresses.
+
 ## Creating what a form needs
 
 Where a form picks an existing resource, a link beside the field creates one without leaving the form. It opens a dialog; when you create, the new resource is selected and the form keeps what you had typed.

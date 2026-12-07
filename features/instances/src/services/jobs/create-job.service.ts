@@ -4,7 +4,7 @@ import type { Handler } from '@cloudhatch/jobs'
 import { getInstance, setInstance } from '../instances/instances.service'
 import { markTerminated, rootDisk } from '../instances/quota.service'
 import { chooseNode } from '../placement.service'
-import { POLL_MS, incusInstance, onNode, settled } from './steps.service'
+import { POLL_MS, ended, incusInstance, onNode, settled } from './steps.service'
 
 /**
  * `instance.create`: `start` places the instance on a node, `create` makes and starts it in Incus (unless a
@@ -54,6 +54,7 @@ export const createInstance: Handler = async (job) => {
       return { next: 'wait', state: { ...job.state, operation: operation.id } }
     }
     if (!(await settled(incus, job))) return { next: 'wait', delayMs: POLL_MS }
+    await ended(incus, instance.id, 'Running')
     await setInstance(instance.id, { state: 'running' })
     return { done: true }
   })

@@ -6,9 +6,26 @@ import { type Instance, getInstance, setInstance } from '../instances/instances.
 /** Polls a running operation again after this long, without holding the job. */
 export const POLL_MS = 2000
 
-/** Whether the Incus operation the last step saved in `state.operation` has ended (true when there was none). Throws if it failed. */
-export const settled = async (incus: Incus, job: Job) =>
-  !job.state.operation || (await incus.operations.wait(String(job.state.operation), 20)).status !== 'Running'
+/**
+ * Whether the Incus operation the last step saved in `state.operation` has ended (true when there was none).
+ * Throws if it failed. Incus forgets an ended operation 5 s later, and a retry after a failure reads it after
+ * that: the 404 then counts as ended, and `ended` checks what state it left the instance in.
+ */
+export async function settled(incus: Incus, job: Job) {
+  if (!job.state.operation) return true
+  try {
+    return (await incus.operations.wait(String(job.state.operation), 20)).status !== 'Running'
+  } catch (error) {
+    if (error instanceof IncusError && error.code === 404) return true
+    throw error
+  }
+}
+
+/** Throws unless Incus has the instance in `status`, as an operation that ended well leaves it. */
+export async function ended(incus: Incus, id: string, status: 'Running' | 'Stopped') {
+  const found = (await incusInstance(incus, id))?.status
+  if (found !== status) throw new Error(`Incus ended the operation but the instance is ${found ?? 'missing'}, not ${status}`)
+}
 
 /** The Incus instance, or undefined when Incus has none by that name. */
 export async function incusInstance(incus: Incus, id: string) {

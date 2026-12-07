@@ -2,7 +2,7 @@ import type { Handler } from '@cloudhatch/jobs'
 import type { InstanceState } from '../../db/instances.schema'
 import { getInstance, setInstance } from '../instances/instances.service'
 import { markTerminated } from '../instances/quota.service'
-import { POLL_MS, incusInstance, onNode, settled } from './steps.service'
+import { POLL_MS, ended, incusInstance, onNode, settled } from './steps.service'
 
 /** `instance.start`, `stop` and `reboot`: ask Incus (`start`), wait for it (`wait`), then save the new state. */
 const power =
@@ -16,6 +16,7 @@ const power =
         return { next: 'wait', state: { operation: operation.id } }
       }
       if (!(await settled(incus, job))) return { next: 'wait', delayMs: POLL_MS }
+      await ended(incus, instance.id, ends === 'running' ? 'Running' : 'Stopped')
       await setInstance(instance.id, { state: ends })
       return { done: true }
     })

@@ -8,22 +8,54 @@ description: Every command of the cloudhatch command, as `cloudhatch --help` pri
 ```text
 Usage: cloudhatch <command>
 
-On a Mac, cloudhatch runs its node in a Lima VM (Debian 13) and forwards the console to this Mac.
-
 Commands:
-  serve [--cpus <n>] [--memory <GiB>] [--disk <GiB>] [--port <port>] [--public]
-                        Start the VM (creating it the first time) with cloudhatch installed in it, and keep it running until stopped
-                        (brew services start cloudhatch runs this). The size applies when the VM is created:
-                        by default all this Mac's CPUs, its memory less max(4 GiB, 25%), and 80% of the free disk
-                        (at least 100 GiB, a sparse image), and the console on port 8080.
-                        With --public (also set at creation), ports 80 and 443 (load balancers and sites) are open to the network
-  init --non-interactive …
-                        Start the VM and run the first-run setup in it (cloudhatch init --help inside the VM)
-  setup-token           Print the one-time token the console's first-run setup asks for
-  join [--name <name>]  Start the VM and join it to the cluster whose token is in CLOUDHATCH_JOIN_TOKEN
-  status                Say whether the VM runs, what node this Mac can be, and cloudhatch's status in the VM
-  preflight             Say what node this Mac can be: VMs and containers, or containers only
-  support-bundle [file] Write a .tar.gz of the node's state, with secrets taken out, to share when debugging
-  stop                  Stop the VM
-  uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete the VM with its instances and data
+  serve                 Run the control plane (CLOUDHATCH_PORT, or CLOUDHATCH_HTTPS_PORT with a certificate),
+                        and this machine's agent if setup gave it
+                        the compute role; on a node that joined another control plane, run only its agent
+  --plain               (any command) no colour or spinner; also under NO_COLOR or CI, or when not on a terminal
+  init --non-interactive --admin-username <name> --cluster-name <name> [--roles control,compute]
+                        Do the console's first-run setup from the command line, with the admin's password
+                        in CLOUDHATCH_ADMIN_PASSWORD (as root when the roles include compute)
+  setup-token           Print the one-time token that the console's first-run setup asks for, or say setup is done
+                        (as root, on the machine where cloudhatch is installed); each run replaces the earlier token
+  init --print-config   Print a commented config file with every install setting and its default
+  config show           Print each install setting's value and where it came from
+  status                Say whether cloudhatch runs here, the cluster's name, and whether Incus is set up
+  preflight             Check whether this machine can be a node
+  join [--name <name>]  Install Incus if needed and join the cluster with the token in CLOUDHATCH_JOIN_TOKEN or
+                        on stdin (needs root); the service's serve then runs the agent
+  agent                 Run the agent of a node that has joined (needs root)
+  restore <file>        Put a backup in place of the control plane's database (stop the service first); the
+                        database it replaces is kept beside it
+  support-bundle [file] Write a .tar.gz of this machine's state, with secrets taken out, to share when debugging
+  uninstall [--purge]   Say how to remove cloudhatch; with --purge, delete its database and node config
+                        (stop the service first). Incus and its instances stay
+  plan, apply, stacks   Plan and apply YAML stacks through the API (cloudhatch plan --help)
+  upgrade [--to <version>] [--yes]
+                        Show what a release changes (migrations, changed defaults), then upgrade and restart;
+                        upgrade the control plane first, then the nodes one at a time
+
+Install settings (any command): a flag, else its variable, else the config file, else the default
+  --config <file>
+      The config file (default /etc/cloudhatch/config.yaml)
+  --path <value>
+      native: this machine's packages; vm: a Lima VM; auto: native when every package exists (CLOUDHATCH_INSTALL_PATH)
+  --cpus <value>
+      The VM's CPUs (macOS and the Linux VM path), set when it is created; default all (CLOUDHATCH_VM_CPUS)
+  --memory <value>
+      The VM's memory in GiB; default all but the host's headroom (CLOUDHATCH_VM_MEMORY)
+  --disk <value>
+      The VM's disk in GiB; default 80% of the free space, at least 100 (CLOUDHATCH_VM_DISK)
+  --public
+      Open the VM's ports 80 and 443 to the network (macOS and the Linux VM path) (CLOUDHATCH_VM_PUBLIC)
+  --ports-console <value>
+      The console and API over plain HTTP (CLOUDHATCH_PORT)
+  --ports-https <value>
+      The console and API over HTTPS, once there is a certificate (CLOUDHATCH_HTTPS_PORT)
+  --ports-http <value>
+      ACME challenges and the redirect to HTTPS (CLOUDHATCH_HTTP_PORT)
+  CLOUDHATCH_JOIN_TOKEN
+      The token `join` joins a cluster with, never a flag
+  --ovn-public-range <value>
+      Public addresses routed to the cluster, for elastic IPs and load balancers (CLOUDHATCH_OVN_PUBLIC_RANGE)
 ```

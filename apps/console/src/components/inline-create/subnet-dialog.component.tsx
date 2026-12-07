@@ -31,6 +31,7 @@ function SubnetForm({ vpcId, onClose, onCreated }: { vpcId?: string; onClose: ()
       onCancel={onClose}
       onSubmit={form.handleSubmit(async (v) => {
         const made = await create.mutateAsync(v)
+        await whenAvailable(made.id)
         onCreated(made.id)
         onClose()
       })}

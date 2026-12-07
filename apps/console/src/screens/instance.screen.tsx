@@ -1,9 +1,11 @@
 import { Link, useLocation } from 'wouter'
 import { ActivityTable } from '../components/activity-table.component'
 import { AddressChanges, StorageChanges } from '../components/instance-changes.component'
+import { ConnectInstance } from '../components/connect-instance.component'
 import { InstanceActions } from '../components/instance-actions.component'
 import { MonitoringTab } from '../components/monitoring-tab.component'
 import { DetailPage } from '../components/resource/detail-page.component'
+import { buttonClass } from '../components/ui/button.ui'
 import { CopyId } from '../components/ui/copy-id.ui'
 import { KeyValues, Panel } from '../components/ui/panel.ui'
 import { StatusBadge } from '../components/ui/status-badge.ui'
@@ -40,7 +42,14 @@ export function InstanceScreen({ id }: { id: string }) {
       name={i.name}
       id={i.id}
       status={i.state}
-      actions={<InstanceActions instances={[i]} onTerminated={() => navigate('/instances')} />}
+      actions={
+        <>
+          <Link href={`/instances/${i.id}?tab=connect`} className={buttonClass()}>
+            Connect
+          </Link>
+          <InstanceActions instances={[i]} onTerminated={() => navigate('/instances')} />
+        </>
+      }
       tabs={{
         Details: () => (
           <div className="grid gap-4">
@@ -138,6 +147,7 @@ export function InstanceScreen({ id }: { id: string }) {
             </table>
           </Panel>
         ),
+        Connect: () => <ConnectInstance instance={i} />,
         Monitoring: () => <MonitoringTab id={i.id} />,
         Activity: () => <ActivityTable resourceId={i.id} title={`Activity of ${i.name}`} />,
       }}

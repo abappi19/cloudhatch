@@ -4,7 +4,7 @@ import type { Resource } from '../types/resource.type'
 /** A project's part of the typed client. */
 export const inProject = (project: string) => api.v1.projects({ project })
 
-// The managed services of one engine; Postgres, Valkey and Queues are each one engine's list.
+// The managed services of one engine; Postgres, ElastiCache (Valkey) and Queues are each one engine's list.
 const managed = (engine: string) => async (project: string) => (await ok(inProject(project)['managed-services'].get())).filter((s) => s.engine === engine)
 
 // Every VPC's subnets, since the API keeps subnets under their VPC.

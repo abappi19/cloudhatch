@@ -16,7 +16,7 @@ People who want a small cloud of their own that looks like AWS: a home lab, a sm
 - Instances: VMs and system containers, with images, key pairs, volumes and snapshots.
 - Networking: VPCs, subnets, NAT, security groups, elastic IPs, load balancers and DNS zones.
 - Storage: S3-compatible buckets and static sites.
-- Managed PostgreSQL, Valkey and NATS.
+- Managed PostgreSQL, ElastiCache (Valkey) and NATS.
 - Monitoring, logs, alarms, an activity log and scheduled jobs.
 - YAML stacks, applied with `cloudhatch plan` and `cloudhatch apply`.
 - A web console laid out like the AWS and GCP consoles.

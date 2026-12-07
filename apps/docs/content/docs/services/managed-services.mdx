@@ -8,7 +8,7 @@ A managed service is a database, cache or message queue that cloudhatch runs in 
 | Engine                                              | Versions   | Port | Backups                |
 | --------------------------------------------------- | ---------- | ---- | ---------------------- |
 | `postgresql`                                        | `16`, `17` | 5432 | Back up and restore    |
-| `valkey` (a cache, Redis-compatible)                | `9`        | 6379 | Back up only           |
+| `valkey` (ElastiCache for Valkey, Redis-compatible)  | `9`        | 6379 | Back up only           |
 | `nats` (queues and topics, with JetStream)          | `2`        | 4222 | None                   |
 | `umami` ([web analytics](/docs/services/analytics)) | `3`        | 3000 | Through its PostgreSQL |
 

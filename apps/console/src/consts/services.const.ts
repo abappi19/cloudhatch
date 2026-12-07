@@ -26,7 +26,7 @@ export const SERVICES: Service[] = [
   { kind: 'dns-zones', name: 'DNS zones', category: 'Networking', summary: 'Domains and their records' },
   { kind: 'target-groups', name: 'Target groups', category: 'Networking', summary: 'The instances a load balancer sends traffic to' },
   { kind: 'postgres', name: 'Postgres', category: 'Databases', summary: 'Managed PostgreSQL databases' },
-  { kind: 'valkey', name: 'Valkey', category: 'Databases', summary: 'Managed in-memory key-value stores' },
+  { kind: 'valkey', name: 'ElastiCache', category: 'Databases', summary: 'Managed in-memory key-value stores, ElastiCache for Valkey' },
   { kind: 'queues', name: 'Queues', category: 'Databases', summary: 'Message queues and topics' },
   { kind: 'analytics-sites', name: 'Web analytics', category: 'Analytics', summary: 'Visitor counts for your sites' },
   { kind: 'alarms', name: 'Alarms', category: 'Monitoring', summary: 'Alerts when a metric crosses a threshold' },

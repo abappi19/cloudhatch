@@ -13,14 +13,14 @@ import { createManagedService } from '../services/managed-service.service'
 // Each console kind is one engine, with the version a new one starts on.
 const ENGINE = {
   postgres: { engine: 'postgresql', name: 'Postgres database', version: '17' },
-  valkey: { engine: 'valkey', name: 'Valkey store', version: '9' },
+  valkey: { engine: 'valkey', name: 'ElastiCache for Valkey cache', version: '9' },
   queues: { engine: 'nats', name: 'queue server', version: '2' },
   registries: { engine: 'zot', name: 'container registry', version: '2' },
 } as const
 
 const SIZE_TEXT = { small: '1 vCPU, 1 GB memory', medium: '2 vCPU, 4 GB memory', large: '4 vCPU, 16 GB memory' }
 
-/** One wizard for Postgres, Valkey and Queues: the managed services API, with the engine fixed by the page. */
+/** One wizard for Postgres, ElastiCache (Valkey) and Queues: the managed services API, with the engine fixed by the page. */
 export function CreateManagedServiceScreen({ kind }: { kind: keyof typeof ENGINE }) {
   const preset = ENGINE[kind]
   const subnets = useResources('subnets')

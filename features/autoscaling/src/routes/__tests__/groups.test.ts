@@ -13,7 +13,7 @@ const call = (method: string, path = '', body?: unknown, projectId = project!.id
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
   )
-const group = { name: 'web', launchTemplate: { instanceType: 't-small', image: 'debian/12' }, minSize: 1, maxSize: 4, targetValue: 50 }
+const group = { name: 'web', launchTemplate: { instanceType: 't2.small', image: 'debian/12' }, minSize: 1, maxSize: 4, targetValue: 50 }
 
 test('creates a group at its min size, and refuses bad sizes and a name in use', async () => {
   const res = await call('POST', '', group)

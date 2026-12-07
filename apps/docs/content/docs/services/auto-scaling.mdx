@@ -11,7 +11,7 @@ An auto-scaling group launches instances from a launch template and keeps their 
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   http://localhost:8080/v1/projects/$PROJECT/autoscaling-groups -d '{
     "name": "web",
-    "launchTemplate": { "instanceType": "t-small", "image": "debian/12", "keyPairId": "key-…", "subnetId": "subnet-…" },
+    "launchTemplate": { "instanceType": "t2.small", "image": "debian/12", "keyPairId": "key-…", "subnetId": "subnet-…" },
     "minSize": 2,
     "maxSize": 10,
     "targetMetric": "cpu",

@@ -31,7 +31,7 @@ var resources = []spec.Resource{
 			{Name: "id", JSON: "id", Type: spec.Type{Kind: spec.String}, Computed: true, Description: "The resource's ID."},
 			{Name: "client_token", JSON: "clientToken", Type: spec.Type{Kind: spec.String}, Optional: true, Computed: true, ForceNew: true, Description: "Launching again with the same token returns the same instance"},
 			{Name: "image_id", JSON: "imageId", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true, Description: "A public image, such as debian-12, or one of the project’s own"},
-			{Name: "instance_type", JSON: "instanceType", Type: spec.Type{Kind: spec.String}, Required: true, Description: "A name from /v1/instance-types, such as t-small"},
+			{Name: "instance_type", JSON: "instanceType", Type: spec.Type{Kind: spec.String}, Required: true, Description: "A name from /v1/instance-types, such as t2.small"},
 			{Name: "key_pair_id", JSON: "keyPairId", Type: spec.Type{Kind: spec.String}, Optional: true, Computed: true, ForceNew: true},
 			{Name: "kind", JSON: "kind", Type: spec.Type{Kind: spec.String}, Optional: true, Computed: true, ForceNew: true},
 			{Name: "name", JSON: "name", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true},

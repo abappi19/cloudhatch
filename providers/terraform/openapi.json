@@ -471,7 +471,7 @@
                     "type": "string"
                   },
                   "instanceType": {
-                    "description": "A name from /v1/instance-types, such as t-small",
+                    "description": "A name from /v1/instance-types, such as t2.small",
                     "type": "string"
                   },
                   "imageId": {
@@ -538,7 +538,7 @@
                     "type": "string"
                   },
                   "instanceType": {
-                    "description": "A name from /v1/instance-types, such as t-small",
+                    "description": "A name from /v1/instance-types, such as t2.small",
                     "type": "string"
                   },
                   "imageId": {
@@ -605,7 +605,7 @@
                     "type": "string"
                   },
                   "instanceType": {
-                    "description": "A name from /v1/instance-types, such as t-small",
+                    "description": "A name from /v1/instance-types, such as t2.small",
                     "type": "string"
                   },
                   "imageId": {
@@ -4768,7 +4768,7 @@
                     "required": ["instanceType", "image"],
                     "properties": {
                       "instanceType": {
-                        "description": "Such as `t-small`",
+                        "description": "Such as `t2.small`",
                         "type": "string"
                       },
                       "image": {
@@ -4923,7 +4923,7 @@
                     "required": ["instanceType", "image"],
                     "properties": {
                       "instanceType": {
-                        "description": "Such as `t-small`",
+                        "description": "Such as `t2.small`",
                         "type": "string"
                       },
                       "image": {
@@ -5078,7 +5078,7 @@
                     "required": ["instanceType", "image"],
                     "properties": {
                       "instanceType": {
-                        "description": "Such as `t-small`",
+                        "description": "Such as `t2.small`",
                         "type": "string"
                       },
                       "image": {
@@ -5279,7 +5279,7 @@
                     "required": ["instanceType", "image"],
                     "properties": {
                       "instanceType": {
-                        "description": "Such as `t-small`",
+                        "description": "Such as `t2.small`",
                         "type": "string"
                       },
                       "image": {
@@ -5427,7 +5427,7 @@
                     "required": ["instanceType", "image"],
                     "properties": {
                       "instanceType": {
-                        "description": "Such as `t-small`",
+                        "description": "Such as `t2.small`",
                         "type": "string"
                       },
                       "image": {
@@ -5575,7 +5575,7 @@
                     "required": ["instanceType", "image"],
                     "properties": {
                       "instanceType": {
-                        "description": "Such as `t-small`",
+                        "description": "Such as `t2.small`",
                         "type": "string"
                       },
                       "image": {

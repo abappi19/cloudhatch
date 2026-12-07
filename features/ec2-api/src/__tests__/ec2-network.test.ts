@@ -52,7 +52,7 @@ test('creates a security group, changes its rules, launches an instance behind i
   const run = await ec2.send(
     new RunInstancesCommand({
       ImageId: 'debian-12',
-      InstanceType: 't-small' as _InstanceType,
+      InstanceType: 't2.small' as _InstanceType,
       MinCount: 1,
       MaxCount: 1,
       SubnetId: subnet.id,
@@ -81,7 +81,7 @@ test('a tcp permission from port 0 to 65535 is every port, and reads back the sa
 
 test('allocates an elastic IP, associates it with an instance and releases it', async () => {
   const run = await ec2.send(
-    new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: 't-small' as _InstanceType, MinCount: 1, MaxCount: 1, SubnetId: subnet.id }),
+    new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: 't2.small' as _InstanceType, MinCount: 1, MaxCount: 1, SubnetId: subnet.id }),
   )
   const instanceId = run.Instances![0]!.InstanceId!
   await runJobs()
@@ -101,7 +101,7 @@ test('allocates an elastic IP, associates it with an instance and releases it', 
 })
 
 test('creates a volume, attaches it to an instance, detaches and deletes it', async () => {
-  const run = await ec2.send(new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: 't-small' as _InstanceType, MinCount: 1, MaxCount: 1 }))
+  const run = await ec2.send(new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: 't2.small' as _InstanceType, MinCount: 1, MaxCount: 1 }))
   const instanceId = run.Instances![0]!.InstanceId!
   await runJobs()
   const created = await ec2.send(

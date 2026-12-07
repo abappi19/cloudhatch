@@ -10,7 +10,7 @@ test("deleting a project removes what's in it and gives back its quota", async (
   const subnet = (await inProject('POST', `/vpcs/${vpc.id}/subnets`, { name: 'web', cidr: '10.0.0.0/24' })).body
   await waitFor(`/vpcs/${vpc.id}/subnets/${subnet.id}`, (s) => s.status === 'available', 'the subnet')
   const launched = (
-    await inProject('POST', '/instances', { name: 'web-1', instanceType: 't-small', imageId: 'debian-12', kind: 'container', subnetId: subnet.id })
+    await inProject('POST', '/instances', { name: 'web-1', instanceType: 't2.small', imageId: 'debian-12', kind: 'container', subnetId: subnet.id })
   ).body
   await waitFor(`/instances/${launched.id}`, (i) => i.state === 'running', 'the instance to run')
   const volume = (await inProject('POST', '/volumes', { name: 'data', sizeGib: 10 })).body

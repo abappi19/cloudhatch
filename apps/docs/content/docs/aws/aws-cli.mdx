@@ -41,7 +41,7 @@ The EC2 endpoint is `/ec2` on the API. The region is the project's ID: that is h
 ```sh
 aws --profile cloudhatch --endpoint-url http://localhost:8080/ec2 --region prj-… ec2 describe-instances
 aws --profile cloudhatch --endpoint-url http://localhost:8080/ec2 --region prj-… ec2 run-instances \
-  --image-id debian-12 --instance-type t-small --key-name laptop --count 2
+  --image-id debian-12 --instance-type t2.small --key-name laptop --count 2
 ```
 
 These actions are supported:

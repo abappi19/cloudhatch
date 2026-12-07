@@ -18,7 +18,7 @@ test('create a key pair, VPC with subnet and security group inside the launch wi
   await page.getByLabel('Name').fill(`inline-${run}`)
   await page.getByLabel('Debian 12').check()
   await next(page)
-  await page.getByLabel('t-small').check()
+  await page.getByLabel('t2.small').check()
   await next(page)
 
   // The key pair: made in a dialog, its private key downloaded at once, and selected.

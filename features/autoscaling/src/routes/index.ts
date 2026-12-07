@@ -12,7 +12,7 @@ const seconds = (description: string) => t.Integer({ minimum: 0, maximum: 86_400
 // Everything but the name and the target group can be changed later.
 const settings = {
   launchTemplate: t.Object({
-    instanceType: t.String({ description: 'Such as `t-small`' }),
+    instanceType: t.String({ description: 'Such as `t2.small`' }),
     image: t.String(),
     keyPairId: t.Optional(t.String()),
     userData: t.Optional(t.String({ description: 'cloud-init user data' })),

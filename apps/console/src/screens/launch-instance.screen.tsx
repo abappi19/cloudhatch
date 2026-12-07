@@ -40,7 +40,7 @@ export function LaunchInstanceScreen() {
   const makeKey = useCreate('key-pairs', createKeyPair)
   const form = useForm<LaunchValues>({
     resolver: zodResolver(launchSchema),
-    defaultValues: { name: '', imageId: '', instanceType: 't-small', keyPairId: '', vpc: '', subnetId: '', securityGroupIds: [], userData: '' },
+    defaultValues: { name: '', imageId: '', instanceType: 't2.small', keyPairId: '', vpc: '', subnetId: '', securityGroupIds: [], userData: '' },
   })
   const { register, control, setValue, formState } = form
   const errors = formState.errors

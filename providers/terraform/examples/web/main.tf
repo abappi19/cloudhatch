@@ -36,7 +36,7 @@ resource "cloudhatch_security_group" "web" {
 
 resource "cloudhatch_instance" "web" {
   name               = "web-1"
-  instance_type      = "t-small"
+  instance_type      = "t2.small"
   image_id           = "debian-12"
   key_pair_id        = cloudhatch_key_pair.deploy.id
   subnet_id          = cloudhatch_subnet.web.id

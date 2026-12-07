@@ -38,7 +38,7 @@ const incus = fake(socket)
 afterEach(() => vi.useRealTimers())
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN4v0+U2BcZDn8NXRm15BMV1B6/++insHvnPbJGXj0oX'
-const launch = (body: Record<string, unknown> = {}) => call('POST', '', { name: 'web', instanceType: 't-small', imageId: 'debian-12', ...body })
+const launch = (body: Record<string, unknown> = {}) => call('POST', '', { name: 'web', instanceType: 't2.small', imageId: 'debian-12', ...body })
 
 test('launches an instance on a node with its type, user data and key', async () => {
   const keyPairId = await insertKey(KEY)
@@ -82,14 +82,14 @@ test('stops, starts, reboots, resizes and reads the console of an instance', asy
   const { body: instance } = await launch({ kind: 'container' })
   await runJobs()
   expect((await call('POST', `/${instance.id}/start`)).status).toBe(409)
-  expect((await call('PATCH', `/${instance.id}`, { instanceType: 't-medium' })).status).toBe(409)
+  expect((await call('PATCH', `/${instance.id}`, { instanceType: 't2.medium' })).status).toBe(409)
 
   expect((await call('POST', `/${instance.id}/stop`)).body).toMatchObject({ state: 'stopping' })
   await runJobs()
   expect(incus.instances.get(instance.id)?.status).toBe('Stopped')
-  expect((await call('PATCH', `/${instance.id}`, { instanceType: 't-medium' })).body).toMatchObject({ state: 'resizing' })
+  expect((await call('PATCH', `/${instance.id}`, { instanceType: 't2.medium' })).body).toMatchObject({ state: 'resizing' })
   await runJobs()
-  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'stopped', instanceType: 't-medium' })
+  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'stopped', instanceType: 't2.medium' })
   expect(incus.instances.get(instance.id)).toMatchObject({ config: { 'limits.cpu': '2', 'limits.memory': '4096MiB' }, devices: { root: { size: '40GiB' } } })
 
   await call('POST', `/${instance.id}/start`)
@@ -141,12 +141,12 @@ test('terminates an instance and deletes it from Incus', async () => {
 test('terminates an instance no node has room for', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   await db.update(nodes).set({ cpus: 4 })
-  const { body: instance } = await launch({ instanceType: 't-2xlarge' })
+  const { body: instance } = await launch({ instanceType: 't2.2xlarge' })
   await runJobs(6)
   await db.update(nodes).set({ cpus: 64 })
   expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'terminated', nodeId: null })
   const [job] = await db.select().from(jobs).where(eq(jobs.resourceId, instance.id))
-  expect(job).toMatchObject({ status: 'failed', error: 'No node has room for a t-2xlarge vm' })
+  expect(job).toMatchObject({ status: 'failed', error: 'No node has room for a t2.2xlarge vm' })
 })
 
 test('resumes a create that crashed after Incus made the instance, without making it twice', async () => {
@@ -167,7 +167,7 @@ test('resumes a create that crashed after Incus made the instance, without makin
 })
 
 test('launches once per client token, for auto-scaling', async () => {
-  const input = { projectId: project!.id, token: 'asg-1-0', name: 'asg-1', template: { instanceType: 't-small', image: 'debian-12' }, actor: 'system' }
+  const input = { projectId: project!.id, token: 'asg-1-0', name: 'asg-1', template: { instanceType: 't2.small', image: 'debian-12' }, actor: 'system' }
   const id = await instancesApi.launch(input)
   expect(await instancesApi.launch(input)).toBe(id)
   await runJobs()
@@ -191,23 +191,23 @@ test('takes quota at launch and on a bigger resize, and gives it back at termina
   }
   const before = await quota()
   await quota(before + 2)
-  const { body: instance } = await launch({ kind: 'container', instanceType: 't-medium' })
+  const { body: instance } = await launch({ kind: 'container', instanceType: 't2.medium' })
   expect(await quota()).toBe(before + 2)
   expect(await launch({ kind: 'container' })).toMatchObject({ status: 403, body: 'The project’s vcpus quota is used up' })
 
   await runJobs()
   await call('POST', `/${instance.id}/stop`)
   await runJobs()
-  expect(await call('PATCH', `/${instance.id}`, { instanceType: 't-xlarge' })).toMatchObject({ status: 403, body: 'The project’s vcpus quota is used up' })
+  expect(await call('PATCH', `/${instance.id}`, { instanceType: 't2.xlarge' })).toMatchObject({ status: 403, body: 'The project’s vcpus quota is used up' })
   // A smaller type gives back what it frees once the resize is done.
-  await call('PATCH', `/${instance.id}`, { instanceType: 't-small' })
+  await call('PATCH', `/${instance.id}`, { instanceType: 't2.small' })
   expect(await quota()).toBe(before + 2)
   await runJobs()
   expect(await quota()).toBe(before + 1)
   // A bigger one takes it at once, and gives it back when the resize fails for good.
   await quota(null)
   incus.instances.delete(instance.id)
-  await call('PATCH', `/${instance.id}`, { instanceType: 't-xlarge' })
+  await call('PATCH', `/${instance.id}`, { instanceType: 't2.xlarge' })
   expect(await quota()).toBe(before + 4)
   vi.useFakeTimers({ toFake: ['Date'] })
   await runJobs(6)
@@ -246,12 +246,12 @@ test('places only where what every source has placed leaves room, disk included'
   // A managed service, say, holds all but one CPU, and the node's disk is nearly provisioned.
   nodeUsageSources.push(async () => [{ nodeId: node!.id, cpus: 63 - before.cpus, memoryMb: 1024, diskGb: 0 }])
   expect((await nodeUsage()).get(node!.id)).toEqual({ cpus: 63, memoryMb: before.memoryMb + 1024, diskGb: before.diskGb })
-  const { body: tooBig } = await launch({ kind: 'container', instanceType: 't-medium' })
+  const { body: tooBig } = await launch({ kind: 'container', instanceType: 't2.medium' })
   await runJobs(6)
   expect((await call('GET', `/${tooBig.id}`)).body).toMatchObject({ state: 'terminated', nodeId: null })
 
-  await db.update(nodes).set({ diskGb: before.diskGb + 5 }) // a t-micro needs 10
-  const { body: noDisk } = await launch({ kind: 'container', instanceType: 't-micro' })
+  await db.update(nodes).set({ diskGb: before.diskGb + 5 }) // a t2.micro needs 10
+  const { body: noDisk } = await launch({ kind: 'container', instanceType: 't2.micro' })
   await runJobs(6)
   expect((await call('GET', `/${noDisk.id}`)).body).toMatchObject({ state: 'terminated' })
   await db.update(nodes).set({ diskGb: null })
@@ -314,7 +314,7 @@ test('grows the root disk of a running instance, never shrinks it, and counts it
   expect(await call('PATCH', `/${instance.id}`, { rootDiskGb: 10 })).toMatchObject({ status: 400, body: 'The root disk is 20 GB and can only grow' })
   expect((await call('PATCH', `/${instance.id}`, { rootDiskGb: 50 })).body).toMatchObject({ state: 'resizing' })
   await runJobs()
-  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'running', rootDiskGb: 50, instanceType: 't-small' })
+  expect((await call('GET', `/${instance.id}`)).body).toMatchObject({ state: 'running', rootDiskGb: 50, instanceType: 't2.small' })
   expect(incus.instances.get(instance.id)?.devices).toMatchObject({ root: { size: '50GiB' } })
   expect((await instancesQuotaUsage(project!.id)).diskGb).toBeGreaterThanOrEqual(50)
 })

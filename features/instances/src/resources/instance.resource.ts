@@ -8,7 +8,7 @@ import { describeInstance } from '../services/instances/network.service'
 
 const input = z.object({
   name: z.string().min(1).max(255),
-  instanceType: z.string().describe('A name from /v1/instance-types, such as t-small'),
+  instanceType: z.string().describe('A name from /v1/instance-types, such as t2.small'),
   imageId: z.string().describe('A public image, such as debian-12, or one of the project’s own'),
   kind: z.enum(instanceKinds).default('vm'),
   keyPairId: z.string().optional(),

@@ -41,7 +41,7 @@ await db.insert(nodes).values([
   { id: 'node-a', name: 'a', ...node },
   { id: 'node-b', name: 'b', ...node, memoryMb: 4096 },
 ])
-const vm = { projectId: project!.id, kind: 'vm' as const, instanceType: 't-small', imageId: 'debian-12', state: 'running' as const }
+const vm = { projectId: project!.id, kind: 'vm' as const, instanceType: 't2.small', imageId: 'debian-12', state: 'running' as const }
 await db.insert(instances).values([
   { id: 'vm-1', name: 'vm-1', nodeId: 'node-a', ...vm },
   { id: 'vm-2', name: 'vm-2', nodeId: 'node-b', ...vm },

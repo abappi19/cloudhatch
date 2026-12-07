@@ -9,13 +9,13 @@ export const mockId = (prefix: string) => `${prefix}-${hex()}`
 
 // The same sizes as features/instance-types.
 export const instanceTypes = [
-  { name: 't-nano', cpus: 1, memoryMb: 512, diskGb: 10 },
-  { name: 't-micro', cpus: 1, memoryMb: 1024, diskGb: 10 },
-  { name: 't-small', cpus: 1, memoryMb: 2048, diskGb: 20 },
-  { name: 't-medium', cpus: 2, memoryMb: 4096, diskGb: 40 },
-  { name: 't-large', cpus: 2, memoryMb: 8192, diskGb: 80 },
-  { name: 't-xlarge', cpus: 4, memoryMb: 16384, diskGb: 160 },
-  { name: 't-2xlarge', cpus: 8, memoryMb: 32768, diskGb: 320 },
+  { name: 't2.nano', cpus: 1, memoryMb: 512, diskGb: 10 },
+  { name: 't2.micro', cpus: 1, memoryMb: 1024, diskGb: 10 },
+  { name: 't2.small', cpus: 1, memoryMb: 2048, diskGb: 20 },
+  { name: 't2.medium', cpus: 2, memoryMb: 4096, diskGb: 40 },
+  { name: 't2.large', cpus: 2, memoryMb: 8192, diskGb: 80 },
+  { name: 't2.xlarge', cpus: 4, memoryMb: 16384, diskGb: 160 },
+  { name: 't2.2xlarge', cpus: 8, memoryMb: 32768, diskGb: 320 },
 ]
 
 export const projects = [
@@ -41,7 +41,7 @@ export function seed(): Record<string, Resource[]> {
     ...r('i', name, minutes),
     projectId: project,
     kind: 'vm',
-    instanceType: 't-small',
+    instanceType: 't2.small',
     imageId: 'debian-12',
     keyPairId: laptop.id,
     userData: '#cloud-config\npackages:\n  - nginx',
@@ -54,13 +54,13 @@ export function seed(): Record<string, Resource[]> {
     state,
     ...extra,
   })
-  const worker = instance('worker', 'stopped', 60 * 72, { instanceType: 't-medium' })
+  const worker = instance('worker', 'stopped', 60 * 72, { instanceType: 't2.medium' })
   return {
     instances: [
       instance('web-1', 'running', 60 * 26),
       instance('web-2', 'running', 60 * 26),
       worker,
-      instance('build-cache', 'running', 45, { instanceType: 't-large', imageId: 'ubuntu-24.04' }),
+      instance('build-cache', 'running', 45, { instanceType: 't2.large', imageId: 'ubuntu-24.04' }),
     ],
     // Public images have no createdAt, as in the API.
     images: [

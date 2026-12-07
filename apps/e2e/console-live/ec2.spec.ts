@@ -59,7 +59,7 @@ test('an instance in its own VPC, subnet and security group, from launch to term
   await page.getByLabel('Name').fill(name)
   await page.getByLabel('Debian 12').check()
   await next(page)
-  await page.getByLabel('t-small').check()
+  await page.getByLabel('t2.small').check()
   await next(page)
   await page.getByLabel('Key pair').selectOption(`key-${run}`)
   await next(page)

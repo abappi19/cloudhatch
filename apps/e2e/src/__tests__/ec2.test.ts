@@ -17,7 +17,7 @@ test('the AWS SDK runs, describes and terminates an instance through /ec2', asyn
   const ec2 = new EC2Client({ region: project.id, endpoint: `${stack.url}/ec2`, credentials: { accessKeyId: key.id, secretAccessKey: key.secret } })
   await ec2.send(new CreateKeyPairCommand({ KeyName: 'deploy' }))
   const run = await ec2.send(
-    new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: 't-small' as _InstanceType, KeyName: 'deploy', MinCount: 1, MaxCount: 1 }),
+    new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: 't2.small' as _InstanceType, KeyName: 'deploy', MinCount: 1, MaxCount: 1 }),
   )
   const InstanceIds = [run.Instances![0]!.InstanceId!]
   const state = async () => (await ec2.send(new DescribeInstancesCommand({ InstanceIds }))).Reservations![0]!.Instances![0]!.State!.Name

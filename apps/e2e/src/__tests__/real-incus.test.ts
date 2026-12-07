@@ -6,8 +6,8 @@ import { call, type Stack, until } from './stack'
 // It uses the API for everything and `incus` to look inside. Skipped otherwise. Each wait is at most 3 minutes.
 const enabled = process.env.CLOUDHATCH_REAL_INCUS === '1' && Boolean(process.env.CLOUDHATCH_URL)
 const WAIT = 180_000
-// A small machine fits more with CLOUDHATCH_TEST_TYPE=t-nano; CLOUDHATCH_TEST_VM=0 leaves the VM out where it has no room.
-const TYPE = process.env.CLOUDHATCH_TEST_TYPE ?? 't-small'
+// A small machine fits more with CLOUDHATCH_TEST_TYPE=t2.nano; CLOUDHATCH_TEST_VM=0 leaves the VM out where it has no room.
+const TYPE = process.env.CLOUDHATCH_TEST_TYPE ?? 't2.small'
 
 // The project's instances live in the Incus project named after it.
 let incusProject = 'default'

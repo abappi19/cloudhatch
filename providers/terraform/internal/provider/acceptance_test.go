@@ -59,7 +59,7 @@ func TestAccInfrastructure(t *testing.T) {
 		ProtoV6ProviderFactories: factories,
 		Steps: []resource.TestStep{
 			{
-				Config: instance(10, "t-small"),
+				Config: instance(10, "t2.small"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestMatchResourceAttr("cloudhatch_instance.web", "id", regexp.MustCompile(`^i-`)),
 					resource.TestCheckResourceAttr("cloudhatch_instance.web", "state", "running"),
@@ -71,9 +71,9 @@ func TestAccInfrastructure(t *testing.T) {
 			},
 			// Changed in place: a bigger instance type (resize) and a bigger volume.
 			{
-				Config: instance(20, "t-medium"),
+				Config: instance(20, "t2.medium"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("cloudhatch_instance.web", "instance_type", "t-medium"),
+					resource.TestCheckResourceAttr("cloudhatch_instance.web", "instance_type", "t2.medium"),
 					resource.TestCheckResourceAttr("cloudhatch_volume.data", "size_gib", "20"),
 				),
 			},

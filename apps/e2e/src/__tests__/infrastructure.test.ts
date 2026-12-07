@@ -16,7 +16,7 @@ test('a key pair, a VPC, a subnet and a security group; an instance in them with
 
   const launched = await inProject('POST', '/instances', {
     name: 'web-1',
-    instanceType: 't-small',
+    instanceType: 't2.small',
     imageId: 'debian-12',
     kind: 'container',
     keyPairId: key.id,
@@ -73,7 +73,7 @@ test("terminating an instance frees its volume, elastic IP and security group, w
   const group = (await inProject('POST', '/security-groups', { vpcId: vpc.id, name: 'gone' })).body
   await waitFor(`/security-groups/${group.id}`, (g) => g.status === 'available', 'the security group')
   const launched = (
-    await inProject('POST', '/instances', { name: 'gone-1', instanceType: 't-small', imageId: 'debian-12', subnetId: subnet.id, securityGroupIds: [group.id] })
+    await inProject('POST', '/instances', { name: 'gone-1', instanceType: 't2.small', imageId: 'debian-12', subnetId: subnet.id, securityGroupIds: [group.id] })
   ).body
   const instance = await waitFor(`/instances/${launched.id}`, (i) => i.state === 'running' && i.privateIp, 'the instance to run')
   const volume = (await inProject('POST', '/volumes', { name: 'gone-data', sizeGib: 1, format: 'filesystem', instanceId: instance.id })).body

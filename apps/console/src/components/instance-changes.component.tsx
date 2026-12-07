@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useInstanceChanges } from '../hooks/use-instances'
+import { useInstanceChanges, useInstanceTypes } from '../hooks/use-instances'
 import { useResources } from '../hooks/use-resources'
 import { toast } from '../stores/toast.store'
 import type { Instance } from '../types/resource.type'
@@ -67,6 +67,32 @@ export function AddressChanges({ instance }: { instance: Instance }) {
         disabled={!eip || associate.isPending}
       >
         Associate
+      </Button>
+    </div>
+  )
+}
+
+/** Another instance type, which Incus applies to a stopped instance only. */
+export function TypeChanges({ instance }: { instance: Instance }) {
+  const { changeType } = useInstanceChanges(instance.id)
+  const types = useInstanceTypes().data ?? []
+  const [type, setType] = useState(instance.instanceType)
+  const stopped = instance.state === 'stopped'
+  return (
+    <div className="flex flex-wrap items-end gap-4 border-t border-line p-4">
+      <Field label="Instance type" hint={stopped ? undefined : 'Stop the instance to change its type.'}>
+        {(a) => (
+          <Select {...a} value={type} disabled={!stopped} onChange={(e) => setType(e.target.value)}>
+            {types.map((t) => (
+              <option key={t.name} value={t.name}>
+                {t.name}: {t.cpus} vCPU, {t.memoryMb / 1024} GB
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Button onClick={() => changeType.mutate(type, { onError: failed })} disabled={!stopped || type === instance.instanceType || changeType.isPending}>
+        Change type
       </Button>
     </div>
   )

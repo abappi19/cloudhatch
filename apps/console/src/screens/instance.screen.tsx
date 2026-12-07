@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'wouter'
 import { ActivityTable } from '../components/activity-table.component'
-import { AddressChanges, StorageChanges } from '../components/instance-changes.component'
+import { AddressChanges, StorageChanges, TypeChanges } from '../components/instance-changes.component'
 import { ConnectInstance } from '../components/connect-instance.component'
 import { InstanceActions } from '../components/instance-actions.component'
 import { MonitoringTab } from '../components/monitoring-tab.component'
@@ -74,6 +74,7 @@ export function InstanceScreen({ id }: { id: string }) {
                   ['Launched', <Time key="t" iso={i.createdAt} />],
                 ]}
               />
+              <TypeChanges instance={i} />
             </Panel>
             {/* Editors only: the API answers 403 to anyone else, and the panel stays out. */}
             {userData.data && (

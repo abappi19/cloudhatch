@@ -21,6 +21,9 @@ export const launchInstance = (project: string, { vpc: _, keyPairId, subnetId, s
 export const runInstanceAction = (project: string, id: string, action: InstanceAction) => ok(inProject(project).instances({ id })({ action }).post())
 
 /** Grows the root disk, in GB; the instance can keep running. */
+/** Another instance type, for a stopped instance. */
+export const changeInstanceType = (project: string, id: string, instanceType: string) => ok(inProject(project).instances({ id }).patch({ instanceType }))
+
 export const growRootDisk = (project: string, id: string, rootDiskGb: number) => ok(inProject(project).instances({ id }).patch({ rootDiskGb }))
 
 /** Attaches a volume on the instance's node to it. */

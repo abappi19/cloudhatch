@@ -1,7 +1,15 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { QUERY_KEYS } from '../consts/query-key.const'
 import { listInstanceTypes } from '../queries/instance-type.query'
-import { type InstanceAction, associateElasticIp, attachVolume, growRootDisk, launchInstance, runInstanceAction } from '../services/instance.service'
+import {
+  type InstanceAction,
+  associateElasticIp,
+  attachVolume,
+  changeInstanceType,
+  growRootDisk,
+  launchInstance,
+  runInstanceAction,
+} from '../services/instance.service'
 import type { LaunchValues } from '../schemas/launch-instance.schema'
 import { useInvalidate, useProject } from './use-resources'
 
@@ -30,6 +38,7 @@ export function useInstanceChanges(id: string) {
   const volumes = useInvalidate('volumes')
   const eips = useInvalidate('elastic-ips')
   return {
+    changeType: useMutation({ mutationFn: (type: string) => changeInstanceType(project, id, type), onSettled: instances }),
     grow: useMutation({ mutationFn: (gb: number) => growRootDisk(project, id, gb), onSettled: instances }),
     attach: useMutation({ mutationFn: (volume: string) => attachVolume(project, volume, id), onSettled: volumes }),
     associate: useMutation({

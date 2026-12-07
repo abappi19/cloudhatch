@@ -1,6 +1,7 @@
-import { afterAll, expect, test } from 'vitest'
+import { afterAll, expect, test, vi } from 'vitest'
 import * as x509 from '@peculiar/x509'
 import { agentListenerTls, CertificateRefused, isRevoked, issueNodeCertificate, newNodeKey, revokeNodeCertificates } from '../index'
+import { newSerial } from '../services/keys.service'
 
 const tls = await agentListenerTls({ dns: ['localhost'], ips: ['127.0.0.1'] })
 // The agent listener: only a client with a certificate from the internal CA gets an answer.
@@ -54,4 +55,11 @@ test("a removed node's certificates are revoked, and it gets no new one", async 
   await revokeNodeCertificates('node-c')
   expect(await isRevoked(serial)).toBe(true)
   await expect(issueNodeCertificate('node-c', csr)).rejects.toThrow(CertificateRefused)
+})
+
+test('a serial never starts with a zero byte, which a certificate would read back without', async () => {
+  const zeros = vi.spyOn(crypto, 'getRandomValues').mockImplementationOnce((array) => (array as Uint8Array).fill(0))
+  expect(newSerial()).toBe('01' + '00'.repeat(15))
+  zeros.mockRestore()
+  for (let i = 0; i < 2000; i++) expect(newSerial().startsWith('00')).toBe(false)
 })

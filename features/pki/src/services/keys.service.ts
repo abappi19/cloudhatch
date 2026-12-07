@@ -13,7 +13,7 @@ export const pemToKey = (pem: string) => crypto.subtle.importKey('pkcs8', x509.P
 /** A random positive serial number, hex. */
 export const newSerial = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[0]! &= 0x7f
+  bytes[0] = bytes[0]! & 0x7f || 1 // positive, and never 00: a DER integer drops a leading zero byte, so the cert would read back a different serial
   return Buffer.from(bytes).toString('hex')
 }
 

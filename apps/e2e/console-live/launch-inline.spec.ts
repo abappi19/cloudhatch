@@ -32,6 +32,7 @@ test('create a key pair, VPC with subnet and security group inside the launch wi
   await next(page)
 
   // The VPC and its first subnet, then a security group in it; the wizard keeps what was typed and chosen.
+  await page.getByText('Advanced: use your own').click()
   await page.getByRole('button', { name: 'Create new VPC' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Name').fill(`vpc-${run}`)

@@ -12,7 +12,7 @@ async function launch(page: Page, name: string, key?: string) {
   await next(page)
   await page.getByLabel('t-small').check()
   await next(page)
-  if (key) await page.getByLabel('Key pair', { exact: true }).selectOption(key)
+  await page.getByLabel('Key pair', { exact: true }).selectOption(key ? key : { label: 'None' })
   for (let i = 0; i < 4; i++) await next(page)
   await page.getByRole('button', { name: 'Launch instance' }).click()
   await expect(page.getByRole('heading', { name })).toBeVisible()

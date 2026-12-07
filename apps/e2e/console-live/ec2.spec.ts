@@ -63,6 +63,7 @@ test('an instance in its own VPC, subnet and security group, from launch to term
   await next(page)
   await page.getByLabel('Key pair').selectOption(`key-${run}`)
   await next(page)
+  await page.getByText('Advanced: use your own').click()
   await page.getByLabel('VPC').selectOption({ label: `${vpc} (${range}.0.0/16)` })
   await page.getByLabel('Subnet').selectOption({ label: `${subnet} (${range}.1.0/24)` })
   await page.getByLabel(`sg-${run}`).check()

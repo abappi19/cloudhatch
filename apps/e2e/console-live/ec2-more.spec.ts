@@ -38,6 +38,7 @@ async function launch(page: Page, name: string, vpc: string, subnet: string) {
   await next(page)
   await next(page)
   await next(page)
+  await page.getByText('Advanced: use your own').click()
   await page.getByLabel('VPC').selectOption({ label: `${vpc} (${range}.0.0/16)` })
   await page.getByLabel('Subnet').selectOption({ label: `${subnet} (${range}.1.0/24)` })
   await next(page)

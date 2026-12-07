@@ -16,6 +16,7 @@ test('launch an instance through every step, then stop it', async ({ page }) => 
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByLabel('Key pair').selectOption('laptop')
   await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByText('Advanced: use your own').click()
   await page.getByLabel('VPC').selectOption({ label: 'main (10.0.0.0/16)' })
   await page.getByLabel('Subnet').selectOption({ label: 'main-b (10.0.2.0/24)' })
   await page.getByRole('button', { name: 'Next' }).click()

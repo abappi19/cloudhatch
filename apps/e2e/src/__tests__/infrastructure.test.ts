@@ -7,11 +7,12 @@ const { inProject, waitFor } = await signedIn(stack)
 test('a key pair, a VPC, a subnet and a security group; an instance in them with a volume, an elastic IP and a load balancer; then terminate', async () => {
   const key = (await inProject('POST', '/key-pairs', { name: 'deploy' })).body
   expect(key.privateKey).toContain('OPENSSH PRIVATE KEY')
-  const vpc = (await inProject('POST', '/vpcs', { name: 'main', cidr: '10.0.0.0/16' })).body
-  const subnet = (await inProject('POST', `/vpcs/${vpc.id}/subnets`, { name: 'web', cidr: '10.0.0.0/24' })).body
+  const vpc = (await inProject('POST', '/vpcs', { name: 'main', cidrBlock: '10.0.0.0/16' })).body
+  const subnet = (await inProject('POST', `/vpcs/${vpc.id}/subnets`, { name: 'web', cidrBlock: '10.0.0.0/24' })).body
   await waitFor(`/vpcs/${vpc.id}/subnets/${subnet.id}`, (s) => s.status === 'available', 'the subnet')
-  const group = (await inProject('POST', '/security-groups', { vpcId: vpc.id, name: 'web', ingress: [{ protocol: 'tcp', ports: '80', cidr: '0.0.0.0/0' }] }))
-    .body
+  const group = (
+    await inProject('POST', '/security-groups', { vpcId: vpc.id, name: 'web', ingress: [{ protocol: 'tcp', ports: '80', cidrBlock: '0.0.0.0/0' }] })
+  ).body
   expect(group.id).toMatch(/^sg-/)
 
   const launched = await inProject('POST', '/instances', {
@@ -67,8 +68,8 @@ test('a key pair, a VPC, a subnet and a security group; an instance in them with
 })
 
 test("terminating an instance frees its volume, elastic IP and security group, which can't be deleted while it runs", async () => {
-  const vpc = (await inProject('POST', '/vpcs', { name: 'gone', cidr: '10.1.0.0/16' })).body
-  const subnet = (await inProject('POST', `/vpcs/${vpc.id}/subnets`, { name: 'web', cidr: '10.1.0.0/24' })).body
+  const vpc = (await inProject('POST', '/vpcs', { name: 'gone', cidrBlock: '10.1.0.0/16' })).body
+  const subnet = (await inProject('POST', `/vpcs/${vpc.id}/subnets`, { name: 'web', cidrBlock: '10.1.0.0/24' })).body
   await waitFor(`/vpcs/${vpc.id}/subnets/${subnet.id}`, (s) => s.status === 'available', 'the subnet')
   const group = (await inProject('POST', '/security-groups', { vpcId: vpc.id, name: 'gone' })).body
   await waitFor(`/security-groups/${group.id}`, (g) => g.status === 'available', 'the security group')

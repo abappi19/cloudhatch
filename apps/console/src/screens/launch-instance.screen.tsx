@@ -158,7 +158,7 @@ export function LaunchInstanceScreen() {
                   <option value="">Default network</option>
                   {vpcs.data?.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.name} ({String(v.cidr)})
+                      {v.name} ({String(v.cidrBlock)})
                     </option>
                   ))}
                 </CreatableSelect>
@@ -176,7 +176,7 @@ export function LaunchInstanceScreen() {
                         ?.filter((s) => s.vpcId === values.vpc)
                         .map((s) => (
                           <option key={s.id} value={s.id}>
-                            {s.name} ({String(s.cidr)})
+                            {s.name} ({String(s.cidrBlock)})
                           </option>
                         ))}
                     </CreatableSelect>

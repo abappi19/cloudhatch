@@ -18,7 +18,7 @@ export const vpcs = sqliteTable(
       .notNull()
       .references(() => projects.id),
     name: text('name').notNull(),
-    cidr: text('cidr').notNull(),
+    cidrBlock: text('cidr').notNull(),
     mode: text('mode', { enum: networkModes }).notNull(),
     createdAt: createdAt(),
   },
@@ -37,7 +37,7 @@ export const subnets = sqliteTable(
       .notNull()
       .references(() => vpcs.id),
     name: text('name').notNull(),
-    cidr: text('cidr').notNull(),
+    cidrBlock: text('cidr').notNull(),
     nat: integer('nat', { mode: 'boolean' }).notNull(),
     status: text('status', { enum: networkStatuses }).notNull().default('pending'),
     createdAt: createdAt(),

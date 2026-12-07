@@ -58,11 +58,11 @@ aws configure --profile cloudhatch
 
 ```sh
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  http://localhost:8080/v1/projects/$PROJECT/vpcs -d '{ "name": "main", "cidr": "10.0.0.0/16" }'
+  http://localhost:8080/v1/projects/$PROJECT/vpcs -d '{ "name": "main", "cidrBlock": "10.0.0.0/16" }'
 # keep the answer's id as VPC=vpc-…
 
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  http://localhost:8080/v1/projects/$PROJECT/vpcs/$VPC/subnets -d '{ "name": "web", "cidr": "10.0.1.0/24" }'
+  http://localhost:8080/v1/projects/$PROJECT/vpcs/$VPC/subnets -d '{ "name": "web", "cidrBlock": "10.0.1.0/24" }'
 # keep the answer's id as SUBNET=subnet-…; it is available a moment later
 ```
 

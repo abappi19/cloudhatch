@@ -12,7 +12,7 @@ import { createSubnet } from '../services/network.service'
 export function CreateSubnetScreen() {
   const vpcs = useResources('vpcs')
   const [creating, setCreating] = useState(false)
-  const form = useForm<CreateSubnetValues>({ resolver: zodResolver(createSubnetSchema), defaultValues: { vpcId: '', name: '', cidr: '', nat: true } })
+  const form = useForm<CreateSubnetValues>({ resolver: zodResolver(createSubnetSchema), defaultValues: { vpcId: '', name: '', cidrBlock: '', nat: true } })
   const { register, control, formState } = form
   const v = useWatch({ control }) as CreateSubnetValues
   const vpc = vpcs.data?.find((x) => x.id === v.vpcId)
@@ -26,7 +26,7 @@ export function CreateSubnetScreen() {
       steps={[
         {
           title: 'VPC and range',
-          fields: ['vpcId', 'name', 'cidr'],
+          fields: ['vpcId', 'name', 'cidrBlock'],
           content: (
             <>
               <Field label="VPC" error={formState.errors.vpcId?.message}>
@@ -35,7 +35,7 @@ export function CreateSubnetScreen() {
                     <option value="">Pick a VPC</option>
                     {vpcs.data?.map((x) => (
                       <option key={x.id} value={x.id}>
-                        {x.name} ({String(x.cidr)})
+                        {x.name} ({String(x.cidrBlock)})
                       </option>
                     ))}
                   </CreatableSelect>
@@ -46,10 +46,10 @@ export function CreateSubnetScreen() {
               </Field>
               <Field
                 label="Address range (CIDR)"
-                hint={vpc ? `Inside the VPC's ${String(vpc.cidr)}, from /16 to /28.` : 'Inside the VPC’s range.'}
-                error={formState.errors.cidr?.message}
+                hint={vpc ? `Inside the VPC's ${String(vpc.cidrBlock)}, from /16 to /28.` : 'Inside the VPC’s range.'}
+                error={formState.errors.cidrBlock?.message}
               >
-                {(a) => <Input {...a} {...register('cidr')} className="max-w-60 font-mono" placeholder="10.0.1.0/24" />}
+                {(a) => <Input {...a} {...register('cidrBlock')} className="max-w-60 font-mono" placeholder="10.0.1.0/24" />}
               </Field>
             </>
           ),
@@ -71,7 +71,7 @@ export function CreateSubnetScreen() {
       review={[
         ['VPC', vpc?.name ?? '–'],
         ['Name', v.name],
-        ['Address range', v.cidr],
+        ['Address range', v.cidrBlock],
         ['Internet access', v.nat ? 'Yes' : 'No'],
       ]}
     />

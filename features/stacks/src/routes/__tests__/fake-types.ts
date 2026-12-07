@@ -42,8 +42,8 @@ function fake(
   })
 }
 
-fake('test::network::vpc', z.object({ name: z.string(), cidr: z.string() }), {}, { replaceOn: ['cidr'] })
-fake('test::network::subnet', z.object({ name: z.string(), vpcId: z.string(), cidr: z.string() }), {}, { replaceOn: ['vpcId', 'cidr'] })
+fake('test::network::vpc', z.object({ name: z.string(), cidrBlock: z.string() }), {}, { replaceOn: ['cidrBlock'] })
+fake('test::network::subnet', z.object({ name: z.string(), vpcId: z.string(), cidrBlock: z.string() }), {}, { replaceOn: ['vpcId', 'cidrBlock'] })
 fake('test::network::security-group', z.object({ name: z.string(), vpcId: z.string(), ports: z.array(z.number()).default([]) }), {}, { replaceOn: ['vpcId'] })
 fake('test::compute::key-pair', z.object({ name: z.string(), publicKey: z.string() }), { fingerprint: 'The fingerprint' }, { update: false })
 fake(

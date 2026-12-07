@@ -32,18 +32,24 @@ export async function getSubnet(projectId: string, id: string) {
  * ponytail: the overlap scan reads every subnet and isn't atomic with the insert; fine at hundreds of
  * subnets and one API process.
  */
-export async function createSubnet(projectId: string, vpcId: string, { name, cidr, nat = true }: { name: string; cidr: string; nat?: boolean }, actor: string) {
+export async function createSubnet(
+  projectId: string,
+  vpcId: string,
+  { name, cidrBlock, nat = true }: { name: string; cidrBlock: string; nat?: boolean },
+  actor: string,
+) {
   const vpc = await getVpc(projectId, vpcId)
-  const block = checkCidr(cidr)
+  const block = checkCidr(cidrBlock)
   if (typeof block === 'string') throw status(400, block)
-  if (!contains(parseCidr(vpc.cidr)!, block)) throw status(400, `${cidr} is not inside the VPC's ${vpc.cidr}.`)
+  if (!contains(parseCidr(vpc.cidrBlock)!, block)) throw status(400, `${cidrBlock} is not inside the VPC's ${vpc.cidrBlock}.`)
   const all = await db.select().from(subnets)
-  const clash = all.find((s) => overlaps(parseCidr(s.cidr)!, block))
-  if (clash) throw status(409, `${cidr} overlaps subnet ${clash.id} (${clash.cidr}) in VPC ${clash.vpcId}; subnets can't overlap across the cluster yet.`)
+  const clash = all.find((s) => overlaps(parseCidr(s.cidrBlock)!, block))
+  if (clash)
+    throw status(409, `${cidrBlock} overlaps subnet ${clash.id} (${clash.cidrBlock}) in VPC ${clash.vpcId}; subnets can't overlap across the cluster yet.`)
   if (all.some((s) => s.vpcId === vpcId && s.name === name)) throw status(409, `A subnet named ${name} exists in this VPC already.`)
   const [subnet] = await db
     .insert(subnets)
-    .values({ projectId, vpcId, name, cidr: formatCidr(block), nat })
+    .values({ projectId, vpcId, name, cidrBlock: formatCidr(block), nat })
     .returning()
   await enqueue({ kind: 'subnet.create', resourceType: 'subnet', resourceId: subnet!.id, projectId, actor })
   return subnet!

@@ -95,17 +95,17 @@ async function answer(method: string, path: string, query: URLSearchParams, body
       {
         type: 'vpc',
         description: 'A private network',
-        input: { properties: { name: { type: 'string' }, cidr: { type: 'string', description: 'Such as 10.0.0.0/16' } }, required: ['name', 'cidr'] },
+        input: { properties: { name: { type: 'string' }, cidrBlock: { type: 'string', description: 'Such as 10.0.0.0/16' } }, required: ['name', 'cidrBlock'] },
         outputs: ['id'],
-        replaceOn: ['cidr'],
+        replaceOn: ['cidrBlock'],
         updatable: false,
       },
       {
         type: 'subnet',
         description: 'An address range in a VPC',
         input: {
-          properties: { vpcId: { type: 'string' }, name: { type: 'string' }, cidr: { type: 'string' }, nat: { type: 'boolean' } },
-          required: ['vpcId', 'name', 'cidr'],
+          properties: { vpcId: { type: 'string' }, name: { type: 'string' }, cidrBlock: { type: 'string' }, nat: { type: 'boolean' } },
+          required: ['vpcId', 'name', 'cidrBlock'],
         },
         outputs: ['id'],
         replaceOn: [],

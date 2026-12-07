@@ -5796,14 +5796,14 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "cidr"],
+                "required": ["name", "cidrBlock"],
                 "properties": {
                   "name": {
                     "pattern": "^[a-z][a-z0-9-]{0,62}$",
                     "description": "Lowercase letters, digits and dashes, starting with a letter",
                     "type": "string"
                   },
-                  "cidr": {
+                  "cidrBlock": {
                     "description": "A private block from /16 to /28, such as 10.0.0.0/16",
                     "type": "string"
                   }
@@ -5813,14 +5813,14 @@
             "application/x-www-form-urlencoded": {
               "schema": {
                 "type": "object",
-                "required": ["name", "cidr"],
+                "required": ["name", "cidrBlock"],
                 "properties": {
                   "name": {
                     "pattern": "^[a-z][a-z0-9-]{0,62}$",
                     "description": "Lowercase letters, digits and dashes, starting with a letter",
                     "type": "string"
                   },
-                  "cidr": {
+                  "cidrBlock": {
                     "description": "A private block from /16 to /28, such as 10.0.0.0/16",
                     "type": "string"
                   }
@@ -5830,14 +5830,14 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["name", "cidr"],
+                "required": ["name", "cidrBlock"],
                 "properties": {
                   "name": {
                     "pattern": "^[a-z][a-z0-9-]{0,62}$",
                     "description": "Lowercase letters, digits and dashes, starting with a letter",
                     "type": "string"
                   },
-                  "cidr": {
+                  "cidrBlock": {
                     "description": "A private block from /16 to /28, such as 10.0.0.0/16",
                     "type": "string"
                   }
@@ -5948,14 +5948,14 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "cidr"],
+                "required": ["name", "cidrBlock"],
                 "properties": {
                   "name": {
                     "pattern": "^[a-z][a-z0-9-]{0,62}$",
                     "description": "Lowercase letters, digits and dashes, starting with a letter",
                     "type": "string"
                   },
-                  "cidr": {
+                  "cidrBlock": {
                     "description": "A block inside the VPC's, from /16 to /28",
                     "type": "string"
                   },
@@ -5969,14 +5969,14 @@
             "application/x-www-form-urlencoded": {
               "schema": {
                 "type": "object",
-                "required": ["name", "cidr"],
+                "required": ["name", "cidrBlock"],
                 "properties": {
                   "name": {
                     "pattern": "^[a-z][a-z0-9-]{0,62}$",
                     "description": "Lowercase letters, digits and dashes, starting with a letter",
                     "type": "string"
                   },
-                  "cidr": {
+                  "cidrBlock": {
                     "description": "A block inside the VPC's, from /16 to /28",
                     "type": "string"
                   },
@@ -5990,14 +5990,14 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["name", "cidr"],
+                "required": ["name", "cidrBlock"],
                 "properties": {
                   "name": {
                     "pattern": "^[a-z][a-z0-9-]{0,62}$",
                     "description": "Lowercase letters, digits and dashes, starting with a letter",
                     "type": "string"
                   },
-                  "cidr": {
+                  "cidrBlock": {
                     "description": "A block inside the VPC's, from /16 to /28",
                     "type": "string"
                   },
@@ -6130,7 +6130,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6140,7 +6140,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6155,7 +6155,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6165,7 +6165,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6199,7 +6199,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6209,7 +6209,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6224,7 +6224,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6234,7 +6234,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6268,7 +6268,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6278,7 +6278,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6293,7 +6293,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6303,7 +6303,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6378,7 +6378,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6388,7 +6388,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6402,7 +6402,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6412,7 +6412,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6434,7 +6434,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6444,7 +6444,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6458,7 +6458,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6468,7 +6468,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6490,7 +6490,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6500,7 +6500,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },
@@ -6514,7 +6514,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["protocol", "cidr"],
+                      "required": ["protocol", "cidrBlock"],
                       "properties": {
                         "protocol": {
                           "type": "string",
@@ -6524,7 +6524,7 @@
                           "description": "One port (443) or a range (8000-8100), tcp and udp only",
                           "type": "string"
                         },
-                        "cidr": {
+                        "cidrBlock": {
                           "description": "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere",
                           "type": "string"
                         },

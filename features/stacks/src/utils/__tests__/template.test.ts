@@ -6,9 +6,9 @@ parameters:
   size: { type: string, default: small }
   count: { type: number }
 resources:
-  net: { type: t::vpc, properties: { cidr: 10.0.0.0/16 } }
+  net: { type: t::vpc, properties: { cidrBlock: 10.0.0.0/16 } }
   sub: { type: t::subnet, properties: { vpcId: '\${ref:net}', name: 'sub-\${param:size}' } }
-  vm: { type: t::instance, properties: { subnetId: '\${ref:sub}', ip: '\${attr:net.cidr}' } }
+  vm: { type: t::instance, properties: { subnetId: '\${ref:sub}', ip: '\${attr:net.cidrBlock}' } }
 outputs:
   subnet: '\${ref:sub}'
 `)
@@ -17,7 +17,7 @@ test('parses a template and finds its references', () => {
   expect(Object.keys(template.resources)).toEqual(['net', 'sub', 'vm'])
   expect(refsIn(template.resources.vm!.properties)).toEqual([
     { kind: 'ref', name: 'sub', field: undefined },
-    { kind: 'attr', name: 'net', field: 'cidr' },
+    { kind: 'attr', name: 'net', field: 'cidrBlock' },
   ])
   expect(dependencies(template)).toEqual({ net: [], sub: ['net'], vm: ['sub', 'net'] })
   expect(order(dependencies(template))).toEqual(['net', 'sub', 'vm'])

@@ -35,7 +35,7 @@ test('a security group checks its rules, then is created with them', async ({ pa
   await next(page)
   await page.getByRole('button', { name: 'Add rule' }).click()
   await page.getByLabel('Rule 2 ports').fill('443')
-  await page.getByLabel('Rule 2 source').fill('not a cidr')
+  await page.getByLabel('Rule 2 source').fill('not a cidrBlock')
   await next(page)
   await expect(page.getByText('Use a block such as 10.0.0.0/16.')).toBeVisible()
   await page.getByLabel('Rule 2 source').fill('0.0.0.0/0')

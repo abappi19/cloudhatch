@@ -16,21 +16,21 @@ resource "cloudhatch_key_pair" "deploy" {
 
 resource "cloudhatch_vpc" "main" {
   name = "main"
-  cidr = "10.0.0.0/16"
+  cidr_block = "10.0.0.0/16"
 }
 
 resource "cloudhatch_subnet" "web" {
   vpc_id = cloudhatch_vpc.main.id
   name   = "web"
-  cidr   = "10.0.0.0/24"
+  cidr_block   = "10.0.0.0/24"
 }
 
 resource "cloudhatch_security_group" "web" {
   vpc_id = cloudhatch_vpc.main.id
   name   = "web"
   ingress = [
-    { protocol = "tcp", ports = "80", cidr = "0.0.0.0/0" },
-    { protocol = "tcp", ports = "22", cidr = "10.0.0.0/8" },
+    { protocol = "tcp", ports = "80", cidr_block = "0.0.0.0/0" },
+    { protocol = "tcp", ports = "22", cidr_block = "10.0.0.0/8" },
   ]
 }
 

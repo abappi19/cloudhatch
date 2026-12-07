@@ -34,7 +34,7 @@ export const createLoadBalancer = (project: string, { protocol, port, targetGrou
     }),
   )
 
-export type Rule = { protocol: 'tcp' | 'udp' | 'icmp' | 'all'; ports?: string; cidr: string; description?: string }
+export type Rule = { protocol: 'tcp' | 'udp' | 'icmp' | 'all'; ports?: string; cidrBlock: string; description?: string }
 
 /** Replaces a security group's rules; its job rewrites the ACL on every instance it guards. */
 export const setSecurityGroupRules = (project: string, group: string, rules: { ingress: Rule[]; egress: Rule[] }) =>

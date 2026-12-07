@@ -14,7 +14,7 @@ const permission = (rule: SecurityGroupRule) => {
     ipProtocol: rule.protocol === 'all' ? '-1' : rule.protocol,
     fromPort: from || undefined,
     toPort: to || from || undefined,
-    ipRanges: [{ cidrIp: rule.cidr, description: rule.description }],
+    ipRanges: [{ cidrIp: rule.cidrBlock, description: rule.description }],
   }
 }
 
@@ -32,7 +32,7 @@ function rules(params: Params) {
       found.push({
         protocol: protocol === '-1' ? 'all' : (protocol as SecurityGroupRule['protocol']),
         ...(ports ? { ports } : {}),
-        cidr: params[`IpPermissions.${n}.IpRanges.${m}.CidrIp`]!,
+        cidrBlock: params[`IpPermissions.${n}.IpRanges.${m}.CidrIp`]!,
         ...(params[`IpPermissions.${n}.IpRanges.${m}.Description`] ? { description: params[`IpPermissions.${n}.IpRanges.${m}.Description`] } : {}),
       })
   }
@@ -40,7 +40,7 @@ function rules(params: Params) {
   return found
 }
 
-const same = (a: SecurityGroupRule, b: SecurityGroupRule) => a.protocol === b.protocol && (a.ports ?? '') === (b.ports ?? '') && a.cidr === b.cidr
+const same = (a: SecurityGroupRule, b: SecurityGroupRule) => a.protocol === b.protocol && (a.ports ?? '') === (b.ports ?? '') && a.cidrBlock === b.cidrBlock
 
 /** The group a request names by `GroupId`, or by `GroupName`. */
 async function group({ projectId }: Caller, params: Params) {

@@ -68,7 +68,7 @@ export function CreateLoadBalancerScreen() {
                     <option value="">Pick a subnet</option>
                     {subnets.data?.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name} ({String(s.cidr)})
+                        {s.name} ({String(s.cidrBlock)})
                       </option>
                     ))}
                   </CreatableSelect>

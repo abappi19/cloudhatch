@@ -8,8 +8,8 @@ const { fake, client } = fakeIncus('project-cleanup')
 test('deleting a project removes its elastic IPs, security groups, subnets and VPCs, and can run twice', async () => {
   const p = await project('cleanup')
   const base = `/v1/projects/${p.id}`
-  const vpc = (await call('POST', `${base}/vpcs`, { name: 'gone', cidr: '10.90.0.0/16' })).body
-  const subnet = (await call('POST', `${base}/vpcs/${vpc.id}/subnets`, { name: 'a', cidr: '10.90.1.0/24' })).body
+  const vpc = (await call('POST', `${base}/vpcs`, { name: 'gone', cidrBlock: '10.90.0.0/16' })).body
+  const subnet = (await call('POST', `${base}/vpcs/${vpc.id}/subnets`, { name: 'a', cidrBlock: '10.90.1.0/24' })).body
   const group = (await call('POST', `${base}/security-groups`, { vpcId: vpc.id, name: 'web' })).body
   await runJobs(client)
   const eip = (await call('POST', `${base}/elastic-ips`, { address: '203.0.113.90' })).body

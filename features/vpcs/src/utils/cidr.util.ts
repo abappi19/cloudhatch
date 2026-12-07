@@ -36,9 +36,9 @@ const PRIVATE = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'].map((c) => par
 
 /** Checks a block for a VPC or subnet: well formed, private (RFC 1918), and /16 to /28 as on the big clouds. Returns the block or why not. */
 export function checkCidr(text: string): Cidr | string {
-  const cidr = parseCidr(text)
-  if (!cidr) return `${text} is not a CIDR block such as 10.0.0.0/16, with the block's first address.`
-  if (cidr.prefix < 16 || cidr.prefix > 28) return `${text} must be between /16 and /28.`
-  if (!PRIVATE.some((p) => contains(p, cidr))) return `${text} must be in a private range: 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16.`
-  return cidr
+  const cidrBlock = parseCidr(text)
+  if (!cidrBlock) return `${text} is not a CIDR block such as 10.0.0.0/16, with the block's first address.`
+  if (cidrBlock.prefix < 16 || cidrBlock.prefix > 28) return `${text} must be between /16 and /28.`
+  if (!PRIVATE.some((p) => contains(p, cidrBlock))) return `${text} must be in a private range: 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16.`
+  return cidrBlock
 }

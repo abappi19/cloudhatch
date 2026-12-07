@@ -49,15 +49,15 @@ export async function call(method: string, path: string, body?: unknown) {
 }
 
 /** A project with a VPC and an available subnet in it. */
-export async function network(name: string, cidr: string) {
+export async function network(name: string, cidrBlock: string) {
   const [org] = await db
     .insert(orgs)
     .values({ name: `org-${name}` })
     .returning()
   const [project] = await db.insert(projects).values({ orgId: org!.id, name }).returning()
   const base = `/v1/projects/${project!.id}`
-  const vpc = (await call('POST', `${base}/vpcs`, { name, cidr })).body
-  const subnet = (await call('POST', `${base}/vpcs/${vpc.id}/subnets`, { name: 'lb', cidr: cidr.replace(/\.0\/16$/, '.0/24') })).body
+  const vpc = (await call('POST', `${base}/vpcs`, { name, cidrBlock })).body
+  const subnet = (await call('POST', `${base}/vpcs/${vpc.id}/subnets`, { name: 'lb', cidrBlock: cidrBlock.replace(/\.0\/16$/, '.0/24') })).body
   await runJobs()
   return { base, project: project!, vpc, subnet }
 }

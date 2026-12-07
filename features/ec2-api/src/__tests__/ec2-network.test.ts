@@ -31,8 +31,8 @@ vi.mock('@cloudhatch/feature-nodes', async () => {
 const { client, fake, rest, runJobs } = await ec2Server(socket)
 const ec2 = await client('editor')
 
-const vpc = await rest('POST', '/vpcs', { name: 'main', cidr: '10.0.0.0/16' })
-const subnet = await rest('POST', `/vpcs/${vpc.id}/subnets`, { name: 'web', cidr: '10.0.0.0/24' })
+const vpc = await rest('POST', '/vpcs', { name: 'main', cidrBlock: '10.0.0.0/16' })
+const subnet = await rest('POST', `/vpcs/${vpc.id}/subnets`, { name: 'web', cidrBlock: '10.0.0.0/24' })
 await runJobs()
 
 test('creates a security group, changes its rules, launches an instance behind it, and deletes another', async () => {

@@ -7,7 +7,7 @@ import type { Resource } from '../types/resource.type'
 import { Button } from './ui/button.ui'
 import { Field, Input, Select } from './ui/field.ui'
 
-const show = (r: Rule) => `${r.protocol}${r.ports ? ` ${r.ports}` : ''} from ${r.cidr}`
+const show = (r: Rule) => `${r.protocol}${r.ports ? ` ${r.ports}` : ''} from ${r.cidrBlock}`
 
 // The rule types AWS offers; a type fixes the protocol and, for the common ones, the port.
 const TYPES = {
@@ -36,10 +36,10 @@ function RuleList({
 }) {
   const [type, setType] = useState<keyof typeof TYPES>('ssh')
   const [ports, setPorts] = useState('')
-  const [cidr, setCidr] = useState('0.0.0.0/0')
+  const [cidrBlock, setCidr] = useState('0.0.0.0/0')
   const fixed = TYPES[type].ports
   const custom = type === 'tcp' || type === 'udp'
-  const add = () => save([...rules, { protocol: TYPES[type].protocol, cidr, ...((custom ? ports : fixed) ? { ports: custom ? ports : fixed } : {}) }])
+  const add = () => save([...rules, { protocol: TYPES[type].protocol, cidrBlock, ...((custom ? ports : fixed) ? { ports: custom ? ports : fixed } : {}) }])
   return (
     <div className="grid gap-4 p-4">
       <h3 className="font-semibold">{title}</h3>
@@ -83,9 +83,9 @@ function RuleList({
           )}
         </Field>
         <Field label={direction === 'ingress' ? 'Source' : 'Destination'}>
-          {(a) => <Input {...a} value={cidr} onChange={(e) => setCidr(e.target.value)} className="w-40" />}
+          {(a) => <Input {...a} value={cidrBlock} onChange={(e) => setCidr(e.target.value)} className="w-40" />}
         </Field>
-        <Button variant="primary" onClick={add} disabled={busy || !cidr || (custom && !ports)}>
+        <Button variant="primary" onClick={add} disabled={busy || !cidrBlock || (custom && !ports)}>
           Add rule
         </Button>
       </div>

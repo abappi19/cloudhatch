@@ -27,10 +27,10 @@ description: The VPCs endpoints, from the API's OpenAPI spec.
 
 **Body** (JSON)
 
-| Name   | Type   | Required | Notes                                                         |
-| ------ | ------ | -------- | ------------------------------------------------------------- |
-| `name` | string | yes      | Lowercase letters, digits and dashes, starting with a letter. |
-| `cidr` | string | yes      | A private block from /16 to /28, such as 10.0.0.0/16.         |
+| Name        | Type   | Required | Notes                                                         |
+| ----------- | ------ | -------- | ------------------------------------------------------------- |
+| `name`      | string | yes      | Lowercase letters, digits and dashes, starting with a letter. |
+| `cidrBlock` | string | yes      | A private block from /16 to /28, such as 10.0.0.0/16.         |
 
 ## Get a VPC
 
@@ -78,11 +78,11 @@ description: The VPCs endpoints, from the API's OpenAPI spec.
 
 **Body** (JSON)
 
-| Name   | Type    | Required | Notes                                                         |
-| ------ | ------- | -------- | ------------------------------------------------------------- |
-| `name` | string  | yes      | Lowercase letters, digits and dashes, starting with a letter. |
-| `cidr` | string  | yes      | A block inside the VPC's, from /16 to /28.                    |
-| `nat`  | boolean | no       | Outbound internet through the node (default true).            |
+| Name        | Type    | Required | Notes                                                         |
+| ----------- | ------- | -------- | ------------------------------------------------------------- |
+| `name`      | string  | yes      | Lowercase letters, digits and dashes, starting with a letter. |
+| `cidrBlock` | string  | yes      | A block inside the VPC's, from /16 to /28.                    |
+| `nat`       | boolean | no       | Outbound internet through the node (default true).            |
 
 ## Get a subnet
 

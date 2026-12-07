@@ -34,9 +34,9 @@ const r = (prefix: string, name: string, minutes: number, extra: Record<string, 
 export function seed(): Record<string, Resource[]> {
   const project = projects[0]!.id
   const laptop = r('key', 'laptop', 60 * 24 * 9, { type: 'ssh-ed25519', fingerprint: 'SHA256:q8vJ2c0V3kq1pX5Yt2yOe7r6wq9Rz1fE4mY0aB3cD5g' })
-  const vpc = r('vpc', 'main', 60 * 24 * 60, { cidr: '10.0.0.0/16', mode: 'lite', status: 'available' })
-  const subnetA = r('subnet', 'main-a', 60 * 24 * 60, { vpcId: vpc.id, cidr: '10.0.1.0/24', nat: true, status: 'available' })
-  const subnetB = r('subnet', 'main-b', 60 * 24 * 60, { vpcId: vpc.id, cidr: '10.0.2.0/24', nat: false, status: 'available' })
+  const vpc = r('vpc', 'main', 60 * 24 * 60, { cidrBlock: '10.0.0.0/16', mode: 'lite', status: 'available' })
+  const subnetA = r('subnet', 'main-a', 60 * 24 * 60, { vpcId: vpc.id, cidrBlock: '10.0.1.0/24', nat: true, status: 'available' })
+  const subnetB = r('subnet', 'main-b', 60 * 24 * 60, { vpcId: vpc.id, cidrBlock: '10.0.2.0/24', nat: false, status: 'available' })
   const instance = (name: string, state: Instance['state'], minutes: number, extra: Partial<Instance> = {}): Instance => ({
     ...r('i', name, minutes),
     projectId: project,
@@ -122,7 +122,7 @@ export function seed(): Record<string, Resource[]> {
         updatedAt: ago(60),
         outputs: { subnetId: 'subnet-0a1b2c' },
         parameters: {},
-        template: 'resources:\n  network:\n    type: vpc\n    properties:\n      name: app\n      cidr: 10.20.0.0/16\n',
+        template: 'resources:\n  network:\n    type: vpc\n    properties:\n      name: app\n      cidrBlock: 10.20.0.0/16\n',
       }),
     ],
     sites: [

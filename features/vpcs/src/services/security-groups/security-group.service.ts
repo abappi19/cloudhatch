@@ -11,7 +11,7 @@ import { firstUser } from '../vpcs/users.service'
 type Rules = { ingress?: SecurityGroupRule[]; egress?: SecurityGroupRule[] }
 
 /** A new group allows all egress and no ingress, as on the big clouds. */
-const ALL_EGRESS: SecurityGroupRule[] = [{ protocol: 'all', cidr: '0.0.0.0/0' }]
+const ALL_EGRESS: SecurityGroupRule[] = [{ protocol: 'all', cidrBlock: '0.0.0.0/0' }]
 
 function check(rules: Rules) {
   const problem = [...(rules.ingress ?? []), ...(rules.egress ?? [])].map(checkRule).find(Boolean)

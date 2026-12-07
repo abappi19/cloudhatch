@@ -43,6 +43,17 @@ test('create a Valkey cache, open it, and delete it once it can be', async ({ pa
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page.getByText(/Something went wrong|not found/i)).toHaveCount(0)
 
+  // The Connect tab shows the address and the command, and keeps the password hidden until it is revealed.
+  await page.getByRole('tab', { name: 'Connect' }).click()
+  await expect(page.getByText('--user default')).toBeVisible()
+  await expect(page.getByLabel('Hidden password')).toBeVisible()
+  await page.getByRole('button', { name: 'Reveal' }).click()
+  await expect(page.getByLabel('Hidden password')).toHaveCount(0)
+  await expect(page.getByText(/^redis:\/\/default:/)).toBeVisible()
+  await page.getByRole('button', { name: 'Hide' }).click()
+  await expect(page.getByLabel('Hidden password')).toBeVisible()
+  await page.getByRole('tab', { name: 'Details' }).click()
+
   await page.getByRole('button', { name: 'Delete' }).first().click()
   await page.getByRole('dialog').getByRole('textbox').fill(name)
   await page

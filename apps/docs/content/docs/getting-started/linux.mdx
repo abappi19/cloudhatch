@@ -82,7 +82,7 @@ sudo cloudhatch preflight
 sudo cloudhatch serve
 ```
 
-`serve` migrates the database, then listens on port 8080 (`CLOUDHATCH_PORT` changes it) and prints `Listening on http://localhost:8080`. Until the [first-run setup](/docs/getting-started/first-run-setup) is done, it also prints a one-time setup token. Once setup gives this machine the `compute` role, `serve` installs and sets up Incus (when it runs as root) and starts this machine's node agent.
+`serve` migrates the database, then listens on port 8080 (`CLOUDHATCH_PORT` changes it) and prints `Listening on http://localhost:8080`. Until the [first-run setup](/docs/getting-started/first-run-setup) is done, it also prints a one-time setup token when run from a terminal. The service doesn't: run `sudo cloudhatch setup-token` for it. Once setup gives this machine the `compute` role, `serve` installs and sets up Incus (when it runs as root) and starts this machine's node agent.
 
 Incus comes from the packages its maintainers publish (the Zabbly repository), pinned to the version in `vendor/incus/`. The installer checks the repository key's checksum before trusting it.
 

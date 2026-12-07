@@ -142,16 +142,3 @@ export async function deleteVm(exec: Run = run) {
 
 /** The command that runs `args` inside the VM. */
 export const inVm = (lima: string, args: string[]) => [lima, 'shell', '--workdir', '/', VM_NAME, ...args]
-
-/** The newest setup token the VM's cloudhatch printed, if it printed one. */
-export async function vmSetupToken(lima: string, exec: Run = run) {
-  const { stdout } = await exec(inVm(lima, ['sudo', 'journalctl', '-u', 'cloudhatch', '-o', 'cat', '--no-pager']))
-  const lines = stdout.split('\n')
-  const at = lines.findLastIndex((line) => line.includes('one-time setup token'))
-  return at < 0
-    ? undefined
-    : lines
-        .slice(at + 1)
-        .find((line) => line.trim())
-        ?.trim()
-}

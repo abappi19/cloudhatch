@@ -233,11 +233,11 @@ main() {
   step "Start the service" as_root systemctl enable --now cloudhatch
   step "Wait for the console" wait_for_console
   address=$(hostname -I 2>/dev/null | awk '{ print $1 }')
-  setup_token=$(as_root journalctl -u cloudhatch -o cat --no-pager | awk '/one-time setup token/ { f = 1; next } f && NF { t = $1; f = 0 } END { print t }')
+  setup_token=$(as_root cloudhatch setup-token 2>/dev/null | tail -n 1)
   if curl -fsS http://localhost:8080/v1/setup | grep -q '"done":true'; then
     summary "Console:  http://${address:-localhost}:8080" "Setup is done already, so sign in there." "Logs:     journalctl -u cloudhatch"
   else
-    summary "Console:  http://${address:-localhost}:8080" "Setup token: ${setup_token:-see journalctl -u cloudhatch}" "Next:     open the console and finish the setup" "Logs:     journalctl -u cloudhatch"
+    summary "Console:  http://${address:-localhost}:8080" "Setup token: ${setup_token:-run cloudhatch setup-token}" "Next:     open the console and finish the setup" "Logs:     journalctl -u cloudhatch"
   fi
 }
 

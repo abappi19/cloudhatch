@@ -23,6 +23,8 @@ Commands:
   init --non-interactive --admin-username <name> --cluster-name <name> [--roles control,compute]
                         Do the console's first-run setup from the command line, with the admin's password
                         in CLOUDHATCH_ADMIN_PASSWORD (as root when the roles include compute)
+  setup-token           Print the one-time token that the console's first-run setup asks for, or say setup is done
+                        (as root, on the machine where cloudhatch is installed); each run replaces the earlier token
   init --print-config   Print a commented config file with every install setting and its default
   config show           Print each install setting's value and where it came from
   status                Say whether cloudhatch runs here, the cluster's name, and whether Incus is set up
@@ -184,7 +186,7 @@ try {
     else if (!values['non-interactive']) {
       const start = await serviceStart() // adds the service file of a plain binary install, as root
       console.log(`Start cloudhatch with: ${start}`)
-      console.log('Then open the console to set it up: the service prints its address and a one-time setup token (journalctl -u cloudhatch).')
+      console.log('Then open the console to set it up: get its one-time setup token with: sudo cloudhatch setup-token')
       console.log('For automation: cloudhatch init --non-interactive (see cloudhatch --help).')
     } else {
       // Loading the init service opens the database and its master key, which only root can read: say so, with the checks.
@@ -220,6 +222,11 @@ try {
         took: `${((Date.now() - started) / 1000).toFixed(1)}s`,
       })
     }
+  } else if (command === 'setup-token') {
+    // Opens the database and its master key, which only root can read.
+    if (process.getuid?.() !== 0) throw stop('`cloudhatch setup-token` needs root.', 'Run it again with sudo.')
+    const token = await (await import('./services/init.service')).setupToken()
+    console.log(token ?? 'Setup is already done.')
   } else if (command === 'status') {
     const { env } = await import('@cloudhatch/core/consts/env')
     const { up, lines } = await status(localUrls(env), NODE_CONFIG)

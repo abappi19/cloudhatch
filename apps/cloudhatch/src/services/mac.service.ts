@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { deleteVm, inVm, limactl, linuxFacts, macFacts, run, startVm, stopVm, vmSetupToken, vmStatus } from '@cloudhatch/installer/mac/lima'
+import { deleteVm, inVm, limactl, linuxFacts, macFacts, run, startVm, stopVm, vmStatus } from '@cloudhatch/installer/mac/lima'
 import { VM_NAME } from '@cloudhatch/installer/consts/lima'
 import { qemuSteps } from '@cloudhatch/installer/host-path'
 import type { InstallConfig } from '@cloudhatch/installer/schemas/install-config'
@@ -22,6 +22,7 @@ Commands:
                         With --public (also set at creation), ports 80 and 443 (load balancers and sites) are open to the network
   init --non-interactive …
                         Start the VM and run the first-run setup in it (cloudhatch init --help inside the VM)
+  setup-token           Print the one-time token the console's first-run setup asks for
   join [--name <name>]  Start the VM and join it to the cluster whose token is in CLOUDHATCH_JOIN_TOKEN
   status                Say whether the VM runs, what node this Mac can be, and cloudhatch's status in the VM
   preflight             Say what node this Mac can be: VMs and containers, or containers only
@@ -102,8 +103,7 @@ export async function runMac(argv: string[], linux?: string, config?: InstallCon
       console.log(
         'Ports 80 and 443 on this Mac reach the VM from the network, so other machines can reach its load balancers and sites (set when the VM is created).',
       )
-    const token = await vmSetupToken(lima)
-    if (token) console.log(`Finish setting up cloudhatch there with this one-time setup token:\n\n  ${token}\n`)
+    console.log('To finish the setup, get the one-time setup token with: cloudhatch setup-token')
     // Stays up for launchd while the VM runs; stopping the service stops the VM.
     await new Promise((resolve) => ['SIGTERM', 'SIGINT'].forEach((signal) => process.once(signal, resolve)))
     await stopVm()
@@ -124,10 +124,12 @@ export async function runMac(argv: string[], linux?: string, config?: InstallCon
     console.log(`Node: ${node.detail}`)
     console.log(`VM ${status === 'missing' ? `not created yet: ${service}` : status}`)
     if (!lima || status !== 'Running') return 3
-    const code = await shell(lima, ['sudo', 'cloudhatch', 'status'])
-    const token = code === 0 ? await vmSetupToken(lima) : undefined
-    if (token) console.log(`Setup token for http://localhost:${port}: ${token}`)
-    return code
+    return shell(lima, ['sudo', 'cloudhatch', 'status'])
+  }
+  if (command === 'setup-token') {
+    const lima = limactl()
+    if (!lima || (await vmStatus(lima)) !== 'Running') throw new Error(`The VM is not running: ${service}`)
+    return shell(lima, ['sudo', 'cloudhatch', 'setup-token'])
   }
   if (command === 'support-bundle') {
     // Made inside the VM, where the node runs, then copied out to this Mac.

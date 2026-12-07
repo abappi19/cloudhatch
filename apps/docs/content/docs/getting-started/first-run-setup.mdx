@@ -3,14 +3,15 @@ title: First-run setup
 description: Create the first admin, name the cluster and give this machine its roles.
 ---
 
-A new control plane has no users. Until setup is done, each start prints a one-time setup token:
+A new control plane has no users. Until setup is done, the console asks for a one-time setup token, which proves you have access to the machine. Get one on the machine where cloudhatch is installed:
 
-```text
-Finish setting up cloudhatch at http://localhost:8080 with this one-time setup token:
-<token>
+```sh
+sudo cloudhatch setup-token
 ```
 
-Only the newest token works. A wrong or used token gets `401`; restart cloudhatch to print a new one.
+It prints the token, or `Setup is already done.` once setup is finished (exit code 0 either way). It needs root, because it writes the token's hash to the control plane's database, and it works while the service runs. On a Mac, run it in the Mac terminal without `sudo`: it reaches the VM, and errors with `The VM is not running` when the VM is stopped.
+
+Only the newest token works, so each run replaces the one before. A wrong or used token gets `401`; run the command again for a new one. The service doesn't write the token to its log. `cloudhatch serve` run from a terminal still prints one for local development.
 
 ## Through the API
 

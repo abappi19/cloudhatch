@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { limaTemplate } from '../../utils/lima-template.util'
 import { LINUX_HEADROOM, linuxNode, macNode, vmSize, type MacFacts } from '../../utils/mac-host.util'
-import { macFacts, installLocal, startSteps, vmSetupToken, vmStatus, type Run } from '../mac/lima.service'
+import { macFacts, installLocal, startSteps, vmStatus, type Run } from '../mac/lima.service'
 
 const mac = (brand: string, macos = '15.1', arm64 = true): MacFacts => ({ brand, arm64, macos, cpus: 10, memoryGb: 32, freeDiskGb: 500 })
 
@@ -91,14 +91,6 @@ test('the VM is created when missing, started when stopped, and left alone when 
   expect(startSteps('Stopped', 'limactl', '')).toEqual([['limactl', 'start', '--tty=false', 'cloudhatch']])
   expect(startSteps('Running', 'limactl', '')).toEqual([])
   expect(() => startSteps('Broken', 'limactl', '')).toThrow('The cloudhatch VM is Broken.')
-})
-
-test('the setup token is the newest one the VM printed', async () => {
-  const journal = 'Finish setting up cloudhatch at x with this one-time setup token:\n\n  old\n\nListening\nFinish … one-time setup token:\n\n  new\n'
-  const { exec, ran } = fakeRun({ 'limactl shell': journal })
-  expect(await vmSetupToken('limactl', exec)).toBe('new')
-  expect(ran[0]).toEqual(['limactl', 'shell', '--workdir', '/', 'cloudhatch', 'sudo', 'journalctl', '-u', 'cloudhatch', '-o', 'cat', '--no-pager'])
-  expect(await vmSetupToken('limactl', fakeRun({ 'limactl shell': 'Listening\n' }).exec)).toBeUndefined()
 })
 
 test('a local build is copied into the VM and started as the service, without install.sh', async () => {

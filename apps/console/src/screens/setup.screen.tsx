@@ -15,7 +15,7 @@ const ROLE_TEXT: Record<(typeof ROLES)[number], string> = {
   edge: 'Edge: runs the load balancers and takes public web traffic',
 }
 
-/** The first-run setup, open until it's done once: the setup token, the admin, the cluster's name, and this machine's roles. */
+/** The first-run setup, open until it's done once: verifying the machine with the setup token, the admin, the cluster's name, and this machine's roles. */
 export function SetupScreen() {
   const state = useSetupState()
   const setup = useRunSetup()
@@ -31,10 +31,14 @@ export function SetupScreen() {
 
   const steps: WizardStep<SetupValues>[] = [
     {
-      title: 'Setup token',
+      title: 'Verify this machine',
       fields: ['token'],
       content: (
-        <Field label="Setup token" hint="The install printed it at the end. It works once." error={errors.token?.message}>
+        <Field
+          label="Setup token"
+          hint="Run `cloudhatch setup-token` on the machine where cloudhatch is installed (on a Mac, in the Mac terminal). It's only needed once."
+          error={errors.token?.message}
+        >
           {(a) => <Input {...a} {...register('token')} autoFocus autoComplete="off" className="font-mono" />}
         </Field>
       ),

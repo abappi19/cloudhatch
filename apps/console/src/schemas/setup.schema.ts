@@ -4,7 +4,7 @@ export const ROLES = ['control', 'compute', 'storage', 'edge'] as const
 
 export const setupSchema = z
   .object({
-    token: z.string().trim().min(1, 'Paste the setup token the install printed.'),
+    token: z.string().trim().min(1, 'Paste the setup token from `cloudhatch setup-token`.'),
     username: z
       .string()
       .trim()

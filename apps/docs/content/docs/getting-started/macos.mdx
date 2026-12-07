@@ -41,7 +41,7 @@ cloudhatch preflight
 cloudhatch serve
 ```
 
-`serve` creates the VM the first time, starts it, prints `The console is at http://localhost:8080` and the [setup token](/docs/getting-started/first-run-setup), and stays up until you stop it (Ctrl-C), which stops the VM too.
+`serve` creates the VM the first time, starts it, prints `The console is at http://localhost:8080`, and stays up until you stop it (Ctrl-C), which stops the VM too.
 
 The VM gets as much of the Mac as it can spare: all its CPUs, its memory less 4 GiB or a quarter (whichever is more), and 80% of the free disk, at least 100 GiB. The Mac only gives the VM memory as it uses it, and the disk image grows only as it is written. `serve` prints the size it picked. Change it on the first `serve`:
 
@@ -49,6 +49,8 @@ The VM gets as much of the Mac as it can spare: all its CPUs, its memory less 4 
 cloudhatch serve --cpus 4 --memory 8 --disk 200 --port 8080
 ```
 
+`cloudhatch setup-token` prints the [setup token](/docs/getting-started/first-run-setup) the console asks for. Run it in the Mac terminal.
+
 Virtual machines inside the VM need an Apple M3 or newer and macOS 15 or newer. On older Macs the node runs containers only.
 
-The other commands work as on Linux, through the VM: `init --non-interactive`, `join <token>`, `status` (exits 3 when the VM isn't running), `stop`, and `uninstall --purge`, which deletes the VM and everything in it (stop it first).
+The other commands work as on Linux, through the VM: `init --non-interactive`, `setup-token`, `join <token>`, `status` (exits 3 when the VM isn't running), `stop`, and `uninstall --purge`, which deletes the VM and everything in it (stop it first).

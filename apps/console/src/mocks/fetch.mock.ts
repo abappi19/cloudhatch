@@ -63,7 +63,8 @@ function metric(name: string) {
 async function answer(method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): Promise<Response> {
   if (path === '/v1/setup' && method === 'GET') return json({ done: state.setupDone, clusterName: state.setupDone ? 'home-lab' : null })
   if (path === '/v1/setup' && method === 'POST') {
-    if (state.setupDone || body.token !== 'setup-token') return fail(401, 'That setup token is wrong or already used. Restart cloudhatch to print a new one.')
+    if (state.setupDone || body.token !== 'setup-token')
+      return fail(401, 'That setup token is wrong or already used. Run `cloudhatch setup-token` for a new one.')
     state.setupDone = true
     const admin = body.admin as { username: string; password: string }
     state.password = admin.password

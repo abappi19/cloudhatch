@@ -9,7 +9,7 @@ The examples run on the machine itself against `http://localhost:8080`; use its 
 
 ## 1. Set up the cluster
 
-Find the one-time setup token in the service's log (`journalctl -u cloudhatch`) or the `serve` output, then:
+Get the one-time setup token with `sudo cloudhatch setup-token`, then:
 
 ```sh
 curl -X POST -H 'content-type: application/json' http://localhost:8080/v1/setup -d '{

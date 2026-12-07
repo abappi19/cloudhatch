@@ -4,7 +4,7 @@ import { nodes } from '@cloudhatch/db/schema/nodes.schema'
 import { imageSource } from '@cloudhatch/feature-images'
 import { findInstanceType } from '@cloudhatch/feature-instance-types'
 import { findKeyPair } from '@cloudhatch/feature-keypairs'
-import { nicDevice } from '@cloudhatch/feature-vpcs'
+import { ensureDefaultNetwork, nicDevice } from '@cloudhatch/feature-vpcs'
 import { enqueue } from '@cloudhatch/jobs'
 import { instances } from '../../db/instances.schema'
 import { instanceUsage, reserveQuota } from './quota.service'
@@ -52,10 +52,17 @@ export async function launchInstance(projectId: string, launch: Launch, actor: s
       return { error: `No node in this cluster can run VMs (${all[0]!.reason ?? 'no KVM'}). Launch a container instead.`, conflict: true }
   }
   if (launch.securityGroupIds?.length && !launch.subnetId) return { error: 'Security groups need a subnet' }
+  let { subnetId, securityGroupIds } = launch
   let nic: Record<string, string> | undefined
-  if (launch.subnetId) {
+  if (!subnetId) {
+    // No network given: the project's default one, made now if this is the first launch. Its subnet is probably still
+    // being made in Incus, so the create job builds the NIC and waits for it.
+    const made = await ensureDefaultNetwork(projectId, actor)
+    subnetId = made.subnetId
+    securityGroupIds = [made.securityGroupId]
+  } else {
     try {
-      nic = await nicDevice(projectId, { subnetId: launch.subnetId, securityGroupIds: launch.securityGroupIds })
+      nic = await nicDevice(projectId, { subnetId, securityGroupIds })
     } catch (error) {
       return { error: String((error as { response?: unknown }).response ?? error) } // features/vpcs throws Elysia's status()
     }
@@ -66,7 +73,7 @@ export async function launchInstance(projectId: string, launch: Launch, actor: s
   if (over) return { error: `The project’s ${over} quota is used up` }
   const [instance] = await db
     .insert(instances)
-    .values({ projectId, ...launch, rootDiskGb })
+    .values({ projectId, ...launch, subnetId, securityGroupIds, rootDiskGb })
     .returning()
   // The key and the NIC go in the job's state, so deleting the key pair before the instance is made changes nothing.
   await enqueue({

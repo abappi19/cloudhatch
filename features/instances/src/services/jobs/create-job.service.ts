@@ -1,4 +1,5 @@
 import { imageSource } from '@cloudhatch/feature-images'
+import { networkReady, nicDevice } from '@cloudhatch/feature-vpcs'
 import { findInstanceType } from '@cloudhatch/feature-instance-types'
 import type { Handler } from '@cloudhatch/jobs'
 import { getInstance, setInstance } from '../instances/instances.service'
@@ -34,6 +35,12 @@ export const createInstance: Handler = async (job) => {
   return onNode(job, async (instance, incus) => {
     if (job.step === 'create') {
       if (await incusInstance(incus, instance.id)) return { next: 'wait', state: { ...job.state, operation: undefined } }
+      let nic = job.state.nic as Record<string, string> | undefined
+      if (!nic && instance.subnetId) {
+        // The default network is made with the launch: wait until Incus has its subnet and groups.
+        if (!(await networkReady(instance.projectId, instance.subnetId, instance.securityGroupIds))) return { next: 'create', delayMs: POLL_MS }
+        nic = await nicDevice(instance.projectId, { subnetId: instance.subnetId, securityGroupIds: instance.securityGroupIds })
+      }
       const publicKey = job.state.publicKey as string | undefined
       const operation = await incus.instances.create({
         name: instance.id,
@@ -48,7 +55,7 @@ export const createInstance: Handler = async (job) => {
         },
         devices: {
           root: { type: 'disk', path: '/', pool: 'default', size: `${rootDisk(instance)}GiB` },
-          ...(job.state.nic ? { eth0: job.state.nic as Record<string, string> } : {}), // in its subnet, else the profile's network
+          ...(nic ? { eth0: nic } : {}), // in its subnet, else the profile's network
         },
         start: true,
       })

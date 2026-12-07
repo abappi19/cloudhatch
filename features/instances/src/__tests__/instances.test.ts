@@ -20,14 +20,18 @@ vi.mock('@cloudhatch/feature-nodes', async () => {
 })
 // Subnet subnet-a in VPC vpc-a is the only one there is; `publicIps` are the elastic IPs.
 const publicIps = vi.hoisted(() => new Map<string, string>())
+// The default network: made with the first launch that names none, and `ready` once Incus has it.
+const defaults = vi.hoisted(() => ({ ready: true, made: 0 }))
 vi.mock('@cloudhatch/feature-vpcs', () => ({
   networkUsers: [],
+  ensureDefaultNetwork: async () => ((defaults.made += 1), { vpcId: 'vpc-default', subnetId: 'subnet-default', securityGroupId: 'sg-default' }),
+  networkReady: async () => defaults.ready,
   disassociateFromInstance: async () => {},
   nicDevice: async (_: string, { subnetId, securityGroupIds = [] }: { subnetId: string; securityGroupIds?: string[] }) => {
-    if (subnetId !== 'subnet-a') throw { response: 'Subnet not found' }
-    return { type: 'nic', network: 'net-subnet-a', ...(securityGroupIds.length ? { 'security.acls': securityGroupIds.join(',') } : {}) }
+    if (!['subnet-a', 'subnet-default'].includes(subnetId)) throw { response: 'Subnet not found' }
+    return { type: 'nic', network: `net-${subnetId}`, ...(securityGroupIds.length ? { 'security.acls': securityGroupIds.join(',') } : {}) }
   },
-  getSubnet: async (_: string, id: string) => ({ id, vpcId: 'vpc-a' }),
+  getSubnet: async (_: string, id: string) => ({ id, vpcId: id === 'subnet-default' ? 'vpc-default' : 'vpc-a' }),
   publicAddressOf: async (_: string, instanceId: string) => publicIps.get(instanceId),
 }))
 const incus = fake(socket)
@@ -321,4 +325,21 @@ test('a VM from an image that needs secureboot off is made with it off, so it st
   await runJobs()
   expect((await call('GET', `/${res.body.id}`)).body).toMatchObject({ state: 'running' })
   expect(incus.instances.get(res.body.id)?.config).toMatchObject({ 'security.secureboot': 'false' })
+})
+
+test('a launch with no network goes in the default one, once Incus has it', async () => {
+  incus.instances.clear()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  defaults.ready = false
+  const res = await launch()
+  expect(res.body).toMatchObject({ subnetId: 'subnet-default', securityGroupIds: ['sg-default'] })
+  await runJobs()
+  expect((await call('GET', `/${res.body.id}`)).body).toMatchObject({ state: 'pending' }) // waiting for the subnet
+  expect(incus.instances.has(res.body.id)).toBe(false)
+
+  defaults.ready = true
+  await runJobs(2)
+  expect((await call('GET', `/${res.body.id}`)).body).toMatchObject({ state: 'running' })
+  expect(incus.instances.get(res.body.id)?.devices).toMatchObject({ eth0: { type: 'nic', network: 'net-subnet-default', 'security.acls': 'sg-default' } })
+  expect(defaults.made).toBeGreaterThan(0)
 })

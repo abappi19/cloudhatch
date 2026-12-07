@@ -142,3 +142,9 @@ export async function deleteVm(exec: Run = run) {
 
 /** The command that runs `args` inside the VM. */
 export const inVm = (lima: string, args: string[]) => [lima, 'shell', '--workdir', '/', VM_NAME, ...args]
+
+/** The VM's one-time setup token (a new one, so serve mustn't mint another after it), or undefined once setup is done. */
+export async function vmSetupToken(lima: string, exec: Run = run) {
+  const out = (await check(exec, inVm(lima, ['sudo', 'cloudhatch', 'setup-token']))).trim()
+  return out.startsWith('Setup is already done') ? undefined : out
+}

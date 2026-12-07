@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { deleteVm, inVm, limactl, linuxFacts, macFacts, run, startVm, stopVm, vmStatus } from '@cloudhatch/installer/mac/lima'
+import { deleteVm, inVm, limactl, linuxFacts, macFacts, run, startVm, stopVm, vmSetupToken, vmStatus } from '@cloudhatch/installer/mac/lima'
 import { VM_NAME } from '@cloudhatch/installer/consts/lima'
 import { qemuSteps } from '@cloudhatch/installer/host-path'
 import type { InstallConfig } from '@cloudhatch/installer/schemas/install-config'
@@ -97,13 +97,19 @@ export async function runMac(argv: string[], linux?: string, config?: InstallCon
   }
   if (command === 'serve') {
     console.log(`Node: ${node.detail}`)
-    await start()
+    const lima = await start()
     console.log(`The console is at http://localhost:${port}`)
     if (publicPorts)
       console.log(
         'Ports 80 and 443 on this Mac reach the VM from the network, so other machines can reach its load balancers and sites (set when the VM is created).',
       )
-    console.log('To finish the setup, get the one-time setup token with: cloudhatch setup-token')
+    if (!process.env.CLOUDHATCH_LOCAL_BINARY) console.log('To finish the setup, get the one-time setup token with: cloudhatch setup-token')
+    else {
+      // A local build isn't on the PATH, so show the token (the VM's service doesn't log one) and the command that works from the source.
+      const token = await vmSetupToken(lima)
+      if (token) console.log(`Finish setting up cloudhatch at http://localhost:${port} with this one-time setup token:\n\n  ${token}\n`)
+      console.log('For a new token later, run in apps/cloudhatch: bun src/main.ts setup-token')
+    }
     // Stays up for launchd while the VM runs; stopping the service stops the VM.
     await new Promise((resolve) => ['SIGTERM', 'SIGINT'].forEach((signal) => process.once(signal, resolve)))
     await stopVm()

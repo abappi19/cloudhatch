@@ -30,6 +30,8 @@ CLOUDHATCH_LOCAL_BINARY=$PWD/dist/cloudhatch-linux bun src/main.ts serve
 
 It copies the binary again on every `serve`, so rebuild and rerun to update the VM.
 
+A local build isn't on your PATH, so `serve` prints the setup token itself after the console address. To get a new one later, run `bun src/main.ts setup-token` in `apps/cloudhatch`.
+
 ## How it runs
 
 On macOS, `cloudhatch` runs the node inside a Linux VM made with [Lima](https://lima-vm.io), named `cloudhatch` (Debian 13). The pinned Lima version is in `vendor/lima/`.

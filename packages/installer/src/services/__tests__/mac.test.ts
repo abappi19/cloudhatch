@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { limaTemplate } from '../../utils/lima-template.util'
 import { LINUX_HEADROOM, linuxNode, macNode, vmSize, type MacFacts } from '../../utils/mac-host.util'
-import { macFacts, installLocal, startSteps, vmStatus, type Run } from '../mac/lima.service'
+import { macFacts, installLocal, startSteps, vmSetupToken, vmStatus, type Run } from '../mac/lima.service'
 
 const mac = (brand: string, macos = '15.1', arm64 = true): MacFacts => ({ brand, arm64, macos, cpus: 10, memoryGb: 32, freeDiskGb: 500 })
 
@@ -103,4 +103,11 @@ test('a local build is copied into the VM and started as the service, without in
   expect(commands[1]).toContain('systemctl restart cloudhatch')
   expect(commands.join('\n')).not.toContain('install.sh')
   await expect(installLocal('lima', '/nope', exec)).rejects.toThrow('bun build --compile')
+})
+
+test('the VM gives its setup token, and nothing once setup is done', async () => {
+  const { exec, ran } = fakeRun({ 'lima shell': 'abc123\n' })
+  expect(await vmSetupToken('lima', exec)).toBe('abc123')
+  expect(ran[0]).toEqual(['lima', 'shell', '--workdir', '/', 'cloudhatch', 'sudo', 'cloudhatch', 'setup-token'])
+  expect(await vmSetupToken('lima', fakeRun({ 'lima shell': 'Setup is already done.\n' }).exec)).toBeUndefined()
 })

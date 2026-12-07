@@ -14,7 +14,7 @@ export const getCluster = async () => (await db.select().from(cluster).where(eq(
 
 /**
  * A new one-time setup token while setup isn't done, replacing any earlier one, or undefined once it is.
- * The control plane prints it when it starts; only its SHA-256 is kept.
+ * `cloudhatch setup-token` and a control plane started from a terminal print it; only its SHA-256 is kept.
  */
 export async function issueSetupToken() {
   if ((await getCluster())?.setupAt) return undefined

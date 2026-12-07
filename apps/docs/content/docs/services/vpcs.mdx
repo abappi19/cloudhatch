@@ -20,10 +20,10 @@ A VPC is made in one of two modes, chosen when you create it, and keeps it:
 
 ```sh
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  http://localhost:8080/v1/projects/$PROJECT/vpcs -d '{ "name": "main", "cidr": "10.0.0.0/16" }'
+  http://localhost:8080/v1/projects/$PROJECT/vpcs -d '{ "name": "main", "cidrBlock": "10.0.0.0/16" }'
 
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  http://localhost:8080/v1/projects/$PROJECT/vpcs/vpc-…/subnets -d '{ "name": "web", "cidr": "10.0.1.0/24", "nat": true }'
+  http://localhost:8080/v1/projects/$PROJECT/vpcs/vpc-…/subnets -d '{ "name": "web", "cidrBlock": "10.0.1.0/24", "nat": true }'
 ```
 
 A VPC's block is a private range from /16 to /28, and each subnet's is inside it. Subnets can't overlap anywhere in the cluster for now, even in different VPCs or projects, because each one is a network on the nodes themselves: give each subnet its own range. With `nat` (the default), instances in the subnet reach the internet through the node. A subnet is `pending` until it is `available`. Launch an instance into one with its `subnetId`. Delete a VPC once it has no subnets or security groups left.
@@ -37,8 +37,8 @@ A security group belongs to a VPC and holds `ingress` and `egress` rules. With n
   "vpcId": "vpc-…",
   "name": "web",
   "ingress": [
-    { "protocol": "tcp", "ports": "443", "cidr": "0.0.0.0/0", "description": "HTTPS" },
-    { "protocol": "tcp", "ports": "8000-8100", "cidr": "10.0.0.0/16" }
+    { "protocol": "tcp", "ports": "443", "cidrBlock": "0.0.0.0/0", "description": "HTTPS" },
+    { "protocol": "tcp", "ports": "8000-8100", "cidrBlock": "10.0.0.0/16" }
   ]
 }
 ```

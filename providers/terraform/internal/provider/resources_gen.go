@@ -31,7 +31,7 @@ var resources = []spec.Resource{
 			{Name: "id", JSON: "id", Type: spec.Type{Kind: spec.String}, Computed: true, Description: "The resource's ID."},
 			{Name: "client_token", JSON: "clientToken", Type: spec.Type{Kind: spec.String}, Optional: true, Computed: true, ForceNew: true, Description: "Launching again with the same token returns the same instance"},
 			{Name: "image_id", JSON: "imageId", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true, Description: "A public image, such as debian-12, or one of the project’s own"},
-			{Name: "instance_type", JSON: "instanceType", Type: spec.Type{Kind: spec.String}, Required: true, Description: "A name from /v1/instance-types, such as t-small"},
+			{Name: "instance_type", JSON: "instanceType", Type: spec.Type{Kind: spec.String}, Required: true, Description: "A name from /v1/instance-types, such as t2.small"},
 			{Name: "key_pair_id", JSON: "keyPairId", Type: spec.Type{Kind: spec.String}, Optional: true, Computed: true, ForceNew: true},
 			{Name: "kind", JSON: "kind", Type: spec.Type{Kind: spec.String}, Optional: true, Computed: true, ForceNew: true},
 			{Name: "name", JSON: "name", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true},
@@ -57,7 +57,7 @@ var resources = []spec.Resource{
 		Update:      "",
 		Attrs: []spec.Attr{
 			{Name: "id", JSON: "id", Type: spec.Type{Kind: spec.String}, Computed: true, Description: "The resource's ID."},
-			{Name: "cidr", JSON: "cidr", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true, Description: "A private block from /16 to /28, such as 10.0.0.0/16"},
+			{Name: "cidr_block", JSON: "cidrBlock", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true, Description: "A private block from /16 to /28, such as 10.0.0.0/16"},
 			{Name: "name", JSON: "name", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true, Description: "Lowercase letters, digits and dashes, starting with a letter"},
 		},
 	},
@@ -75,7 +75,7 @@ var resources = []spec.Resource{
 		Attrs: []spec.Attr{
 			{Name: "id", JSON: "id", Type: spec.Type{Kind: spec.String}, Computed: true, Description: "The resource's ID."},
 			{Name: "vpc_id", JSON: "vpcId", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true},
-			{Name: "cidr", JSON: "cidr", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true, Description: "A block inside the VPC's, from /16 to /28"},
+			{Name: "cidr_block", JSON: "cidrBlock", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true, Description: "A block inside the VPC's, from /16 to /28"},
 			{Name: "name", JSON: "name", Type: spec.Type{Kind: spec.String}, Required: true, ForceNew: true, Description: "Lowercase letters, digits and dashes, starting with a letter"},
 			{Name: "nat", JSON: "nat", Type: spec.Type{Kind: spec.Bool}, Optional: true, ForceNew: true, Description: "Outbound internet through the node (default true)"},
 		},
@@ -92,13 +92,13 @@ var resources = []spec.Resource{
 			{Name: "id", JSON: "id", Type: spec.Type{Kind: spec.String}, Computed: true, Description: "The resource's ID."},
 			{Name: "description", JSON: "description", Type: spec.Type{Kind: spec.String}, Optional: true, ForceNew: true},
 			{Name: "egress", JSON: "egress", Type: spec.Type{Kind: spec.List, Elem: &spec.Type{Kind: spec.Object, Attrs: []spec.Attr{
-				{Name: "cidr", JSON: "cidr", Type: spec.Type{Kind: spec.String}, Required: true, Description: "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere"},
+				{Name: "cidr_block", JSON: "cidrBlock", Type: spec.Type{Kind: spec.String}, Required: true, Description: "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere"},
 				{Name: "description", JSON: "description", Type: spec.Type{Kind: spec.String}, Optional: true},
 				{Name: "ports", JSON: "ports", Type: spec.Type{Kind: spec.String}, Optional: true, Description: "One port (443) or a range (8000-8100), tcp and udp only"},
 				{Name: "protocol", JSON: "protocol", Type: spec.Type{Kind: spec.String}, Required: true},
 			}}}, Optional: true, Description: "Default: all traffic to anywhere"},
 			{Name: "ingress", JSON: "ingress", Type: spec.Type{Kind: spec.List, Elem: &spec.Type{Kind: spec.Object, Attrs: []spec.Attr{
-				{Name: "cidr", JSON: "cidr", Type: spec.Type{Kind: spec.String}, Required: true, Description: "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere"},
+				{Name: "cidr_block", JSON: "cidrBlock", Type: spec.Type{Kind: spec.String}, Required: true, Description: "Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere"},
 				{Name: "description", JSON: "description", Type: spec.Type{Kind: spec.String}, Optional: true},
 				{Name: "ports", JSON: "ports", Type: spec.Type{Kind: spec.String}, Optional: true, Description: "One port (443) or a range (8000-8100), tcp and udp only"},
 				{Name: "protocol", JSON: "protocol", Type: spec.Type{Kind: spec.String}, Required: true},

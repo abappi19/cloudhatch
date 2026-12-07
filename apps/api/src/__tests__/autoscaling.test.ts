@@ -47,7 +47,7 @@ test('a group scales out and in with real instances', async () => {
   // A long grace keeps the instances out of service, so no metric is read and only the sizes drive it.
   const group = await call('POST', '', {
     name: 'web',
-    launchTemplate: { instanceType: 't-small', image: 'debian-12' },
+    launchTemplate: { instanceType: 't2.small', image: 'debian-12' },
     minSize: 1,
     maxSize: 3,
     targetValue: 50,

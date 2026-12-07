@@ -20,6 +20,6 @@ The public images come from the [Incus image server](https://images.linuxcontain
 
 ## Your own images
 
-`POST …/instances/<id>/create-image` makes an image (`img-…`) from a stopped instance. It is `pending` while it's made, then `available`, or `failed`. An image is for VMs or for containers, whichever its instance was, and lives on the node that made it. Delete one with `DELETE …/images/<id>`.
+`POST …/instances/<id>/create-image` makes an image (`ami-…`) from a stopped instance. It is `pending` while it's made, then `available`, or `failed`. An image is for VMs or for containers, whichever its instance was, and lives on the node that made it. Delete one with `DELETE …/images/<id>`.
 
 The fields are in the [Compute API reference](/docs/reference/api/compute).

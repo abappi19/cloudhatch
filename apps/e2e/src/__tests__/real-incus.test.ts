@@ -6,8 +6,8 @@ import { call, type Stack, until } from './stack'
 // It uses the API for everything and `incus` to look inside. Skipped otherwise. Each wait is at most 3 minutes.
 const enabled = process.env.CLOUDHATCH_REAL_INCUS === '1' && Boolean(process.env.CLOUDHATCH_URL)
 const WAIT = 180_000
-// A small machine fits more with CLOUDHATCH_TEST_TYPE=t-nano; CLOUDHATCH_TEST_VM=0 leaves the VM out where it has no room.
-const TYPE = process.env.CLOUDHATCH_TEST_TYPE ?? 't-small'
+// A small machine fits more with CLOUDHATCH_TEST_TYPE=t2.nano; CLOUDHATCH_TEST_VM=0 leaves the VM out where it has no room.
+const TYPE = process.env.CLOUDHATCH_TEST_TYPE ?? 't2.small'
 
 // The project's instances live in the Incus project named after it.
 let incusProject = 'default'
@@ -55,12 +55,12 @@ test.skipIf(!enabled)('containers and a VM on real Incus: network, ping, securit
   const ids: string[] = []
   try {
     const { vpc, subnet, group } = await step('create the VPC, subnet and security group', async () => {
-      const vpc = (await inProject('POST', '/vpcs', { name: 'smoke', cidr: '10.88.0.0/16' })).body
-      const subnet = (await inProject('POST', `/vpcs/${vpc.id}/subnets`, { name: 'a', cidr: '10.88.1.0/24' })).body
+      const vpc = (await inProject('POST', '/vpcs', { name: 'smoke', cidrBlock: '10.88.0.0/16' })).body
+      const subnet = (await inProject('POST', `/vpcs/${vpc.id}/subnets`, { name: 'a', cidrBlock: '10.88.1.0/24' })).body
       await waitFor(`/vpcs/${vpc.id}/subnets/${subnet.id}`, (s) => s.status === 'available', 'the subnet')
       const ingress = [
-        { protocol: 'tcp', ports: '22', cidr: '10.88.1.0/24' },
-        { protocol: 'icmp', cidr: '10.88.1.0/24' },
+        { protocol: 'tcp', ports: '22', cidrBlock: '10.88.1.0/24' },
+        { protocol: 'icmp', cidrBlock: '10.88.1.0/24' },
       ]
       const group = (await inProject('POST', '/security-groups', { vpcId: vpc.id, name: 'smoke', ingress })).body
       await waitFor(`/security-groups/${group.id}`, (g) => g.status === 'available', 'the security group')

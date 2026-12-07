@@ -62,11 +62,11 @@ export const FIELDS: Record<string, [string, string][]> = {
     ['expireDays', 'Objects expire after (days)'],
   ],
   vpcs: [
-    ['cidr', 'CIDR'],
+    ['cidrBlock', 'CIDR'],
     ['mode', 'Mode'],
   ],
   subnets: [
-    ['cidr', 'CIDR'],
+    ['cidrBlock', 'CIDR'],
     ['vpcId', 'VPC'],
     ['nat', 'NAT'],
   ],

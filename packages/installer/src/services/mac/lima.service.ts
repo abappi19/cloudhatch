@@ -1,27 +1,34 @@
 import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, statfsSync, writeFileSync } from 'node:fs'
 import { availableParallelism, homedir, tmpdir, totalmem } from 'node:os'
 import { join } from 'node:path'
-import { INSTALL_SCRIPT, LIMA, VM_NAME } from '../../consts/lima.const'
+import { INSTALL_SCRIPT, LIMA, LOCAL_BUILD_HELP, LOCAL_INSTALL, VM_NAME, VPC_ROUTE } from '../../consts/lima.const'
 import { limaTemplate } from '../../utils/lima-template.util'
 import type { LinuxFacts, MacFacts, MacNode, VmSize } from '../../utils/mac-host.util'
 import { fetchChecked } from '../incus-install.service'
 
 /** Runs a command: with `inherit` its output goes to the terminal, otherwise it's returned. Tests pass a fake. */
-export type Run = (argv: string[], opts?: { stdin?: string; inherit?: boolean }) => Promise<{ code: number; stdout: string }>
+export type Run = (argv: string[], opts?: { stdin?: string; inherit?: boolean }) => Promise<{ code: number; stdout: string; stderr?: string }>
 
 export const run: Run = async (argv, { stdin, inherit = false } = {}) => {
   const proc = Bun.spawn(argv, {
     stdin: stdin === undefined ? (inherit ? 'inherit' : 'ignore') : new Blob([stdin]),
     stdout: inherit ? 'inherit' : 'pipe',
-    stderr: 'inherit',
+    stderr: inherit ? 'inherit' : 'pipe',
   })
-  const stdout = proc.stdout instanceof ReadableStream ? await new Response(proc.stdout).text() : ''
-  return { code: await proc.exited, stdout }
+  const [stdout, stderr] = await Promise.all([
+    proc.stdout instanceof ReadableStream ? new Response(proc.stdout).text() : '',
+    proc.stderr instanceof ReadableStream ? new Response(proc.stderr).text() : '',
+  ])
+  return { code: await proc.exited, stdout, stderr }
 }
 
 const check = async (exec: Run, argv: string[], opts?: { stdin?: string; inherit?: boolean }) => {
   const result = await exec(argv, opts)
-  if (result.code !== 0) throw new Error(`\`${argv.join(' ')}\` failed with exit code ${result.code}.`)
+  if (result.code !== 0) {
+    // What the command printed, when it was captured, so the step that ran it can show why it failed.
+    const output = `${result.stdout}\n${result.stderr ?? ''}`.trim().split('\n').slice(-15).join('\n')
+    throw new Error(`\`${argv.join(' ')}\` failed with exit code ${result.code}.${output ? `\n${output}` : ''}`)
+  }
   return result.stdout
 }
 
@@ -97,9 +104,24 @@ export function startSteps(status: string, lima: string, template: string) {
   throw new Error(`The cloudhatch VM is ${status}. \`limactl start ${VM_NAME}\` says why; \`cloudhatch uninstall --purge\` deletes it.`)
 }
 
-/** Creates or starts the VM, then installs the Linux cloudhatch of `version` in it (or upgrades it). Returns limactl. */
-export async function startVm(node: MacNode, size: VmSize, { port, publicPorts }: { port: number; publicPorts: boolean }, version: string, exec: Run = run) {
-  const lima = await ensureLima(exec)
+/** Puts a local build's Linux binary in the VM and installs its service, without starting it: a local build has no release for install.sh. */
+export async function installLocal(lima: string, binary: string, exec: Run = run) {
+  if (!existsSync(binary)) throw new Error(`CLOUDHATCH_LOCAL_BINARY=${binary} doesn't exist. ${LOCAL_BUILD_HELP}`)
+  await check(exec, [lima, 'copy', binary, `${VM_NAME}:/tmp/cloudhatch`], { inherit: true })
+  await check(exec, inVm(lima, ['sudo', 'sh', '-c', LOCAL_INSTALL]), { inherit: true })
+}
+
+/** Starts (or restarts) the VM's cloudhatch service. */
+export const startService = (lima: string, exec: Run = run) => check(exec, inVm(lima, ['sudo', 'systemctl', 'restart', 'cloudhatch']), { inherit: true })
+
+/** Installs the Linux cloudhatch of `version` in the VM (or upgrades it), which starts its service. Rerun on every start, so upgrading the Mac's cloudhatch upgrades the VM's to the same version. */
+export async function installRelease(lima: string, version: string, exec: Run = run) {
+  const install = `[ "$(dpkg-query -W -f='\${Version}' cloudhatch 2>/dev/null)" = "${version}" ] || curl -fsSL ${INSTALL_SCRIPT} | sh -s -- --version ${version}`
+  await check(exec, inVm(lima, ['sudo', 'sh', '-c', install]), { inherit: true })
+}
+
+/** Creates the VM from the template, or starts it, unless it already runs. */
+export async function bootVm(lima: string, node: MacNode, size: VmSize, { port, publicPorts }: { port: number; publicPorts: boolean }, exec: Run = run) {
   const status = await vmStatus(lima, exec)
   let template = ''
   if (status === 'missing') {
@@ -107,9 +129,22 @@ export async function startVm(node: MacNode, size: VmSize, { port, publicPorts }
     writeFileSync(template, JSON.stringify(limaTemplate(node, size, port, publicPorts), null, 2))
   }
   for (const step of startSteps(status, lima, template)) await check(exec, step, { inherit: true })
-  // Rerun on every start, so upgrading the Mac's cloudhatch upgrades the VM's to the same version.
-  const install = `[ "$(dpkg-query -W -f='\${Version}' cloudhatch 2>/dev/null)" = "${version}" ] || curl -fsSL ${INSTALL_SCRIPT} | sh -s -- --version ${version}`
-  await check(exec, inVm(lima, ['sudo', 'sh', '-c', install]), { inherit: true })
+}
+
+/**
+ * Creates or starts the VM, then installs cloudhatch in it. A local build installs the node's components first and starts
+ * the service after (both run apt, and a service started meanwhile waits on its lock). Returns limactl.
+ */
+export async function startVm(node: MacNode, size: VmSize, opts: { port: number; publicPorts: boolean }, version: string, exec: Run = run) {
+  const lima = await ensureLima(exec)
+  await bootVm(lima, node, size, opts, exec)
+  const local = process.env.CLOUDHATCH_LOCAL_BINARY
+  if (!local) await installRelease(lima, version, exec)
+  else {
+    await installLocal(lima, local, exec)
+    await exec(inVm(lima, ['sudo', 'cloudhatch', 'prepare-node']), { inherit: true })
+    await startService(lima, exec)
+  }
   return lima
 }
 
@@ -132,15 +167,35 @@ export async function deleteVm(exec: Run = run) {
 /** The command that runs `args` inside the VM. */
 export const inVm = (lima: string, args: string[]) => [lima, 'shell', '--workdir', '/', VM_NAME, ...args]
 
-/** The newest setup token the VM's cloudhatch printed, if it printed one. */
+/** The VM's one-time setup token (a new one, so serve mustn't mint another after it), or undefined once setup is done. */
 export async function vmSetupToken(lima: string, exec: Run = run) {
-  const { stdout } = await exec(inVm(lima, ['sudo', 'journalctl', '-u', 'cloudhatch', '-o', 'cat', '--no-pager']))
-  const lines = stdout.split('\n')
-  const at = lines.findLastIndex((line) => line.includes('one-time setup token'))
-  return at < 0
-    ? undefined
-    : lines
-        .slice(at + 1)
-        .find((line) => line.trim())
-        ?.trim()
+  const out = (await check(exec, inVm(lima, ['sudo', 'cloudhatch', 'setup-token']))).trim()
+  return out.startsWith('Setup is already done') ? undefined : out
+}
+
+/** The VM's address on its Mac-reachable interface (lima0), or undefined when the VM has none (made before it had one). */
+export async function vmAddress(lima: string, exec: Run = run) {
+  const out = (await exec(inVm(lima, ['ip', '-4', '-o', 'addr', 'show', 'dev', 'lima0']))).stdout
+  return /inet (\d+\.\d+\.\d+\.\d+)\//.exec(out)?.[1]
+}
+
+/** The command that sends the VPC range from the Mac to the VM. */
+export const routeCommand = (address: string) => ['sudo', 'route', '-n', 'add', '-net', VPC_ROUTE, address]
+
+/**
+ * Lets the Mac reach the instances by their private addresses, as if they were on this machine: a route
+ * for the VPC range through the VM, which sudo asks for once per boot. Returns the line to print:
+ * what it did, or the command to run (and why) when it couldn't.
+ */
+export async function routeVpcs(lima: string, exec: Run = run) {
+  const address = await vmAddress(lima, exec)
+  if (!address)
+    return `The VM has no Mac-reachable address, so instances can't be reached from this Mac. Delete it (cloudhatch uninstall --purge) and run serve again to make it with one.`
+  const current = (await exec(['route', '-n', 'get', VPC_ROUTE.split('/')[0]!])).stdout
+  if (current.includes(`gateway: ${address}`)) return `Instances' private addresses (${VPC_ROUTE}) are reachable from this Mac through the VM at ${address}.`
+  const add = routeCommand(address)
+  const result = await exec(add, { inherit: true })
+  return result.code === 0
+    ? `Instances' private addresses (${VPC_ROUTE}) are now reachable from this Mac through the VM at ${address}.`
+    : `To reach instances by their private addresses from this Mac, run: ${add.join(' ')}`
 }

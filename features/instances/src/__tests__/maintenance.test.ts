@@ -25,7 +25,7 @@ const maintenance = (method: string, nodeId: string, query = '') =>
   instancesFeature.handle(
     new Request(`http://localhost/v1/cluster/nodes/${nodeId}/maintenance${query}`, { method, headers: { authorization: 'Bearer test-admin-token' } }),
   )
-const launch = async (body: Record<string, unknown>) => (await call('POST', '', { name: 'web', instanceType: 't-small', imageId: 'debian-12', ...body })).body
+const launch = async (body: Record<string, unknown>) => (await call('POST', '', { name: 'web', instanceType: 't2.small', imageId: 'debian-12', ...body })).body
 
 test('previews, then moves every instance it can off a node in maintenance, and ends it', async () => {
   const vm = await launch({ kind: 'vm' })

@@ -27,7 +27,7 @@ const [node] = await db
   .insert(nodes)
   .values({ name: 'a', roles: ['compute'], status: 'ready', kvm: true, cpus: 4, memoryMb: 8192 })
   .returning()
-const vm = { projectId: project!.id, kind: 'vm' as const, instanceType: 't-small', imageId: 'debian-12', nodeId: node!.id }
+const vm = { projectId: project!.id, kind: 'vm' as const, instanceType: 't2.small', imageId: 'debian-12', nodeId: node!.id }
 await db.insert(instances).values({ id: 'vm-1', name: 'vm-1', state: 'running', ...vm })
 await client.operations.wait(
   (await client.instances.create({ name: 'vm-1', type: 'virtual-machine', source: { type: 'image', alias: 'debian/12' }, config: { 'limits.cpu': '1' } })).id,

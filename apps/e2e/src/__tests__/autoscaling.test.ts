@@ -16,7 +16,7 @@ test('a group scales out and in', async () => {
   const group = (
     await inProject('POST', '/autoscaling-groups', {
       name: 'web',
-      launchTemplate: { instanceType: 't-small', image: 'debian-12' },
+      launchTemplate: { instanceType: 't2.small', image: 'debian-12' },
       minSize: 1,
       maxSize: 3,
       targetValue: 50,

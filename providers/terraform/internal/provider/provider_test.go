@@ -72,16 +72,16 @@ func TestJSONRoundTrip(t *testing.T) {
 	typ := spec.Type{Kind: spec.Object, Attrs: []spec.Attr{
 		{Name: "size_gib", JSON: "sizeGib", Type: spec.Type{Kind: spec.Int}},
 		{Name: "tags", JSON: "tags", Type: spec.Type{Kind: spec.Map, Elem: &spec.Type{Kind: spec.String}}},
-		{Name: "rules", JSON: "rules", Type: spec.Type{Kind: spec.List, Elem: &spec.Type{Kind: spec.Object, Attrs: []spec.Attr{{Name: "cidr", JSON: "cidr", Type: spec.Type{Kind: spec.String}}}}}},
+		{Name: "rules", JSON: "rules", Type: spec.Type{Kind: spec.List, Elem: &spec.Type{Kind: spec.Object, Attrs: []spec.Attr{{Name: "cidr_block", JSON: "cidrBlock", Type: spec.Type{Kind: spec.String}}}}}},
 		{Name: "nat", JSON: "nat", Type: spec.Type{Kind: spec.Bool}},
 	}}
-	in := map[string]any{"sizeGib": float64(10), "tags": map[string]any{"a": "b"}, "rules": []any{map[string]any{"cidr": "10.0.0.0/8"}}, "nat": true}
+	in := map[string]any{"sizeGib": float64(10), "tags": map[string]any{"a": "b"}, "rules": []any{map[string]any{"cidrBlock": "10.0.0.0/8"}}, "nat": true}
 	out, ok, err := toJSON(fromJSON(in, typ), typ)
 	if err != nil || !ok {
 		t.Fatal(err)
 	}
 	got, _ := json.Marshal(out)
-	if want := `{"nat":true,"rules":[{"cidr":"10.0.0.0/8"}],"sizeGib":10,"tags":{"a":"b"}}`; string(got) != want {
+	if want := `{"nat":true,"rules":[{"cidrBlock":"10.0.0.0/8"}],"sizeGib":10,"tags":{"a":"b"}}`; string(got) != want {
 		t.Fatalf("got %s, want %s", got, want)
 	}
 	// TypeBox sends some integers as strings: they still read as numbers.

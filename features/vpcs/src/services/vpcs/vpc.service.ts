@@ -26,8 +26,8 @@ export async function getVpc(projectId: string, id: string) {
  */
 const mode = async () => ((await db.select({ n: count() }).from(nodes))[0]!.n > 1 ? 'ovn' : 'lite')
 
-export async function createVpc(projectId: string, { name, cidr }: { name: string; cidr: string }, actor: string) {
-  const block = checkCidr(cidr)
+export async function createVpc(projectId: string, { name, cidrBlock }: { name: string; cidrBlock: string }, actor: string) {
+  const block = checkCidr(cidrBlock)
   if (typeof block === 'string') throw status(400, block)
   const [taken] = await db
     .select()
@@ -36,7 +36,7 @@ export async function createVpc(projectId: string, { name, cidr }: { name: strin
   if (taken) throw status(409, `A VPC named ${name} exists already.`)
   const [vpc] = await db
     .insert(vpcs)
-    .values({ projectId, name, cidr: formatCidr(block), mode: await mode() })
+    .values({ projectId, name, cidrBlock: formatCidr(block), mode: await mode() })
     .returning()
   await recordActivity({ projectId, resourceType: 'vpc', resourceId: vpc!.id, action: 'vpc.create.done', actor })
   return vpc!

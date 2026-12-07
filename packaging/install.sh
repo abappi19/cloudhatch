@@ -37,18 +37,18 @@ as_root() { if [ "$(id -u)" = 0 ]; then run "$@"; else run sudo "$@"; fi; }
 paint() { if [ -n "$fancy" ]; then printf '\033[%sm%s\033[0m' "$1" "$2"; else printf '%s' "$2"; fi; }
 stop_spinner() { if [ -n "${spinner:-}" ]; then kill "$spinner" 2>/dev/null || :; wait "$spinner" 2>/dev/null || :; spinner=; printf '\r\033[K'; fi; }
 
-# The mark and the name, three rows, cyan to violet: true colour when the terminal says so, else tput's 16 colours. Nothing when plain.
-# The slash is bold; the bars right of it (small, medium, long) follow its diagonal. Keep in step with logo.util.ts.
+# The mark and the name, three rows: squares teal, bars magenta (true colour when the terminal says so, else tput's 16 colours). Nothing when plain.
+# Keep in step with logo.util.ts.
 logo() {
   [ -n "$fancy" ] || return 0
   case ${COLORTERM:-} in
-    truecolor | 24bit) c1=$(printf '\033[38;2;34;211;238m'); c2=$(printf '\033[38;2;167;139;250m') ;;
+    truecolor | 24bit) c1=$(printf '\033[38;2;55;177;191m'); c2=$(printf '\033[38;2;206;56;202m') ;;
     *) c1=$(tput setaf 6 2>/dev/null || :); c2=$(tput setaf 5 2>/dev/null || :) ;;
   esac
   off=$(printf '\033[0m'); bold=$(printf '\033[1m'); dimmed=$(printf '\033[2m')
-  printf '\n%s   %s██%s %s▄%s\n' "$c1" "$bold" "$off" "$c2" "$off"
-  printf '%s  %s██%s %s▄▄▄%s    %scloudhatch%s\n' "$c1" "$bold" "$off" "$c2" "$off" "$bold" "$off"
-  printf '%s %s██%s %s▄▄▄▄▄%s   %sself-hosted cloud%s\n\n' "$c1" "$bold" "$off" "$c2" "$off" "$dimmed" "$off"
+  printf '\n  %s██%s %s▄%s\n' "$c1" "$off" "$c2" "$off"
+  printf ' %s██%s %s▄▄▄%s    %scloudhatch%s\n' "$c1" "$off" "$c2" "$off" "$bold" "$off"
+  printf '%s██%s %s▄▄▄▄▄%s   %sself-hosted cloud%s\n\n' "$c1" "$off" "$c2" "$off" "$dimmed" "$off"
 }
 
 # Runs "$2…" as numbered step "$1": a spinner while it runs, then ✓ and the time, or ✗ and the end of its output.
@@ -233,11 +233,11 @@ main() {
   step "Start the service" as_root systemctl enable --now cloudhatch
   step "Wait for the console" wait_for_console
   address=$(hostname -I 2>/dev/null | awk '{ print $1 }')
-  setup_token=$(as_root journalctl -u cloudhatch -o cat --no-pager | awk '/one-time setup token/ { f = 1; next } f && NF { t = $1; f = 0 } END { print t }')
+  setup_token=$(as_root cloudhatch setup-token 2>/dev/null | tail -n 1)
   if curl -fsS http://localhost:8080/v1/setup | grep -q '"done":true'; then
     summary "Console:  http://${address:-localhost}:8080" "Setup is done already, so sign in there." "Logs:     journalctl -u cloudhatch"
   else
-    summary "Console:  http://${address:-localhost}:8080" "Setup token: ${setup_token:-see journalctl -u cloudhatch}" "Next:     open the console and finish the setup" "Logs:     journalctl -u cloudhatch"
+    summary "Console:  http://${address:-localhost}:8080" "Setup token: ${setup_token:-run cloudhatch setup-token}" "Next:     open the console and finish the setup" "Logs:     journalctl -u cloudhatch"
   fi
 }
 

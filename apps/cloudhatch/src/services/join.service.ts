@@ -5,9 +5,10 @@ import { qemuImgInstallSteps } from '@cloudhatch/installer/qemu-img-install'
 import { wireguardInstallSteps } from '@cloudhatch/installer/wireguard-install'
 import { newNodeKey } from '@cloudhatch/protocol/node-key'
 import { caFingerprint, joinToken } from '@cloudhatch/protocol'
+import { COMPONENTS, type ComponentId } from '../consts/components.const'
 import type { NodeConfig } from './config.service'
 import { systemCard } from '../utils/screens.util'
-import { step, stop } from '../utils/tui.util'
+import { check, step, stop } from '../utils/tui.util'
 
 const LOCAL = ['localhost', '127.0.0.1']
 
@@ -59,4 +60,45 @@ export async function prepareNode(forceNative = false, facts = machineFacts()) {
   checkIncusVersion(await incusVersion())
   await step('Install WireGuard tools', () => runSteps(wireguardInstallSteps(os)))
   await step('Install qemu-img', () => runSteps(qemuImgInstallSteps(os))) // converts imported VM disks
+}
+
+/** Runs each install and says on one line whether it worked; one that fails doesn't stop the rest. Returns how many failed. */
+export async function runParts(parts: [name: string, install: () => Promise<unknown>][]) {
+  let failed = 0
+  for (const [name, install] of parts) {
+    try {
+      await install()
+      check('ok', name)
+    } catch (error) {
+      failed++
+      check('fail', `${name}: ${(error as Error).message}`)
+    }
+  }
+  return failed
+}
+
+/**
+ * Installs the node's components (Incus, WireGuard tools, qemu-img, then what `serve` would install: the object store, DNS,
+ * the edge, metrics and logs) ahead of the first-run setup, with the same checked steps, so a node has them before it needs
+ * them. `only` is one component's id. Needs root.
+ */
+export function installComponents(forceNative = false, facts = machineFacts(), only?: string) {
+  const { os, host } = facts
+  const path = hostPath(os, host)
+  if ('vm' in path && !forceNative) throw new Error(`${describePath(os, path)}. Run cloudhatch without sudo to start that VM.`)
+  const installs: Record<ComponentId, () => Promise<unknown>> = {
+    incus: async () => {
+      if ((await incusState()) === 'missing') await runSteps(incusInstallSteps(os))
+      checkIncusVersion(await incusVersion())
+    },
+    wireguard: () => runSteps(wireguardInstallSteps(os)),
+    'qemu-img': () => runSteps(qemuImgInstallSteps(os)),
+    'object-store': async () => (await import('@cloudhatch/installer/object-store')).prepareObjectStore(),
+    dns: async () => (await import('@cloudhatch/installer/powerdns-install')).preparePowerDns(),
+    edge: async () => (await import('@cloudhatch/installer/haproxy-install')).prepareEdge(),
+    metrics: async () => (await import('@cloudhatch/installer/victoria-install')).prepareVictoriaMetrics(),
+    logs: async () => (await import('@cloudhatch/installer/victoria-install')).prepareVictoriaLogs(),
+  }
+  if (only && !(only in installs)) throw new Error(`There is no component ${only}. They are: ${COMPONENTS.map((c) => c.id).join(', ')}.`)
+  return runParts(COMPONENTS.filter((c) => !only || c.id === only).map((c) => [c.name, installs[c.id]] as [string, () => Promise<unknown>]))
 }

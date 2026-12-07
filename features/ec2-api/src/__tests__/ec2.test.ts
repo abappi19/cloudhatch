@@ -32,8 +32,8 @@ afterEach(() => vi.useRealTimers())
 const size = (name: string) => name as _InstanceType
 
 test('lists instance types and images', async () => {
-  const types = await ec2.send(new DescribeInstanceTypesCommand({ InstanceTypes: [size('t-small')] }))
-  expect(types.InstanceTypes).toEqual([{ InstanceType: size('t-small'), VCpuInfo: { DefaultVCpus: 1 }, MemoryInfo: { SizeInMiB: 2048 } }])
+  const types = await ec2.send(new DescribeInstanceTypesCommand({ InstanceTypes: [size('t2.small')] }))
+  expect(types.InstanceTypes).toEqual([{ InstanceType: size('t2.small'), VCpuInfo: { DefaultVCpus: 1 }, MemoryInfo: { SizeInMiB: 2048 } }])
   const images = await ec2.send(new DescribeImagesCommand({ ImageIds: ['debian-12'] }))
   expect(images.Images).toEqual([{ ImageId: 'debian-12', Name: 'Debian 12', State: 'available', Public: true, ImageType: 'machine' }])
   expect(await errorOf(ec2.send(new DescribeImagesCommand({ ImageIds: ['ami-12345678'] })))).toBe('InvalidAMIID.NotFound')
@@ -59,7 +59,7 @@ test('runs instances once per client token, then stops, starts, reboots and term
     ec2.send(
       new RunInstancesCommand({
         ImageId: 'debian-12',
-        InstanceType: size('t-small'),
+        InstanceType: size('t2.small'),
         KeyName: 'deploy',
         MinCount: 2,
         MaxCount: 2,
@@ -71,7 +71,7 @@ test('runs instances once per client token, then stops, starts, reboots and term
   const first = await run()
   const ids = first.Instances!.map((i) => i.InstanceId!)
   expect(ids).toHaveLength(2)
-  expect(first.Instances![0]).toMatchObject({ State: { Code: 0, Name: 'pending' }, InstanceType: size('t-small'), KeyName: 'deploy', ImageId: 'debian-12' })
+  expect(first.Instances![0]).toMatchObject({ State: { Code: 0, Name: 'pending' }, InstanceType: size('t2.small'), KeyName: 'deploy', ImageId: 'debian-12' })
   expect((await run()).Instances!.map((i) => i.InstanceId)).toEqual(ids)
   await runJobs()
   expect(fake.instances.get(ids[0]!)?.config['cloud-init.user-data']).toBe('#cloud-config\npackages: [nginx]\n')
@@ -80,6 +80,7 @@ test('runs instances once per client token, then stops, starts, reboots and term
   const described = running.Reservations!.flatMap((r) => r.Instances!)
   expect(described.map((i) => i.InstanceId).sort()).toEqual([...ids].sort())
   expect(described[0]!.Tags).toEqual([{ Key: 'Name', Value: 'web' }])
+  expect(described[0]!.Placement).toEqual({ AvailabilityZone: 'local-a' })
 
   const stopped = await ec2.send(new StopInstancesCommand({ InstanceIds: ids }))
   expect(stopped.StoppingInstances![0]).toMatchObject({ PreviousState: { Name: 'running' }, CurrentState: { Name: 'stopping' } })
@@ -107,7 +108,7 @@ test('past MinCount it launches as many as the quota allows, and short of it non
   const live = async () =>
     (await ec2.send(new DescribeInstancesCommand({}))).Reservations!.flatMap((r) => r.Instances!).filter((i) => i.State!.Name !== 'terminated').length
   const run = (MinCount: number, MaxCount: number) =>
-    ec2.send(new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: size('t-small'), MinCount, MaxCount }))
+    ec2.send(new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: size('t2.small'), MinCount, MaxCount }))
   await limit(2)
   const before = await live()
   expect((await run(1, 3)).Instances).toHaveLength(2)
@@ -120,7 +121,7 @@ test('past MinCount it launches as many as the quota allows, and short of it non
 
 test('answers in EC2 error codes', async () => {
   expect(await errorOf(ec2.send(new DescribeInstancesCommand({ InstanceIds: ['i-00000000000000000'] })))).toBe('InvalidInstanceID.NotFound')
-  expect(await errorOf(ec2.send(new RunInstancesCommand({ ImageId: 'ami-none', InstanceType: size('t-small'), MinCount: 1, MaxCount: 1 })))).toBe(
+  expect(await errorOf(ec2.send(new RunInstancesCommand({ ImageId: 'ami-none', InstanceType: size('t2.small'), MinCount: 1, MaxCount: 1 })))).toBe(
     'InvalidAMIID.NotFound',
   )
   expect(await errorOf(ec2.send(new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: size('m5.large'), MinCount: 1, MaxCount: 1 })))).toBe(
@@ -131,7 +132,7 @@ test('answers in EC2 error codes', async () => {
 test('a viewer may describe but not run, and another project refuses', async () => {
   const viewer = await client('viewer')
   expect((await viewer.send(new DescribeInstancesCommand({}))).Reservations).toBeDefined()
-  expect(await errorOf(viewer.send(new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: size('t-small'), MinCount: 1, MaxCount: 1 })))).toBe(
+  expect(await errorOf(viewer.send(new RunInstancesCommand({ ImageId: 'debian-12', InstanceType: size('t2.small'), MinCount: 1, MaxCount: 1 })))).toBe(
     'UnauthorizedOperation',
   )
   const elsewhere = await client('editor', 'prj-00000000000000000')

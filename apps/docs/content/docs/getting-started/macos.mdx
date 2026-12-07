@@ -17,6 +17,49 @@ brew services start cloudhatch
 
 The [install script](/docs/getting-started/linux#install) does the same on a Mac that has Homebrew, and installs the plain binary in `/usr/local/bin` on one that doesn't. Homebrew installs Lima with it. The service's log is `$(brew --prefix)/var/log/cloudhatch.log`.
 
+## Reaching instances from the Mac
+
+Instances have private addresses (the default VPC uses `10.200.0.0/16` and up) inside the VM. The VM has a second network the Mac can reach, and `serve` adds one route on the Mac for `10.192.0.0/10` through it, so you can `ssh` to an instance's address from the Mac as you would on the same machine:
+
+```sh
+ssh -i ./key.pem alpine@10.200.0.42
+```
+
+The route needs `sudo`, so `serve` asks for your password once per boot (macOS forgets routes at restart). If it can't, it prints the command to run. A VM made before this existed has no such network: run `cloudhatch uninstall --purge` (it deletes the VM) and `serve` again. Other machines on your network don't get the route, only this Mac does. The route covers `10.192.0.0/10`, so a network of yours that uses an address in that range (10.192 to 10.255) is reached through the VM instead.
+
+## Run a local build
+
+A build from source has no release for the VM to install. From the repository root, `dev:serve` builds the console, compiles the Linux binary for your Mac's chip, and runs `serve` with `CLOUDHATCH_LOCAL_BINARY` pointing at it. `serve` then copies the binary into the VM and runs it as the service. It rebuilds every time, so rerun it to update the VM. Extra arguments go to `serve`.
+
+```sh
+bun run dev:serve
+bun run dev:serve --cpus 4
+```
+
+`dev:serve` builds everything the binary embeds (the console, and the database migrations, which compile in). Before the VM starts, `serve` installs each of the node's components with `cloudhatch prepare-node <component>`: Incus, WireGuard tools, qemu-img, the object store, DNS, the edge's HAProxy, VictoriaMetrics and VictoriaLogs. A component that fails to install is off until you fix it; `bun run dev:vendors` tries them all again. The OCI images for managed databases are pulled when you create one.
+
+A local build isn't on your PATH, so `serve` prints the setup token itself after the console address. In another terminal, `dev:setup-token` prints a new one, `dev:vendors` installs the node components again, and `dev:stop` stops the VM:
+
+```sh
+bun run dev:setup-token
+bun run dev:vendors
+bun run dev:stop
+```
+
+## What you see
+
+`serve` lists every step first, then ticks each one off with a spinner and the time it took. A local build does these in order:
+
+1. Check this Mac.
+2. Install Lima, which runs the VM.
+3. Start the VM, a Debian 13 Linux machine that runs the cloud. The first run downloads its image, which takes a few minutes.
+4. Copy cloudhatch into the VM, or for a release, install it from the release.
+5. Install the node's components, one step each.
+6. Add a network route so this Mac can reach instances by their private addresses. `serve` asks for your password once, before the list starts, for this.
+7. Start the service, then wait until the console answers.
+
+A step's output is hidden unless it fails; then the last lines show in a red box with what to do next. With `--plain`, in CI or off a terminal, there is no colour or spinner: each step is one line and the commands' own output streams. When the console answers, a card shows its address, the setup token (a local build only; a release says to run `cloudhatch setup-token`), how to SSH to an instance, where the VM's disk lives, and how to stop. Ctrl-C stops the VM too.
+
 ## How it runs
 
 On macOS, `cloudhatch` runs the node inside a Linux VM made with [Lima](https://lima-vm.io), named `cloudhatch` (Debian 13). The pinned Lima version is in `vendor/lima/`.
@@ -28,7 +71,7 @@ cloudhatch preflight
 cloudhatch serve
 ```
 
-`serve` creates the VM the first time, starts it, prints `The console is at http://localhost:8080` and the [setup token](/docs/getting-started/first-run-setup), and stays up until you stop it (Ctrl-C), which stops the VM too.
+`serve` creates the VM the first time, starts it, prints `The console is at http://localhost:8080`, and stays up until you stop it (Ctrl-C), which stops the VM too.
 
 The VM gets as much of the Mac as it can spare: all its CPUs, its memory less 4 GiB or a quarter (whichever is more), and 80% of the free disk, at least 100 GiB. The Mac only gives the VM memory as it uses it, and the disk image grows only as it is written. `serve` prints the size it picked. Change it on the first `serve`:
 
@@ -36,6 +79,8 @@ The VM gets as much of the Mac as it can spare: all its CPUs, its memory less 4 
 cloudhatch serve --cpus 4 --memory 8 --disk 200 --port 8080
 ```
 
+`cloudhatch setup-token` prints the [setup token](/docs/getting-started/first-run-setup) the console asks for. Run it in the Mac terminal.
+
 Virtual machines inside the VM need an Apple M3 or newer and macOS 15 or newer. On older Macs the node runs containers only.
 
-The other commands work as on Linux, through the VM: `init --non-interactive`, `join <token>`, `status` (exits 3 when the VM isn't running), `stop`, and `uninstall --purge`, which deletes the VM and everything in it (stop it first).
+The other commands work as on Linux, through the VM: `init --non-interactive`, `setup-token`, `join <token>`, `status` (exits 3 when the VM isn't running), `stop`, and `uninstall --purge`, which deletes the VM and everything in it (stop it first).

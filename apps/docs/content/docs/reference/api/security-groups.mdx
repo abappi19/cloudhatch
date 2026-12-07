@@ -35,12 +35,12 @@ description: The Security groups endpoints, from the API's OpenAPI spec.
 | `ingress`               | object[]                    | no       | Default: none.                                                                             |
 | `ingress[].protocol`    | "tcp", "udp", "icmp", "all" | yes      |                                                                                            |
 | `ingress[].ports`       | string                      | no       | One port (443) or a range (8000-8100), tcp and udp only.                                   |
-| `ingress[].cidr`        | string                      | yes      | Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere. |
+| `ingress[].cidrBlock`   | string                      | yes      | Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere. |
 | `ingress[].description` | string                      | no       |                                                                                            |
 | `egress`                | object[]                    | no       | Default: all traffic to anywhere.                                                          |
 | `egress[].protocol`     | "tcp", "udp", "icmp", "all" | yes      |                                                                                            |
 | `egress[].ports`        | string                      | no       | One port (443) or a range (8000-8100), tcp and udp only.                                   |
-| `egress[].cidr`         | string                      | yes      | Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere. |
+| `egress[].cidrBlock`    | string                      | yes      | Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere. |
 | `egress[].description`  | string                      | no       |                                                                                            |
 
 ## Get a security group
@@ -72,12 +72,12 @@ description: The Security groups endpoints, from the API's OpenAPI spec.
 | `ingress`               | object[]                    | yes      |                                                                                            |
 | `ingress[].protocol`    | "tcp", "udp", "icmp", "all" | yes      |                                                                                            |
 | `ingress[].ports`       | string                      | no       | One port (443) or a range (8000-8100), tcp and udp only.                                   |
-| `ingress[].cidr`        | string                      | yes      | Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere. |
+| `ingress[].cidrBlock`   | string                      | yes      | Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere. |
 | `ingress[].description` | string                      | no       |                                                                                            |
 | `egress`                | object[]                    | yes      |                                                                                            |
 | `egress[].protocol`     | "tcp", "udp", "icmp", "all" | yes      |                                                                                            |
 | `egress[].ports`        | string                      | no       | One port (443) or a range (8000-8100), tcp and udp only.                                   |
-| `egress[].cidr`         | string                      | yes      | Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere. |
+| `egress[].cidrBlock`    | string                      | yes      | Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere. |
 | `egress[].description`  | string                      | no       |                                                                                            |
 
 ## Delete a security group no instance uses

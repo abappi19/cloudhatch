@@ -23,13 +23,13 @@ function VpcForm({ onClose, onCreated }: { onClose: () => void; onCreated: (vpcI
   const whenAvailable = useWhenAvailable('subnets')
   const create = useCreate('vpcs', async (project: string, v: CreateVpcWithSubnetValues) => {
     const vpc = await createVpc(project, v)
-    const subnet = v.subnet ? await createSubnet(project, { vpcId: vpc.id, name: `${v.name}-a`, cidr: v.subnetCidr, nat: v.nat }) : undefined
+    const subnet = v.subnet ? await createSubnet(project, { vpcId: vpc.id, name: `${v.name}-a`, cidrBlock: v.subnetCidr, nat: v.nat }) : undefined
     if (subnet) await whenAvailable(subnet.id)
     return { vpc, subnet }
   })
   const form = useForm<CreateVpcWithSubnetValues>({
     resolver: zodResolver(createVpcWithSubnetSchema),
-    defaultValues: { name: '', cidr: '10.0.0.0/16', subnet: true, subnetCidr: '10.0.1.0/24', nat: true },
+    defaultValues: { name: '', cidrBlock: '10.0.0.0/16', subnet: true, subnetCidr: '10.0.1.0/24', nat: true },
   })
   const { register, formState, control } = form
   const subnet = useWatch({ control, name: 'subnet' })
@@ -48,8 +48,8 @@ function VpcForm({ onClose, onCreated }: { onClose: () => void; onCreated: (vpcI
       <Field label="Name" error={formState.errors.name?.message}>
         {(a) => <Input {...a} {...register('name')} autoFocus placeholder="main" />}
       </Field>
-      <Field label="IPv4 CIDR block" hint="A private block from /16 to /28." error={formState.errors.cidr?.message}>
-        {(a) => <Input {...a} {...register('cidr')} className="font-mono" />}
+      <Field label="IPv4 CIDR block" hint="A private block from /16 to /28." error={formState.errors.cidrBlock?.message}>
+        {(a) => <Input {...a} {...register('cidrBlock')} className="font-mono" />}
       </Field>
       <fieldset className="grid gap-2">
         <legend className="font-medium">Resources to create</legend>

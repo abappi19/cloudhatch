@@ -1,7 +1,10 @@
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { limaTemplate } from '../../utils/lima-template.util'
 import { LINUX_HEADROOM, linuxNode, macNode, vmSize, type MacFacts } from '../../utils/mac-host.util'
-import { macFacts, startSteps, vmSetupToken, vmStatus, type Run } from '../mac/lima.service'
+import { macFacts, installLocal, routeVpcs, startSteps, vmSetupToken, vmStatus, type Run } from '../mac/lima.service'
 
 const mac = (brand: string, macos = '15.1', arm64 = true): MacFacts => ({ brand, arm64, macos, cpus: 10, memoryGb: 32, freeDiskGb: 500 })
 
@@ -90,10 +93,38 @@ test('the VM is created when missing, started when stopped, and left alone when 
   expect(() => startSteps('Broken', 'limactl', '')).toThrow('The cloudhatch VM is Broken.')
 })
 
-test('the setup token is the newest one the VM printed', async () => {
-  const journal = 'Finish setting up cloudhatch at x with this one-time setup token:\n\n  old\n\nListening\nFinish … one-time setup token:\n\n  new\n'
-  const { exec, ran } = fakeRun({ 'limactl shell': journal })
-  expect(await vmSetupToken('limactl', exec)).toBe('new')
-  expect(ran[0]).toEqual(['limactl', 'shell', '--workdir', '/', 'cloudhatch', 'sudo', 'journalctl', '-u', 'cloudhatch', '-o', 'cat', '--no-pager'])
-  expect(await vmSetupToken('limactl', fakeRun({ 'limactl shell': 'Listening\n' }).exec)).toBeUndefined()
+test('a local build is copied into the VM and its service installed, without install.sh or starting it', async () => {
+  const binary = join(mkdtempSync(join(tmpdir(), 'cloudhatch-test-')), 'cloudhatch-linux')
+  writeFileSync(binary, '')
+  const { exec, ran } = fakeRun({ lima: '' })
+  await installLocal('lima', binary, exec)
+  const commands = ran.map((argv) => argv.join(' '))
+  expect(commands[0]).toBe(`lima copy ${binary} cloudhatch:/tmp/cloudhatch`)
+  expect(commands[1]).toContain('systemctl enable cloudhatch')
+  expect(commands[1]).not.toContain('restart')
+  expect(commands.join('\n')).not.toContain('install.sh')
+  await expect(installLocal('lima', '/nope', exec)).rejects.toThrow('bun build --compile')
+})
+
+test('the VM gives its setup token, and nothing once setup is done', async () => {
+  const { exec, ran } = fakeRun({ 'lima shell': 'abc123\n' })
+  expect(await vmSetupToken('lima', exec)).toBe('abc123')
+  expect(ran[0]).toEqual(['lima', 'shell', '--workdir', '/', 'cloudhatch', 'sudo', 'cloudhatch', 'setup-token'])
+  expect(await vmSetupToken('lima', fakeRun({ 'lima shell': 'Setup is already done.\n' }).exec)).toBeUndefined()
+})
+
+test('the VM gets a Mac-reachable network on vz only, and serve routes the VPC range to it once', async () => {
+  expect(limaTemplate(macNode(mac('Apple M3')), { cpus: 4, memoryGib: 8, diskGib: 100 }, 8080).networks).toEqual([{ vzNAT: true }])
+  const linux = { arm64: false, cpus: 16, memoryGb: 64, freeDiskGb: 500, kvm: true }
+  expect(limaTemplate(linuxNode(linux), vmSize(linux, {}, LINUX_HEADROOM), 8080).networks).toBeUndefined()
+  const vm = { 'lima shell': '2: lima0    inet 192.168.64.5/24 brd 192.168.64.255 scope global lima0\n' }
+  const added = fakeRun({ ...vm, 'route -n get': 'gateway: 192.168.105.1\n', 'sudo route -n add -net 10.192.0.0/10 192.168.64.5': '' })
+  expect(await routeVpcs('lima', added.exec)).toContain('are now reachable from this Mac through the VM at 192.168.64.5')
+  expect(added.ran.at(-1)).toEqual(['sudo', 'route', '-n', 'add', '-net', '10.192.0.0/10', '192.168.64.5'])
+  // Already routed: nothing runs. Not allowed to add it: the command is printed. No lima0: say to make the VM again.
+  const done = fakeRun({ ...vm, 'route -n get': 'gateway: 192.168.64.5\n' })
+  expect(await routeVpcs('lima', done.exec)).toContain('are reachable from this Mac')
+  expect(done.ran.some((a) => a[0] === 'sudo')).toBe(false)
+  expect(await routeVpcs('lima', fakeRun({ ...vm, 'route -n get': '' }).exec)).toContain('run: sudo route -n add -net 10.192.0.0/10 192.168.64.5')
+  expect(await routeVpcs('lima', fakeRun({ 'lima shell': '' }).exec)).toContain('no Mac-reachable address')
 })

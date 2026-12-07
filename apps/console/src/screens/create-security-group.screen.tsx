@@ -11,7 +11,7 @@ import { useResources } from '../hooks/use-resources'
 import { type CreateSecurityGroupValues, createSecurityGroupSchema, PROTOCOLS } from '../schemas/create-security-group.schema'
 import { createSecurityGroup } from '../services/network.service'
 
-const SSH = { protocol: 'tcp' as const, ports: '22', cidr: '0.0.0.0/0', description: 'SSH' }
+const SSH = { protocol: 'tcp' as const, ports: '22', cidrBlock: '0.0.0.0/0', description: 'SSH' }
 
 /** A security group with its inbound rules. Outbound is open, as the API sets it by default. */
 export function CreateSecurityGroupScreen() {
@@ -79,19 +79,24 @@ export function CreateSecurityGroupScreen() {
                     ))}
                   </Select>
                   <Input aria-label={`Rule ${i + 1} ports`} placeholder="All" aria-invalid={!!ruleErrors?.[i]?.ports} {...register(`ingress.${i}.ports`)} />
-                  <Input aria-label={`Rule ${i + 1} source`} className="font-mono" aria-invalid={!!ruleErrors?.[i]?.cidr} {...register(`ingress.${i}.cidr`)} />
+                  <Input
+                    aria-label={`Rule ${i + 1} source`}
+                    className="font-mono"
+                    aria-invalid={!!ruleErrors?.[i]?.cidrBlock}
+                    {...register(`ingress.${i}.cidrBlock`)}
+                  />
                   <Input aria-label={`Rule ${i + 1} description`} {...register(`ingress.${i}.description`)} />
                   <Button size="icon" variant="ghost" aria-label={`Remove rule ${i + 1}`} onClick={() => rules.remove(i)}>
                     <Icon name="close" />
                   </Button>
-                  {(ruleErrors?.[i]?.ports || ruleErrors?.[i]?.cidr) && (
-                    <p className="text-xs text-danger sm:col-span-5">{ruleErrors[i]?.ports?.message ?? ruleErrors[i]?.cidr?.message}</p>
+                  {(ruleErrors?.[i]?.ports || ruleErrors?.[i]?.cidrBlock) && (
+                    <p className="text-xs text-danger sm:col-span-5">{ruleErrors[i]?.ports?.message ?? ruleErrors[i]?.cidrBlock?.message}</p>
                   )}
                 </div>
               ))}
               {!rules.fields.length && <p className="text-muted">No inbound traffic is allowed.</p>}
               <div>
-                <Button onClick={() => rules.append({ protocol: 'tcp', ports: '', cidr: '0.0.0.0/0', description: '' })}>
+                <Button onClick={() => rules.append({ protocol: 'tcp', ports: '', cidrBlock: '0.0.0.0/0', description: '' })}>
                   <Icon name="plus" />
                   Add rule
                 </Button>
@@ -103,7 +108,7 @@ export function CreateSecurityGroupScreen() {
       review={[
         ['VPC', vpcs.data?.find((x) => x.id === v.vpcId)?.name ?? '–'],
         ['Name', v.name],
-        ['Inbound rules', v.ingress.length ? v.ingress.map((r) => `${r.protocol} ${r.ports || 'all'} from ${r.cidr}`).join('; ') : 'None'],
+        ['Inbound rules', v.ingress.length ? v.ingress.map((r) => `${r.protocol} ${r.ports || 'all'} from ${r.cidrBlock}`).join('; ') : 'None'],
         ['Outbound', 'Everything'],
       ]}
     />

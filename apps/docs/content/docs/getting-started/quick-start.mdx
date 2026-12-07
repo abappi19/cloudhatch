@@ -9,7 +9,7 @@ The examples run on the machine itself against `http://localhost:8080`; use its 
 
 ## 1. Set up the cluster
 
-Find the one-time setup token in the service's log (`journalctl -u cloudhatch`) or the `serve` output, then:
+Get the one-time setup token with `sudo cloudhatch setup-token`, then:
 
 ```sh
 curl -X POST -H 'content-type: application/json' http://localhost:8080/v1/setup -d '{
@@ -58,11 +58,11 @@ aws configure --profile cloudhatch
 
 ```sh
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  http://localhost:8080/v1/projects/$PROJECT/vpcs -d '{ "name": "main", "cidr": "10.0.0.0/16" }'
+  http://localhost:8080/v1/projects/$PROJECT/vpcs -d '{ "name": "main", "cidrBlock": "10.0.0.0/16" }'
 # keep the answer's id as VPC=vpc-…
 
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  http://localhost:8080/v1/projects/$PROJECT/vpcs/$VPC/subnets -d '{ "name": "web", "cidr": "10.0.1.0/24" }'
+  http://localhost:8080/v1/projects/$PROJECT/vpcs/$VPC/subnets -d '{ "name": "web", "cidrBlock": "10.0.1.0/24" }'
 # keep the answer's id as SUBNET=subnet-…; it is available a moment later
 ```
 
@@ -79,14 +79,14 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/jso
 
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   http://localhost:8080/v1/projects/$PROJECT/instances \
-  -d "{ \"name\": \"web-1\", \"instanceType\": \"t-small\", \"imageId\": \"debian-12\", \"keyPairId\": \"key-…\", \"subnetId\": \"$SUBNET\" }"
+  -d "{ \"name\": \"web-1\", \"instanceType\": \"t2.small\", \"imageId\": \"debian-12\", \"keyPairId\": \"key-…\", \"subnetId\": \"$SUBNET\" }"
 ```
 
 or with the AWS CLI, whose region is the project:
 
 ```sh
 aws --profile cloudhatch --endpoint-url http://localhost:8080/ec2 ec2 run-instances \
-  --image-id debian-12 --instance-type t-small --key-name laptop --subnet-id $SUBNET
+  --image-id debian-12 --instance-type t2.small --key-name laptop --subnet-id $SUBNET
 aws --profile cloudhatch --endpoint-url http://localhost:8080/ec2 ec2 describe-instances
 ```
 

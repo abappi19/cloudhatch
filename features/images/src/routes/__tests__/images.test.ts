@@ -42,7 +42,7 @@ test('lists the public images and launches them from the image server', async ()
     protocol: 'simplestreams',
   })
   expect((await call('DELETE', '/debian-12')).status).toBe(400)
-  expect((await call('GET', '/img-none')).status).toBe(404)
+  expect((await call('GET', '/ami-none')).status).toBe(404)
 })
 
 test('makes an image from a stopped instance, launches from it, and deletes it', async () => {

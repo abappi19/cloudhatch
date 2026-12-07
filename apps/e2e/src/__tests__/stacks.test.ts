@@ -17,10 +17,10 @@ const template = `
 parameters:
   suffix: { type: string, default: x }
 resources:
-  net: { type: cloudhatch::network::vpc, properties: { name: smoke, cidr: 10.77.0.0/16 } }
-  sub: { type: cloudhatch::network::subnet, properties: { name: a, vpcId: '\${ref:net}', cidr: 10.77.1.0/24 } }
-  web: { type: cloudhatch::network::security-group, properties: { name: web, vpcId: '\${ref:net}', ingress: [{ protocol: tcp, ports: '22', cidr: 0.0.0.0/0 }] } }
-  vm: { type: cloudhatch::compute::instance, properties: { name: smoke-vm, instanceType: t-small, imageId: debian-12, subnetId: '\${ref:sub}', securityGroupIds: ['\${ref:web}'] } }
+  net: { type: cloudhatch::network::vpc, properties: { name: smoke, cidrBlock: 10.77.0.0/16 } }
+  sub: { type: cloudhatch::network::subnet, properties: { name: a, vpcId: '\${ref:net}', cidrBlock: 10.77.1.0/24 } }
+  web: { type: cloudhatch::network::security-group, properties: { name: web, vpcId: '\${ref:net}', ingress: [{ protocol: tcp, ports: '22', cidrBlock: 0.0.0.0/0 }] } }
+  vm: { type: cloudhatch::compute::instance, properties: { name: smoke-vm, instanceType: t2.small, imageId: debian-12, subnetId: '\${ref:sub}', securityGroupIds: ['\${ref:web}'] } }
 ${bucket}`
 const file = join(mkdtempSync(join(tmpdir(), 'stack-smoke-')), 'smoke.yaml')
 writeFileSync(file, template)

@@ -10,9 +10,9 @@ const { fake, client } = fakeIncus('elastic-ips')
 
 test('an elastic IP forwards to an address in a subnet while associated', async () => {
   const p = await project('eip-a')
-  const vpc = (await call('POST', `/v1/projects/${p.id}/vpcs`, { name: 'eip', cidr: '10.60.0.0/16' })).body
+  const vpc = (await call('POST', `/v1/projects/${p.id}/vpcs`, { name: 'eip', cidrBlock: '10.60.0.0/16' })).body
   const subnets = `/v1/projects/${p.id}/vpcs/${vpc.id}/subnets`
-  const subnet = (await call('POST', subnets, { name: 'pub', cidr: '10.60.1.0/24' })).body
+  const subnet = (await call('POST', subnets, { name: 'pub', cidrBlock: '10.60.1.0/24' })).body
   await runJobs(client)
   const base = `/v1/projects/${p.id}/elastic-ips`
 
@@ -64,8 +64,8 @@ test("without a named address, an elastic IP takes the next free one in the clus
 
 test('an association that keeps failing leaves the elastic IP allocated, so it can be released', async () => {
   const p = await project('eip-fail')
-  const vpc = (await call('POST', `/v1/projects/${p.id}/vpcs`, { name: 'eipf', cidr: '10.62.0.0/16' })).body
-  const subnet = (await call('POST', `/v1/projects/${p.id}/vpcs/${vpc.id}/subnets`, { name: 'pub', cidr: '10.62.1.0/24' })).body
+  const vpc = (await call('POST', `/v1/projects/${p.id}/vpcs`, { name: 'eipf', cidrBlock: '10.62.0.0/16' })).body
+  const subnet = (await call('POST', `/v1/projects/${p.id}/vpcs/${vpc.id}/subnets`, { name: 'pub', cidrBlock: '10.62.1.0/24' })).body
   await runJobs(client)
   fake.networks.delete(networkName(subnet.id)) // Incus lost the network: making the forward fails
   const base = `/v1/projects/${p.id}/elastic-ips`

@@ -43,9 +43,9 @@ function SecurityGroupForm({ vpcId, onClose, onCreated }: { vpcId: string; onClo
       onSubmit={form.handleSubmit(async (v) => {
         const everywhere = '0.0.0.0/0'
         const ingress = [
-          ...(v.ssh ? [{ protocol: 'tcp' as const, ports: '22', cidr: v.sshSource, description: 'SSH' }] : []),
-          ...(v.http ? [{ protocol: 'tcp' as const, ports: '80', cidr: everywhere, description: 'HTTP' }] : []),
-          ...(v.https ? [{ protocol: 'tcp' as const, ports: '443', cidr: everywhere, description: 'HTTPS' }] : []),
+          ...(v.ssh ? [{ protocol: 'tcp' as const, ports: '22', cidrBlock: v.sshSource, description: 'SSH' }] : []),
+          ...(v.http ? [{ protocol: 'tcp' as const, ports: '80', cidrBlock: everywhere, description: 'HTTP' }] : []),
+          ...(v.https ? [{ protocol: 'tcp' as const, ports: '443', cidrBlock: everywhere, description: 'HTTPS' }] : []),
         ]
         const made = await create.mutateAsync({ vpcId, name: v.name, description: v.description, ingress })
         onCreated(made.id)

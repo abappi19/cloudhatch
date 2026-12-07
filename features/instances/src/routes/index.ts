@@ -26,7 +26,7 @@ export const instancesRoute = new Elysia({ prefix: '/v1/projects/:project/instan
     {
       body: t.Object({
         name: t.String({ minLength: 1, maxLength: 255 }),
-        instanceType: t.String({ description: 'A name from /v1/instance-types, such as t-small' }),
+        instanceType: t.String({ description: 'A name from /v1/instance-types, such as t2.small' }),
         imageId: t.String({ description: 'A public image, such as debian-12, or one of the project’s own' }),
         kind: t.Optional(t.UnionEnum(instanceKinds, { default: 'vm' })),
         keyPairId: t.Optional(t.String()),

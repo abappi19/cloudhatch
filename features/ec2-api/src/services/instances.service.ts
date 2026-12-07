@@ -1,5 +1,6 @@
 import { type InstanceState, findInstance, launchInstance, listInstances, requestAction } from '@cloudhatch/feature-instances'
 import { listKeyPairs } from '@cloudhatch/feature-keypairs'
+import { ZONE } from '@cloudhatch/core/utils/arn'
 import { ec2States } from '../consts/ec2.const'
 import { rootVolumeId } from './volumes.service'
 import type { Action, Caller } from '../types/caller.type'
@@ -22,6 +23,7 @@ const item = (instance: Instance, keys: Map<string, string>) => ({
   launchTime: instance.createdAt.toISOString(),
   subnetId: instance.subnetId ?? undefined,
   groupSet: instance.securityGroupIds.map((groupId) => ({ groupId })),
+  placement: { availabilityZone: ZONE },
   rootDeviceName: '/dev/sda1',
   blockDeviceMapping: [{ deviceName: '/dev/sda1', ebs: { volumeId: rootVolumeId(instance.id), status: 'attached' } }],
   tagSet: [{ key: 'Name', value: instance.name }],

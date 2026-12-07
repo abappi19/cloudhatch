@@ -18,8 +18,8 @@ test('the default network is made once, with SSH and ping let in, and reused', a
   expect(await ensureDefaultNetwork(p.id, 'admin')).toEqual(first)
   expect((await call('GET', `/v1/projects/${p.id}/vpcs`)).body).toHaveLength(1)
   const group = (await call('GET', `/v1/projects/${p.id}/security-groups/${first.securityGroupId}`)).body
-  expect(group.ingress).toMatchObject([{ protocol: 'tcp', ports: '22', cidr: '0.0.0.0/0' }, { protocol: 'icmp' }, { protocol: 'all' }])
-  expect(group.egress).toEqual([{ protocol: 'all', cidr: '0.0.0.0/0' }])
+  expect(group.ingress).toMatchObject([{ protocol: 'tcp', ports: '22', cidrBlock: '0.0.0.0/0' }, { protocol: 'icmp' }, { protocol: 'all' }])
+  expect(group.egress).toEqual([{ protocol: 'all', cidrBlock: '0.0.0.0/0' }])
   expect(fake.acls.get(first.securityGroupId)).toMatchObject({
     ingress: [{ destination_port: '22' }, { protocol: 'icmp4' }, { source: expect.stringMatching(/^10\.2\d\d\.0\.0\/24$/) }],
   })
@@ -43,7 +43,7 @@ test('parallel first launches make one network, and each project gets its own fr
       .from(securityGroups)
       .where(and(eq(securityGroups.projectId, a.id))),
   ).toHaveLength(1)
-  const blocks = await db.select({ cidr: subnets.cidr }).from(subnets).where(eq(subnets.projectId, b.id))
+  const blocks = await db.select({ cidrBlock: subnets.cidrBlock }).from(subnets).where(eq(subnets.projectId, b.id))
   expect(blocks).toHaveLength(1)
-  expect(blocks[0]!.cidr).not.toBe((await db.select({ cidr: subnets.cidr }).from(subnets).where(eq(subnets.projectId, a.id)))[0]!.cidr)
+  expect(blocks[0]!.cidrBlock).not.toBe((await db.select({ cidrBlock: subnets.cidrBlock }).from(subnets).where(eq(subnets.projectId, a.id)))[0]!.cidrBlock)
 })

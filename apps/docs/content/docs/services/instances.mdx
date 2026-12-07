@@ -7,17 +7,17 @@ An instance is a virtual machine (`vm`, the default) or a system container (`con
 
 ## Instance types
 
-`GET /v1/instance-types` lists the sizes:
+`GET /v1/instance-types` lists the sizes. They are named like EC2 types and have the vCPUs and memory of the EC2 `t2` types of the same name:
 
-| Type        | vCPUs | Memory | Disk   |
-| ----------- | ----- | ------ | ------ |
-| `t-nano`    | 1     | 512 MB | 10 GB  |
-| `t-micro`   | 1     | 1 GB   | 10 GB  |
-| `t-small`   | 1     | 2 GB   | 20 GB  |
-| `t-medium`  | 2     | 4 GB   | 40 GB  |
-| `t-large`   | 2     | 8 GB   | 80 GB  |
-| `t-xlarge`  | 4     | 16 GB  | 160 GB |
-| `t-2xlarge` | 8     | 32 GB  | 320 GB |
+| Type         | vCPUs | Memory | Disk   |
+| ------------ | ----- | ------ | ------ |
+| `t2.nano`    | 1     | 512 MB | 10 GB  |
+| `t2.micro`   | 1     | 1 GB   | 10 GB  |
+| `t2.small`   | 1     | 2 GB   | 20 GB  |
+| `t2.medium`  | 2     | 4 GB   | 40 GB  |
+| `t2.large`   | 2     | 8 GB   | 80 GB  |
+| `t2.xlarge`  | 4     | 16 GB  | 160 GB |
+| `t2.2xlarge` | 8     | 32 GB  | 320 GB |
 
 ## Launch
 
@@ -25,7 +25,7 @@ An instance is a virtual machine (`vm`, the default) or a system container (`con
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   http://localhost:8080/v1/projects/$PROJECT/instances -d '{
     "name": "web-1",
-    "instanceType": "t-small",
+    "instanceType": "t2.small",
     "imageId": "debian-12",
     "keyPairId": "key-…",
     "userData": "#cloud-config\npackages: [nginx]\n",
@@ -48,7 +48,7 @@ It answers `202` with the instance in `pending`. `userData` is cloud-init user d
 
 ## Resize, console and images
 
-- `PATCH …/instances/<id>` with `{ "instanceType": "t-large" }` resizes a stopped instance. The new type's disk can't be smaller.
+- `PATCH …/instances/<id>` with `{ "instanceType": "t2.large" }` resizes a stopped instance. The new type's disk can't be smaller.
 - `GET …/instances/<id>/console-log` returns what the instance wrote to its console, as text.
 - `POST …/instances/<id>/create-image` with a `name` makes an [image](/docs/services/images) from a stopped instance.
 

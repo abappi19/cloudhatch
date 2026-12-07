@@ -3,8 +3,8 @@ import type { SecurityGroupRule } from '../types/security-group.type'
 import { parseCidr, parseIp } from './cidr.util'
 
 /** Why a rule is wrong, or undefined when it is fine. */
-export function checkRule({ protocol, ports, cidr }: SecurityGroupRule) {
-  if (!parseCidr(cidr) && parseIp(cidr) === undefined) return `${cidr} is not an IPv4 address or CIDR block.`
+export function checkRule({ protocol, ports, cidrBlock }: SecurityGroupRule) {
+  if (!parseCidr(cidrBlock) && parseIp(cidrBlock) === undefined) return `${cidrBlock} is not an IPv4 address or CIDR block.`
   if (ports === undefined) return undefined
   if (protocol !== 'tcp' && protocol !== 'udp') return 'Ports apply to tcp and udp rules only.'
   const [from, to = from, ...rest] = ports.split('-').map(Number)
@@ -18,10 +18,10 @@ export function checkRule({ protocol, ports, cidr }: SecurityGroupRule) {
  * Every rule allows; what no rule allows is rejected, as Incus does for a NIC with ACLs.
  */
 export function aclRules(rules: SecurityGroupRule[], direction: 'ingress' | 'egress'): AclRule[] {
-  return rules.map(({ protocol, ports, cidr, description }) => ({
+  return rules.map(({ protocol, ports, cidrBlock, description }) => ({
     action: 'allow' as const,
     state: 'enabled' as const,
-    [direction === 'ingress' ? 'source' : 'destination']: cidr === '0.0.0.0/0' ? '' : cidr,
+    [direction === 'ingress' ? 'source' : 'destination']: cidrBlock === '0.0.0.0/0' ? '' : cidrBlock,
     ...(protocol === 'all' ? {} : { protocol: protocol === 'icmp' ? 'icmp4' : protocol }),
     ...(ports ? { destination_port: ports } : {}),
     ...(description ? { description } : {}),

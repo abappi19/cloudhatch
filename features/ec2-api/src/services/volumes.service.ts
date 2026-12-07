@@ -1,12 +1,11 @@
 import { findInstance, requestResize } from '@cloudhatch/feature-instances'
 import { attachVolume, createVolume, deleteVolume, detachVolume, listVolumes, updateVolume } from '@cloudhatch/feature-volumes'
+import { ZONE } from '@cloudhatch/core/utils/arn'
 import type { Action } from '../types/caller.type'
 import { list, tag } from '../utils/query.util'
 import { Ec2Error, ec2Call } from '../utils/xml.util'
 
 type Volume = Awaited<ReturnType<typeof listVolumes>>[number]
-
-const ZONE = 'local' // one zone: the cluster
 
 // EC2's volume states; attaching and detaching show on the attachment, updating is still in use or available.
 const state = (v: Volume) =>

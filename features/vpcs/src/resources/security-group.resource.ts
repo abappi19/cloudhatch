@@ -5,7 +5,7 @@ import { createSecurityGroup, deleteSecurityGroup, getSecurityGroup, setRules } 
 const rule = z.object({
   protocol: z.enum(['tcp', 'udp', 'icmp', 'all']),
   ports: z.string().optional().describe('One port (443) or a range (8000-8100), tcp and udp only'),
-  cidr: z.string().describe('Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere'),
+  cidrBlock: z.string().describe('Where ingress comes from or egress goes: an address or CIDR block, 0.0.0.0/0 for anywhere'),
   description: z.string().optional(),
 })
 
@@ -14,7 +14,7 @@ const input = z.object({
   name: z.string().regex(/^[a-z][a-z0-9-]{0,62}$/),
   description: z.string().default(''),
   ingress: z.array(rule).default([]),
-  egress: z.array(rule).default([{ protocol: 'all', cidr: '0.0.0.0/0' }]),
+  egress: z.array(rule).default([{ protocol: 'all', cidrBlock: '0.0.0.0/0' }]),
 })
 
 registerResource({

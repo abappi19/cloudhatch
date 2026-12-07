@@ -10,7 +10,7 @@ export const vpcsRoutes = new Elysia({ prefix: '/vpcs', tags: ['VPCs'] })
   .use(projectScope('network'))
   .get('/', ({ projectId }) => listVpcs(projectId), { detail: { summary: 'List VPCs' } })
   .post('/', async ({ projectId, body, principal, status }) => status(201, await createVpc(projectId, body, principal!.id)), {
-    body: t.Object({ name: Name, cidr: t.String({ description: 'A private block from /16 to /28, such as 10.0.0.0/16' }) }),
+    body: t.Object({ name: Name, cidrBlock: t.String({ description: 'A private block from /16 to /28, such as 10.0.0.0/16' }) }),
     detail: { summary: 'Create a VPC' },
   })
   .use(vpcRoutes)

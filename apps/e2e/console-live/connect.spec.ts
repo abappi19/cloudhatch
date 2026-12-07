@@ -10,7 +10,7 @@ async function launch(page: Page, name: string, key?: string) {
   await page.getByLabel('Name').fill(name)
   await page.getByLabel('Debian 12').check()
   await next(page)
-  await page.getByLabel('t-small').check()
+  await page.getByLabel('t2.small').check()
   await next(page)
   await page.getByLabel('Key pair', { exact: true }).selectOption(key ? key : { label: 'None' })
   for (let i = 0; i < 4; i++) await next(page)

@@ -53,10 +53,10 @@ async function make(projectId: string, actor: string) {
           .where(and(eq(vpcs.projectId, projectId), eq(vpcs.name, NAME)))
       )[0],
     async () => {
-      const taken = (await db.select({ cidr: subnets.cidr }).from(subnets)).map((s) => parseCidr(s.cidr)!)
+      const taken = (await db.select({ cidrBlock: subnets.cidrBlock }).from(subnets)).map((s) => parseCidr(s.cidrBlock)!)
       for (let n = 200; n < 250; n++) {
         const block = `10.${n}.0.0/16`
-        if (!taken.some((t) => overlaps(t, parseCidr(block)!))) return createVpc(projectId, { name: NAME, cidr: block }, actor)
+        if (!taken.some((t) => overlaps(t, parseCidr(block)!))) return createVpc(projectId, { name: NAME, cidrBlock: block }, actor)
       }
       throw new Error('No free 10.200.0.0/16 to 10.249.0.0/16 block is left for the default VPC.')
     },
@@ -70,11 +70,11 @@ async function make(projectId: string, actor: string) {
           .where(and(eq(subnets.vpcId, vpc.id), eq(subnets.name, NAME)))
       )[0],
     async () => {
-      const [a, b] = vpc.cidr.split('.')
+      const [a, b] = vpc.cidrBlock.split('.')
       let last: unknown
       for (let k = 0; k < 256; k++) {
         try {
-          return await createSubnet(projectId, vpc.id, { name: NAME, cidr: `${a}.${b}.${k}.0/24`, nat: true }, actor)
+          return await createSubnet(projectId, vpc.id, { name: NAME, cidrBlock: `${a}.${b}.${k}.0/24`, nat: true }, actor)
         } catch (error) {
           last = error // that block is taken, or the VPC is smaller than a /16: try the next
         }
@@ -98,9 +98,9 @@ async function make(projectId: string, actor: string) {
           name: NAME,
           description: 'SSH and ping from anywhere, everything inside the subnet',
           ingress: [
-            { protocol: 'tcp', ports: '22', cidr: '0.0.0.0/0', description: 'SSH' },
-            { protocol: 'icmp', cidr: '0.0.0.0/0', description: 'Ping' },
-            { protocol: 'all', cidr: formatCidr(parseCidr(subnet.cidr)!), description: 'Everything in the subnet' },
+            { protocol: 'tcp', ports: '22', cidrBlock: '0.0.0.0/0', description: 'SSH' },
+            { protocol: 'icmp', cidrBlock: '0.0.0.0/0', description: 'Ping' },
+            { protocol: 'all', cidrBlock: formatCidr(parseCidr(subnet.cidrBlock)!), description: 'Everything in the subnet' },
           ],
         },
         actor,

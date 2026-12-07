@@ -63,7 +63,8 @@ function metric(name: string) {
 async function answer(method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): Promise<Response> {
   if (path === '/v1/setup' && method === 'GET') return json({ done: state.setupDone, clusterName: state.setupDone ? 'home-lab' : null })
   if (path === '/v1/setup' && method === 'POST') {
-    if (state.setupDone || body.token !== 'setup-token') return fail(401, 'That setup token is wrong or already used. Restart cloudhatch to print a new one.')
+    if (state.setupDone || body.token !== 'setup-token')
+      return fail(401, 'That setup token is wrong or already used. Run `cloudhatch setup-token` for a new one.')
     state.setupDone = true
     const admin = body.admin as { username: string; password: string }
     state.password = admin.password
@@ -94,17 +95,17 @@ async function answer(method: string, path: string, query: URLSearchParams, body
       {
         type: 'vpc',
         description: 'A private network',
-        input: { properties: { name: { type: 'string' }, cidr: { type: 'string', description: 'Such as 10.0.0.0/16' } }, required: ['name', 'cidr'] },
+        input: { properties: { name: { type: 'string' }, cidrBlock: { type: 'string', description: 'Such as 10.0.0.0/16' } }, required: ['name', 'cidrBlock'] },
         outputs: ['id'],
-        replaceOn: ['cidr'],
+        replaceOn: ['cidrBlock'],
         updatable: false,
       },
       {
         type: 'subnet',
         description: 'An address range in a VPC',
         input: {
-          properties: { vpcId: { type: 'string' }, name: { type: 'string' }, cidr: { type: 'string' }, nat: { type: 'boolean' } },
-          required: ['vpcId', 'name', 'cidr'],
+          properties: { vpcId: { type: 'string' }, name: { type: 'string' }, cidrBlock: { type: 'string' }, nat: { type: 'boolean' } },
+          required: ['vpcId', 'name', 'cidrBlock'],
         },
         outputs: ['id'],
         replaceOn: [],

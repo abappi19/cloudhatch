@@ -62,8 +62,8 @@ export async function associateElasticIp(
   if (eip.status !== 'allocated') throw status(409, 'The elastic IP is associated already.')
   const subnet = await getSubnet(projectId, subnetId)
   const ip = parseIp(privateAddress)
-  if (ip === undefined || !contains(parseCidr(subnet.cidr)!, { base: ip, prefix: 32 }))
-    throw status(400, `${privateAddress} is not an address in ${subnet.cidr}.`)
+  if (ip === undefined || !contains(parseCidr(subnet.cidrBlock)!, { base: ip, prefix: 32 }))
+    throw status(400, `${privateAddress} is not an address in ${subnet.cidrBlock}.`)
   const [saved] = await db.update(elasticIps).set({ subnetId, privateAddress, instanceId, status: 'associating' }).where(eq(elasticIps.id, id)).returning()
   await enqueue({ kind: 'elastic-ip.associate', resourceType: 'elastic-ip', resourceId: id, projectId, actor })
   return saved!

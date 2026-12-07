@@ -1,9 +1,20 @@
 import { RootProvider } from 'fumadocs-ui/provider/react-router'
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router'
+import logoSvg from '../../../assets/logo.svg?url'
+import logo16 from '../../../assets/logo-16.png?url'
+import logo32 from '../../../assets/logo-32.png?url'
+import logo180 from '../../../assets/logo-180.png?url'
 import type { Route } from './+types/root'
 import './app.css'
 import { SearchDialog } from './components/search.component'
 import NotFound from './routes/not-found'
+
+export const links: Route.LinksFunction = () => [
+  { rel: 'icon', href: logoSvg, type: 'image/svg+xml' },
+  { rel: 'icon', href: logo32, type: 'image/png', sizes: '32x32' },
+  { rel: 'icon', href: logo16, type: 'image/png', sizes: '16x16' },
+  { rel: 'apple-touch-icon', href: logo180 },
+]
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (

@@ -22,7 +22,7 @@ export const subnetJobs = (incus: Incus): Handlers => ({
     const { subnets: subnet, vpcs: vpc } = row
     const name = networkName(subnet.id)
     const config = {
-      'ipv4.address': gateway(parseCidr(subnet.cidr)!),
+      'ipv4.address': gateway(parseCidr(subnet.cidrBlock)!),
       'ipv4.nat': String(subnet.nat),
       'ipv6.address': 'none',
       'dns.domain': `${vpc.name}.${DNS_SUFFIX}`,

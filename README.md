@@ -36,7 +36,7 @@ sudo cloudhatch preflight
 sudo cloudhatch serve
 ```
 
-`serve` listens on port 8080 and prints a one-time setup token. Open `http://localhost:8080/` and paste the token to create the first admin, or do the setup from the command line. On a Mac, build the same way, then run `cloudhatch serve` without `sudo`: it creates a Lima VM and runs the node there.
+`serve` listens on port 8080 and prints a one-time setup token (the service doesn't; `sudo cloudhatch setup-token` does). Open `http://localhost:8080/` and paste the token to create the first admin, or do the setup from the command line. On a Mac, build the same way, then run `cloudhatch serve` without `sudo`: it creates a Lima VM and runs the node there.
 
 The step-by-step pages:
 
@@ -150,7 +150,7 @@ To run the API from source (put variables in a `.env` file at the root):
 bun run --cwd apps/api dev
 ```
 
-It listens on port 8080 and prints the setup token on each start until first-run setup is done. `CLOUDHATCH_ADMIN_TOKEN` (16 characters or more) lets automation sign in with `Authorization: Bearer <token>`. `GET /health` and the OpenAPI spec at `/openapi/json` answer without signing in.
+It listens on port 8080 and prints the setup token on each start from a terminal until first-run setup is done; `cloudhatch setup-token` makes one for the service. `CLOUDHATCH_ADMIN_TOKEN` (16 characters or more) lets automation sign in with `Authorization: Bearer <token>`. `GET /health` and the OpenAPI spec at `/openapi/json` answer without signing in.
 
 ## Contributing
 

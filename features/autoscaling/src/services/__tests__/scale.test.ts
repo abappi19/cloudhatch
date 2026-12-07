@@ -56,7 +56,7 @@ const group = await createGroup(
   project!.id,
   {
     name: 'web',
-    launchTemplate: { instanceType: 't-small', image: 'debian/12' },
+    launchTemplate: { instanceType: 't2.small', image: 'debian/12' },
     minSize: 2,
     maxSize: 6,
     targetValue: 50,

@@ -11,7 +11,7 @@ async function launchSimple(page: Page, name: string) {
   await page.getByLabel('Name').fill(name)
   await page.getByLabel('Debian 12').check()
   await next(page)
-  await page.getByLabel('t-small').check()
+  await page.getByLabel('t2.small').check()
   await next(page)
   // Key pair step: an existing key pair is preselected; with none, launching makes default-key and downloads it.
   const noKeys = (await page.getByLabel('Key pair', { exact: true }).locator('option').count()) === 1

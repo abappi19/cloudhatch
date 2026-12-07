@@ -11,11 +11,11 @@ import { CopyBlock } from './ui/copy-block.ui'
 import { KeyValues, Panel } from './ui/panel.ui'
 
 const LOGIN_FALLBACK = '<the image’s default user>'
-const SSH_RULE: Rule = { protocol: 'tcp', ports: '22', cidr: '0.0.0.0/0', description: 'SSH' }
+const SSH_RULE: Rule = { protocol: 'tcp', ports: '22', cidrBlock: '0.0.0.0/0', description: 'SSH' }
 
 /** Whether a rule lets TCP port 22 in: an all-protocol rule, or a TCP rule with no ports or ports that include 22. */
-function letsSshIn({ protocol, ports, cidr }: Rule, subnetCidr: unknown) {
-  if (cidr === subnetCidr) return false // the default group's "everything in the subnet" doesn't let SSH in from outside
+function letsSshIn({ protocol, ports, cidrBlock }: Rule, subnetCidr: unknown) {
+  if (cidrBlock === subnetCidr) return false // the default group's "everything in the subnet" doesn't let SSH in from outside
   if (protocol === 'all') return true
   if (protocol !== 'tcp') return false
   const [from, to = from] = (ports ?? '1-65535').split('-').map(Number)
@@ -39,7 +39,7 @@ export function ConnectInstance({ instance: i }: { instance: Instance }) {
   // The instance's groups, and whether any of them lets SSH in; with no group, nothing filters its traffic.
   const mine = groups.data?.filter((g) => i.securityGroupIds.includes(g.id)) ?? []
   const subnet = subnets.data?.find((s) => s.id === i.subnetId)
-  const blocked = groups.isSuccess && mine.length > 0 && !mine.some((g) => ((g.ingress ?? []) as Rule[]).some((r) => letsSshIn(r, subnet?.cidr)))
+  const blocked = groups.isSuccess && mine.length > 0 && !mine.some((g) => ((g.ingress ?? []) as Rule[]).some((r) => letsSshIn(r, subnet?.cidrBlock)))
   const allow = useMutation({
     mutationFn: () =>
       setSecurityGroupRules(project, mine[0]!.id, { ingress: [...((mine[0]!.ingress ?? []) as Rule[]), SSH_RULE], egress: (mine[0]!.egress ?? []) as Rule[] }),

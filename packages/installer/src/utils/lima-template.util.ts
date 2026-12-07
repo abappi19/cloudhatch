@@ -20,6 +20,8 @@ export const limaTemplate = (node: MacNode, size: VmSize, port: number, publicPo
   // Lima sets this only for vz; QEMU on KVM passes the host CPU (with its virtualisation) through by default.
   ...(node.qemu ? {} : { nestedVirtualization: node.nested }),
   mounts: [],
+  // vz only: a second interface (lima0) the Mac can reach, which is how it gets to the instances' private addresses.
+  ...(node.qemu ? {} : { networks: [{ vzNAT: true }] }),
   containerd: { system: false, user: false },
   // Only this machine reaches the console.
   portForwards: [

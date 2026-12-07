@@ -39,7 +39,7 @@ description: The Compute endpoints, from the API's OpenAPI spec.
 | ----------------------------- | ---------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
 | `name`                        | string                                               | yes      | At most 63 characters.                                                                                          |
 | `launchTemplate`              | object                                               | yes      |                                                                                                                 |
-| `launchTemplate.instanceType` | string                                               | yes      | Such as `t-small`.                                                                                              |
+| `launchTemplate.instanceType` | string                                               | yes      | Such as `t2.small`.                                                                                             |
 | `launchTemplate.image`        | string                                               | yes      |                                                                                                                 |
 | `launchTemplate.keyPairId`    | string                                               | no       |                                                                                                                 |
 | `launchTemplate.userData`     | string                                               | no       | cloud-init user data.                                                                                           |
@@ -80,7 +80,7 @@ description: The Compute endpoints, from the API's OpenAPI spec.
 | Name                          | Type                                                 | Required | Notes                                                                                                           |
 | ----------------------------- | ---------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
 | `launchTemplate`              | object                                               | no       |                                                                                                                 |
-| `launchTemplate.instanceType` | string                                               | yes      | Such as `t-small`.                                                                                              |
+| `launchTemplate.instanceType` | string                                               | yes      | Such as `t2.small`.                                                                                             |
 | `launchTemplate.image`        | string                                               | yes      |                                                                                                                 |
 | `launchTemplate.keyPairId`    | string                                               | no       |                                                                                                                 |
 | `launchTemplate.userData`     | string                                               | no       | cloud-init user data.                                                                                           |
@@ -162,7 +162,7 @@ description: The Compute endpoints, from the API's OpenAPI spec.
 | Name               | Type              | Required | Notes                                                                                 |
 | ------------------ | ----------------- | -------- | ------------------------------------------------------------------------------------- |
 | `name`             | string            | yes      | At most 255 characters.                                                               |
-| `instanceType`     | string            | yes      | A name from /v1/instance-types, such as t-small.                                      |
+| `instanceType`     | string            | yes      | A name from /v1/instance-types, such as t2.small.                                     |
 | `imageId`          | string            | yes      | A public image, such as debian-12, or one of the project’s own.                       |
 | `kind`             | "vm", "container" | no       | Default "vm".                                                                         |
 | `keyPairId`        | string            | no       |                                                                                       |

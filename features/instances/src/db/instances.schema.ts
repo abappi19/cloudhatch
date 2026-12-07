@@ -18,7 +18,7 @@ export const instances = sqliteTable(
     name: text('name').notNull(),
     kind: text('kind', { enum: instanceKinds }).notNull(),
     instanceType: text('instance_type').notNull(), // a name from @cloudhatch/feature-instance-types
-    imageId: text('image_id').notNull(), // a public image's ID or the project's own img-…
+    imageId: text('image_id').notNull(), // a public image's ID or the project's own ami-…
     keyPairId: text('key_pair_id'), // the key it launched with; deleting the key pair leaves it
     userData: text('user_data'), // cloud-init user data
     subnetId: text('subnet_id'), // features/vpcs places it once networking lands

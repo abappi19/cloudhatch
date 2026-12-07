@@ -29,10 +29,10 @@ async function settle() {
 
 const template = ({ instanceType = 'small', withVm = true, vmName = 'web-1', badRef = false } = {}) => `
 parameters:
-  cidr: { type: string, default: 10.0.0.0/16 }
+  cidrBlock: { type: string, default: 10.0.0.0/16 }
 resources:
-  net: { type: test::network::vpc, properties: { name: main, cidr: '\${param:cidr}' } }
-  sub: { type: test::network::subnet, properties: { name: a, vpcId: '\${ref:net}', cidr: 10.0.1.0/24 } }
+  net: { type: test::network::vpc, properties: { name: main, cidrBlock: '\${param:cidrBlock}' } }
+  sub: { type: test::network::subnet, properties: { name: a, vpcId: '\${ref:net}', cidrBlock: 10.0.1.0/24 } }
   web: { type: test::network::security-group, properties: { name: web, vpcId: '\${ref:${badRef ? 'nope' : 'net'}}', ports: [22, 443] } }
   key: { type: test::compute::key-pair, properties: { name: me, publicKey: ssh-ed25519 AAAA } }
 ${
@@ -126,7 +126,7 @@ test('a bad reference, a cycle or a bad property is refused before anything chan
   expect(bad.status).toBe(400)
   expect((await bad.json()).problems).toEqual(['resources.web: ${ref:nope} names no resource'])
   const cycle =
-    'resources:\n  a: { type: test::network::vpc, properties: { name: "${ref:b}", cidr: x } }\n  b: { type: test::network::vpc, properties: { name: "${ref:a}", cidr: x } }'
+    'resources:\n  a: { type: test::network::vpc, properties: { name: "${ref:b}", cidrBlock: x } }\n  b: { type: test::network::vpc, properties: { name: "${ref:a}", cidrBlock: x } }'
   expect((await (await call('POST', '/broken/plan', { template: cycle })).json()).problems).toEqual(['The resources refer to each other in a cycle: a → b → a'])
   const attr = template().replace('${attr:vm.privateIp}', '${attr:vm.publicIp}')
   expect((await (await call('POST', '/broken/plan', { template: attr })).json()).problems[0]).toContain('test::compute::instance has no attribute publicIp')

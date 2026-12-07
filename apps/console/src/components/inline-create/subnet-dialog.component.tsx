@@ -20,7 +20,10 @@ function SubnetForm({ vpcId, onClose, onCreated }: { vpcId?: string; onClose: ()
   const vpcs = useResources('vpcs')
   const create = useCreate('subnets', createSubnet)
   const whenAvailable = useWhenAvailable('subnets')
-  const form = useForm<CreateSubnetValues>({ resolver: zodResolver(createSubnetSchema), defaultValues: { vpcId: vpcId ?? '', name: '', cidr: '', nat: true } })
+  const form = useForm<CreateSubnetValues>({
+    resolver: zodResolver(createSubnetSchema),
+    defaultValues: { vpcId: vpcId ?? '', name: '', cidrBlock: '', nat: true },
+  })
   const { register, formState, control } = form
   const vpcValue = useWatch({ control, name: 'vpcId' })
   const vpc = vpcs.data?.find((x) => x.id === vpcValue)
@@ -43,7 +46,7 @@ function SubnetForm({ vpcId, onClose, onCreated }: { vpcId?: string; onClose: ()
             <option value="">Pick a VPC</option>
             {vpcs.data?.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name} ({String(x.cidr)})
+                {x.name} ({String(x.cidrBlock)})
               </option>
             ))}
           </Select>
@@ -54,10 +57,10 @@ function SubnetForm({ vpcId, onClose, onCreated }: { vpcId?: string; onClose: ()
       </Field>
       <Field
         label="IPv4 subnet CIDR block"
-        hint={vpc ? `Inside the VPC's ${String(vpc.cidr)}, from /16 to /28.` : 'Inside the VPC’s range.'}
-        error={formState.errors.cidr?.message}
+        hint={vpc ? `Inside the VPC's ${String(vpc.cidrBlock)}, from /16 to /28.` : 'Inside the VPC’s range.'}
+        error={formState.errors.cidrBlock?.message}
       >
-        {(a) => <Input {...a} {...register('cidr')} className="font-mono" placeholder="10.0.1.0/24" />}
+        {(a) => <Input {...a} {...register('cidrBlock')} className="font-mono" placeholder="10.0.1.0/24" />}
       </Field>
       <label className="flex items-center gap-2">
         <input type="checkbox" {...register('nat')} />

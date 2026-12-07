@@ -6,7 +6,7 @@ export const PROTOCOLS = ['tcp', 'udp', 'icmp', 'all'] as const
 const rule = z.object({
   protocol: z.enum(PROTOCOLS),
   ports: z.string().regex(/^(\d{1,5}(-\d{1,5})?)?$/, 'A port such as 443, a range such as 8000-8100, or empty for all.'),
-  cidr: z.string().regex(CIDR.pattern, CIDR.message),
+  cidrBlock: z.string().regex(CIDR.pattern, CIDR.message),
   description: z.string(),
 })
 

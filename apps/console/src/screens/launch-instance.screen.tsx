@@ -40,7 +40,7 @@ export function LaunchInstanceScreen() {
   const makeKey = useCreate('key-pairs', createKeyPair)
   const form = useForm<LaunchValues>({
     resolver: zodResolver(launchSchema),
-    defaultValues: { name: '', imageId: '', instanceType: 't-small', keyPairId: '', vpc: '', subnetId: '', securityGroupIds: [], userData: '' },
+    defaultValues: { name: '', imageId: '', instanceType: 't2.small', keyPairId: '', vpc: '', subnetId: '', securityGroupIds: [], userData: '' },
   })
   const { register, control, setValue, formState } = form
   const errors = formState.errors
@@ -158,7 +158,7 @@ export function LaunchInstanceScreen() {
                   <option value="">Default network</option>
                   {vpcs.data?.map((v) => (
                     <option key={v.id} value={v.id}>
-                      {v.name} ({String(v.cidr)})
+                      {v.name} ({String(v.cidrBlock)})
                     </option>
                   ))}
                 </CreatableSelect>
@@ -176,7 +176,7 @@ export function LaunchInstanceScreen() {
                         ?.filter((s) => s.vpcId === values.vpc)
                         .map((s) => (
                           <option key={s.id} value={s.id}>
-                            {s.name} ({String(s.cidr)})
+                            {s.name} ({String(s.cidrBlock)})
                           </option>
                         ))}
                     </CreatableSelect>

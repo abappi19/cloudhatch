@@ -16,17 +16,17 @@ const network = `
 resource "cloudhatch_key_pair" "deploy" { name = "deploy" }
 resource "cloudhatch_vpc" "main" {
   name = "main"
-  cidr = "10.0.0.0/16"
+  cidr_block = "10.0.0.0/16"
 }
 resource "cloudhatch_subnet" "web" {
   vpc_id = cloudhatch_vpc.main.id
   name   = "web"
-  cidr   = "10.0.0.0/24"
+  cidr_block   = "10.0.0.0/24"
 }
 resource "cloudhatch_security_group" "web" {
   vpc_id  = cloudhatch_vpc.main.id
   name    = "web"
-  ingress = [{ protocol = "tcp", ports = "80", cidr = "0.0.0.0/0" }]
+  ingress = [{ protocol = "tcp", ports = "80", cidr_block = "0.0.0.0/0" }]
 }
 resource "cloudhatch_secret" "db" {
   name  = "db-password"
@@ -59,7 +59,7 @@ func TestAccInfrastructure(t *testing.T) {
 		ProtoV6ProviderFactories: factories,
 		Steps: []resource.TestStep{
 			{
-				Config: instance(10, "t-small"),
+				Config: instance(10, "t2.small"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestMatchResourceAttr("cloudhatch_instance.web", "id", regexp.MustCompile(`^i-`)),
 					resource.TestCheckResourceAttr("cloudhatch_instance.web", "state", "running"),
@@ -71,9 +71,9 @@ func TestAccInfrastructure(t *testing.T) {
 			},
 			// Changed in place: a bigger instance type (resize) and a bigger volume.
 			{
-				Config: instance(20, "t-medium"),
+				Config: instance(20, "t2.medium"),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("cloudhatch_instance.web", "instance_type", "t-medium"),
+					resource.TestCheckResourceAttr("cloudhatch_instance.web", "instance_type", "t2.medium"),
 					resource.TestCheckResourceAttr("cloudhatch_volume.data", "size_gib", "20"),
 				),
 			},

@@ -14,7 +14,7 @@ export const subnetsRoutes = new Elysia({ prefix: '/subnets' })
   .post('/', async ({ projectId, params, body, principal, status }) => status(202, await createSubnet(projectId, params.vpc, body, principal!.id)), {
     body: t.Object({
       name: Name,
-      cidr: t.String({ description: "A block inside the VPC's, from /16 to /28" }),
+      cidrBlock: t.String({ description: "A block inside the VPC's, from /16 to /28" }),
       nat: t.Optional(t.Boolean({ description: 'Outbound internet through the node (default true)' })),
     }),
     params: Params,

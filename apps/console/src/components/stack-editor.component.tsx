@@ -18,13 +18,13 @@ resources:
     type: vpc
     properties:
       name: app
-      cidr: 10.20.0.0/16
+      cidrBlock: 10.20.0.0/16
   web-subnet:
     type: subnet
     properties:
       vpcId: !Ref network
       name: web
-      cidr: 10.20.1.0/24
+      cidrBlock: 10.20.1.0/24
 `
 
 const ACTION_TONE: Record<string, string> = { create: 'text-ok', update: 'text-warn', replace: 'text-danger', delete: 'text-danger', 'no-op': 'text-muted' }

@@ -41,7 +41,7 @@ export async function createTargetGroup(
   actor: string,
 ) {
   const vpc = await getVpc(projectId, vpcId)
-  checkTargets(vpc.cidr, targets)
+  checkTargets(vpc.cidrBlock, targets)
   const [taken] = await db
     .select()
     .from(targetGroups)
@@ -64,7 +64,7 @@ const usedBy = async (projectId: string, groupId: string) =>
  */
 export async function setTargets(projectId: string, id: string, targets: Target[], actor: string) {
   const group = await getTargetGroup(projectId, id)
-  checkTargets((await getVpc(projectId, group.vpcId)).cidr, targets)
+  checkTargets((await getVpc(projectId, group.vpcId)).cidrBlock, targets)
   const [saved] = await db.update(targetGroups).set({ targets }).where(eq(targetGroups.id, id)).returning()
   await recordActivity({ projectId, resourceType: 'target-group', resourceId: id, action: 'target-group.targets.done', actor })
   for (const lb of await usedBy(projectId, id)) await applyLoadBalancer(lb, actor)

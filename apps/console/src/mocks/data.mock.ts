@@ -9,13 +9,13 @@ export const mockId = (prefix: string) => `${prefix}-${hex()}`
 
 // The same sizes as features/instance-types.
 export const instanceTypes = [
-  { name: 't-nano', cpus: 1, memoryMb: 512, diskGb: 10 },
-  { name: 't-micro', cpus: 1, memoryMb: 1024, diskGb: 10 },
-  { name: 't-small', cpus: 1, memoryMb: 2048, diskGb: 20 },
-  { name: 't-medium', cpus: 2, memoryMb: 4096, diskGb: 40 },
-  { name: 't-large', cpus: 2, memoryMb: 8192, diskGb: 80 },
-  { name: 't-xlarge', cpus: 4, memoryMb: 16384, diskGb: 160 },
-  { name: 't-2xlarge', cpus: 8, memoryMb: 32768, diskGb: 320 },
+  { name: 't2.nano', cpus: 1, memoryMb: 512, diskGb: 10 },
+  { name: 't2.micro', cpus: 1, memoryMb: 1024, diskGb: 10 },
+  { name: 't2.small', cpus: 1, memoryMb: 2048, diskGb: 20 },
+  { name: 't2.medium', cpus: 2, memoryMb: 4096, diskGb: 40 },
+  { name: 't2.large', cpus: 2, memoryMb: 8192, diskGb: 80 },
+  { name: 't2.xlarge', cpus: 4, memoryMb: 16384, diskGb: 160 },
+  { name: 't2.2xlarge', cpus: 8, memoryMb: 32768, diskGb: 320 },
 ]
 
 export const projects = [
@@ -34,14 +34,14 @@ const r = (prefix: string, name: string, minutes: number, extra: Record<string, 
 export function seed(): Record<string, Resource[]> {
   const project = projects[0]!.id
   const laptop = r('key', 'laptop', 60 * 24 * 9, { type: 'ssh-ed25519', fingerprint: 'SHA256:q8vJ2c0V3kq1pX5Yt2yOe7r6wq9Rz1fE4mY0aB3cD5g' })
-  const vpc = r('vpc', 'main', 60 * 24 * 60, { cidr: '10.0.0.0/16', mode: 'lite', status: 'available' })
-  const subnetA = r('subnet', 'main-a', 60 * 24 * 60, { vpcId: vpc.id, cidr: '10.0.1.0/24', nat: true, status: 'available' })
-  const subnetB = r('subnet', 'main-b', 60 * 24 * 60, { vpcId: vpc.id, cidr: '10.0.2.0/24', nat: false, status: 'available' })
+  const vpc = r('vpc', 'main', 60 * 24 * 60, { cidrBlock: '10.0.0.0/16', mode: 'lite', status: 'available' })
+  const subnetA = r('subnet', 'main-a', 60 * 24 * 60, { vpcId: vpc.id, cidrBlock: '10.0.1.0/24', nat: true, status: 'available' })
+  const subnetB = r('subnet', 'main-b', 60 * 24 * 60, { vpcId: vpc.id, cidrBlock: '10.0.2.0/24', nat: false, status: 'available' })
   const instance = (name: string, state: Instance['state'], minutes: number, extra: Partial<Instance> = {}): Instance => ({
     ...r('i', name, minutes),
     projectId: project,
     kind: 'vm',
-    instanceType: 't-small',
+    instanceType: 't2.small',
     imageId: 'debian-12',
     keyPairId: laptop.id,
     userData: '#cloud-config\npackages:\n  - nginx',
@@ -54,20 +54,20 @@ export function seed(): Record<string, Resource[]> {
     state,
     ...extra,
   })
-  const worker = instance('worker', 'stopped', 60 * 72, { instanceType: 't-medium' })
+  const worker = instance('worker', 'stopped', 60 * 72, { instanceType: 't2.medium' })
   return {
     instances: [
       instance('web-1', 'running', 60 * 26),
       instance('web-2', 'running', 60 * 26),
       worker,
-      instance('build-cache', 'running', 45, { instanceType: 't-large', imageId: 'ubuntu-24.04' }),
+      instance('build-cache', 'running', 45, { instanceType: 't2.large', imageId: 'ubuntu-24.04' }),
     ],
     // Public images have no createdAt, as in the API.
     images: [
       { id: 'debian-12', name: 'Debian 12', os: 'debian', public: true, status: 'available' } as unknown as Resource,
       { id: 'ubuntu-24.04', name: 'Ubuntu 24.04 LTS', os: 'ubuntu', public: true, status: 'available' } as unknown as Resource,
       { id: 'alpine-3.22', name: 'Alpine 3.22', os: 'alpine', public: true, status: 'available' } as unknown as Resource,
-      r('img', 'web-golden', 60 * 5, { os: 'debian', public: false, status: 'available' }),
+      r('ami', 'web-golden', 60 * 5, { os: 'debian', public: false, status: 'available' }),
     ],
     'key-pairs': [laptop, r('key', 'ci', 60 * 24 * 2, { type: 'ssh-ed25519', fingerprint: 'SHA256:Zx7c1Lr0Bq4Nw8Ue2Ka6Hs3Pd9Vf5Tg1Ym2Jo0Ri4Wc' })],
     'autoscaling-groups': [r('asg', 'web', 60 * 24, { status: 'active', min: 2, max: 6, desired: 2, current: 2 })],
@@ -122,7 +122,7 @@ export function seed(): Record<string, Resource[]> {
         updatedAt: ago(60),
         outputs: { subnetId: 'subnet-0a1b2c' },
         parameters: {},
-        template: 'resources:\n  network:\n    type: vpc\n    properties:\n      name: app\n      cidr: 10.20.0.0/16\n',
+        template: 'resources:\n  network:\n    type: vpc\n    properties:\n      name: app\n      cidrBlock: 10.20.0.0/16\n',
       }),
     ],
     sites: [
@@ -184,7 +184,7 @@ export function seedActivity(instances: Resource[]): Activity[] {
   return [
     activityRow('instance', cache, 'instance.start.done', 'admin', 'Started build-cache', 2),
     activityRow('instance', cache, 'instance.create.done', 'admin', 'Launched build-cache', 45),
-    activityRow('image', 'img-web-golden', 'image.create.done', 'admin', 'Created image web-golden', 60 * 5),
+    activityRow('image', 'ami-web-golden', 'image.create.done', 'admin', 'Created image web-golden', 60 * 5),
     activityRow('volume', 'vol-scratch', 'volume.attach.failed', 'sam', 'Could not attach scratch: worker is stopped', 60 * 9),
   ]
 }

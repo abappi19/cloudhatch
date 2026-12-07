@@ -178,6 +178,8 @@ try {
       await startOptional('The object store (S3)', async () => (await import('@cloudhatch/installer/object-store')).prepareObjectStore())
       await startOptional('DNS (PowerDNS)', async () => (await import('@cloudhatch/installer/powerdns-install')).preparePowerDns())
       await startOptional('The edge (HAProxy)', async () => (await import('@cloudhatch/installer/haproxy-install')).prepareEdge())
+      await startOptional('Metrics (VictoriaMetrics)', async () => (await import('@cloudhatch/installer/victoria-install')).prepareVictoriaMetrics())
+      await startOptional('Logs (VictoriaLogs)', async () => (await import('@cloudhatch/installer/victoria-install')).prepareVictoriaLogs())
       await (await import('./services/serve.service')).serveControlPlane()
     }
   } else if (command === 'config' && token === 'show') {

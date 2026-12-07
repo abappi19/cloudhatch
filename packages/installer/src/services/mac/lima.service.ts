@@ -1,7 +1,7 @@
 import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, statfsSync, writeFileSync } from 'node:fs'
 import { availableParallelism, homedir, tmpdir, totalmem } from 'node:os'
 import { join } from 'node:path'
-import { INSTALL_SCRIPT, LIMA, VM_NAME } from '../../consts/lima.const'
+import { INSTALL_SCRIPT, LIMA, LOCAL_BUILD_HELP, LOCAL_INSTALL, VM_NAME } from '../../consts/lima.const'
 import { limaTemplate } from '../../utils/lima-template.util'
 import type { LinuxFacts, MacFacts, MacNode, VmSize } from '../../utils/mac-host.util'
 import { fetchChecked } from '../incus-install.service'
@@ -97,6 +97,13 @@ export function startSteps(status: string, lima: string, template: string) {
   throw new Error(`The cloudhatch VM is ${status}. \`limactl start ${VM_NAME}\` says why; \`cloudhatch uninstall --purge\` deletes it.`)
 }
 
+/** Puts a local build's Linux binary in the VM and runs it as the service: a local build has no release for install.sh. */
+export async function installLocal(lima: string, binary: string, exec: Run = run) {
+  if (!existsSync(binary)) throw new Error(`CLOUDHATCH_LOCAL_BINARY=${binary} doesn't exist. ${LOCAL_BUILD_HELP}`)
+  await check(exec, [lima, 'copy', binary, `${VM_NAME}:/tmp/cloudhatch`], { inherit: true })
+  await check(exec, inVm(lima, ['sudo', 'sh', '-c', LOCAL_INSTALL]), { inherit: true })
+}
+
 /** Creates or starts the VM, then installs the Linux cloudhatch of `version` in it (or upgrades it). Returns limactl. */
 export async function startVm(node: MacNode, size: VmSize, { port, publicPorts }: { port: number; publicPorts: boolean }, version: string, exec: Run = run) {
   const lima = await ensureLima(exec)
@@ -107,6 +114,10 @@ export async function startVm(node: MacNode, size: VmSize, { port, publicPorts }
     writeFileSync(template, JSON.stringify(limaTemplate(node, size, port, publicPorts), null, 2))
   }
   for (const step of startSteps(status, lima, template)) await check(exec, step, { inherit: true })
+  if (process.env.CLOUDHATCH_LOCAL_BINARY) {
+    await installLocal(lima, process.env.CLOUDHATCH_LOCAL_BINARY, exec)
+    return lima
+  }
   // Rerun on every start, so upgrading the Mac's cloudhatch upgrades the VM's to the same version.
   const install = `[ "$(dpkg-query -W -f='\${Version}' cloudhatch 2>/dev/null)" = "${version}" ] || curl -fsSL ${INSTALL_SCRIPT} | sh -s -- --version ${version}`
   await check(exec, inVm(lima, ['sudo', 'sh', '-c', install]), { inherit: true })

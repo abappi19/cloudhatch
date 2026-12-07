@@ -1,7 +1,10 @@
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { limaTemplate } from '../../utils/lima-template.util'
 import { LINUX_HEADROOM, linuxNode, macNode, vmSize, type MacFacts } from '../../utils/mac-host.util'
-import { macFacts, startSteps, vmSetupToken, vmStatus, type Run } from '../mac/lima.service'
+import { macFacts, installLocal, startSteps, vmSetupToken, vmStatus, type Run } from '../mac/lima.service'
 
 const mac = (brand: string, macos = '15.1', arm64 = true): MacFacts => ({ brand, arm64, macos, cpus: 10, memoryGb: 32, freeDiskGb: 500 })
 
@@ -96,4 +99,16 @@ test('the setup token is the newest one the VM printed', async () => {
   expect(await vmSetupToken('limactl', exec)).toBe('new')
   expect(ran[0]).toEqual(['limactl', 'shell', '--workdir', '/', 'cloudhatch', 'sudo', 'journalctl', '-u', 'cloudhatch', '-o', 'cat', '--no-pager'])
   expect(await vmSetupToken('limactl', fakeRun({ 'limactl shell': 'Listening\n' }).exec)).toBeUndefined()
+})
+
+test('a local build is copied into the VM and started as the service, without install.sh', async () => {
+  const binary = join(mkdtempSync(join(tmpdir(), 'cloudhatch-test-')), 'cloudhatch-linux')
+  writeFileSync(binary, '')
+  const { exec, ran } = fakeRun({ lima: '' })
+  await installLocal('lima', binary, exec)
+  const commands = ran.map((argv) => argv.join(' '))
+  expect(commands[0]).toBe(`lima copy ${binary} cloudhatch:/tmp/cloudhatch`)
+  expect(commands[1]).toContain('systemctl restart cloudhatch')
+  expect(commands.join('\n')).not.toContain('install.sh')
+  await expect(installLocal('lima', '/nope', exec)).rejects.toThrow('bun build --compile')
 })

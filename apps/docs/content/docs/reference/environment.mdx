@@ -29,9 +29,10 @@ The control plane checks its settings when it starts, and stops with `The enviro
 
 ## Command line and nodes
 
-| Variable                    | Default                       | What it does                                                                                                                      |
-| --------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDHATCH_ADMIN_PASSWORD` |                               | The first admin's password for `cloudhatch init --non-interactive`                                                                |
-| `CLOUDHATCH_NODE_CONFIG`    | `/etc/cloudhatch/node.json`   | Where a joined node keeps its settings                                                                                            |
-| `CLOUDHATCH_NODE_ADDRESS`   | the machine's private address | The address this node's Incus uses to talk to the rest of the cluster                                                             |
-| `CLOUDHATCH_HAPROXY_DIR`    | not set                       | For tests and dev: the agent writes the edge's HAProxy config and certificates in this folder and doesn't check or reload HAProxy |
+| Variable                    | Default                       | What it does                                                                                                                                                                  |
+| --------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDHATCH_ADMIN_PASSWORD` |                               | The first admin's password for `cloudhatch init --non-interactive`                                                                                                            |
+| `CLOUDHATCH_LOCAL_BINARY`   | not set                       | On a Mac, a Linux build of cloudhatch that `serve` copies into the VM instead of installing a release: see [Run a local build](/docs/getting-started/macos#run-a-local-build) |
+| `CLOUDHATCH_NODE_CONFIG`    | `/etc/cloudhatch/node.json`   | Where a joined node keeps its settings                                                                                                                                        |
+| `CLOUDHATCH_NODE_ADDRESS`   | the machine's private address | The address this node's Incus uses to talk to the rest of the cluster                                                                                                         |
+| `CLOUDHATCH_HAPROXY_DIR`    | not set                       | For tests and dev: the agent writes the edge's HAProxy config and certificates in this folder and doesn't check or reload HAProxy                                             |

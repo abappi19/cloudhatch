@@ -17,6 +17,19 @@ brew services start cloudhatch
 
 The [install script](/docs/getting-started/linux#install) does the same on a Mac that has Homebrew, and installs the plain binary in `/usr/local/bin` on one that doesn't. Homebrew installs Lima with it. The service's log is `$(brew --prefix)/var/log/cloudhatch.log`.
 
+## Run a local build
+
+A build from source has no release for the VM to install. Build the Linux binary and point `CLOUDHATCH_LOCAL_BINARY` at it, and `serve` copies it into the VM and runs it as the service. Use `bun-linux-x64` on an Intel Mac.
+
+```sh
+bun run --cwd apps/console build
+cd apps/cloudhatch
+bun build --compile --target=bun-linux-arm64 src/main.ts --outfile dist/cloudhatch-linux
+CLOUDHATCH_LOCAL_BINARY=$PWD/dist/cloudhatch-linux bun src/main.ts serve
+```
+
+It copies the binary again on every `serve`, so rebuild and rerun to update the VM.
+
 ## How it runs
 
 On macOS, `cloudhatch` runs the node inside a Linux VM made with [Lima](https://lima-vm.io), named `cloudhatch` (Debian 13). The pinned Lima version is in `vendor/lima/`.

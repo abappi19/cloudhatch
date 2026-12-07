@@ -38,7 +38,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/jso
 
 ## ElastiCache for Valkey
 
-The console lists the `valkey` engine under its AWS name, ElastiCache. The API, the stack resources and the CLI still say `valkey`.
+The console lists the `valkey` engine as ElastiCache. The API, the stack resources and the CLI still call it `valkey`.
 
 The service's page has a Connect tab, like the connectivity tab of an ElastiCache cluster. It shows the endpoint, port, subnet and VPC, and a command to run from a machine in the same VPC:
 
@@ -47,7 +47,7 @@ read -rs REDISCLI_AUTH && export REDISCLI_AUTH
 valkey-cli -h 10.0.1.20 -p 6379 --user default
 ```
 
-The first line asks for the password and keeps it in an environment variable, so it stays out of the command line, your shell history and the process list. The same tab has the connection URL, `redis://default:<password>@<host>:6379`. The Postgres page has the same tab with a `psql` command (`PGPASSWORD`), and a queue page shows its `nats://` URL.
+The first line reads the password into an environment variable, so it stays out of the command line, your shell history and the process list. The same tab has the connection URL, `redis://default:<password>@<host>:6379`. The Postgres page has the same tab with a `psql` command (`PGPASSWORD`), and a queue page shows its `nats://` URL.
 
 - The password is hidden until a project admin clicks Reveal. Each reveal reads `GET …/managed-services/<id>/credentials`, which refuses other roles and logs a `managed.credentials.reveal` entry without the password. The console doesn't keep the value after you hide it or leave the page.
 - The service listens on a private address in its subnet. Reach it from an instance in the same VPC, or from your own machine through an SSH tunnel (`ssh -L 6379:<host>:6379 <user>@<instance>`) to an instance that has an [elastic IP](/docs/services/vpcs#elastic-ips). A managed service has no security group of its own.

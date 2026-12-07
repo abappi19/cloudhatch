@@ -77,9 +77,9 @@ export function ConnectService({ service: s, kind }: { service: Resource; kind: 
         client && (
           <Panel title={`Connect with ${client.name}`}>
             <div className="grid gap-3 p-4">
-              <CopyBlock label="Type the password without putting it on the command line" text={`read -rs ${client.env} && export ${client.env}`} />
+              <CopyBlock label="Read the password into a variable" text={`read -rs ${client.env} && export ${client.env}`} />
               <CopyBlock label="Connect" text={client.command(host, port, String(s.username))} />
-              <p className="text-xs text-muted">The variable keeps the password out of the command line, your shell history and the process list.</p>
+              <p className="text-xs text-muted">The password stays out of the command line, your shell history and the process list.</p>
             </div>
           </Panel>
         )

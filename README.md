@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="cloudhatch logo" width="96"></p>
+
 # cloudhatch
 
 cloudhatch is an open-source, self-hosted cloud. You install it on a Linux machine, or on a Mac where it runs inside a Linux VM, and that machine becomes a node of your own cluster. You launch instances, networks, load balancers, buckets and managed databases through an HTTP API laid out like the big public clouds' APIs, through a web console, and, for S3 and part of EC2, with the AWS CLI and SDKs.

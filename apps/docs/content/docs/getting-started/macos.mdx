@@ -19,18 +19,19 @@ The [install script](/docs/getting-started/linux#install) does the same on a Mac
 
 ## Run a local build
 
-A build from source has no release for the VM to install. Build the Linux binary and point `CLOUDHATCH_LOCAL_BINARY` at it, and `serve` copies it into the VM and runs it as the service. Use `bun-linux-x64` on an Intel Mac.
+A build from source has no release for the VM to install. From the repository root, `dev:serve` builds the console, compiles the Linux binary for your Mac's chip, and runs `serve` with `CLOUDHATCH_LOCAL_BINARY` pointing at it. `serve` then copies the binary into the VM and runs it as the service. It rebuilds every time, so rerun it to update the VM. Extra arguments go to `serve`.
 
 ```sh
-bun run --cwd apps/console build
-cd apps/cloudhatch
-bun build --compile --target=bun-linux-arm64 src/main.ts --outfile dist/cloudhatch-linux
-CLOUDHATCH_LOCAL_BINARY=$PWD/dist/cloudhatch-linux bun src/main.ts serve
+bun run dev:serve
+bun run dev:serve --cpus 4
 ```
 
-It copies the binary again on every `serve`, so rebuild and rerun to update the VM.
+A local build isn't on your PATH, so `serve` prints the setup token itself after the console address. In another terminal, `dev:setup-token` prints a new one and `dev:stop` stops the VM:
 
-A local build isn't on your PATH, so `serve` prints the setup token itself after the console address. To get a new one later, run `bun src/main.ts setup-token` in `apps/cloudhatch`.
+```sh
+bun run dev:setup-token
+bun run dev:stop
+```
 
 ## How it runs
 

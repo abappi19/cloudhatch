@@ -14,6 +14,9 @@
     "check": "oxfmt --check && turbo run typecheck lint test --output-logs=errors-only --continue --concurrency=4",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
+    "dev:serve": "sh packaging/dev-serve.sh",
+    "dev:setup-token": "bun apps/cloudhatch/src/main.ts setup-token",
+    "dev:stop": "bun apps/cloudhatch/src/main.ts stop",
     "prepare": "husky"
   },
   "devDependencies": {

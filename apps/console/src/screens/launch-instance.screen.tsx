@@ -114,20 +114,24 @@ export function LaunchInstanceScreen() {
           hint={
             <>
               The public key goes into the instance, so you can sign in with SSH.{' '}
-              {noKeys && 'You have none yet, so launching makes one called default-key and downloads its private key once. '}
-              <LinkButton onClick={() => setCreating('key-pair')}>Create new key pair</LinkButton>
+              {noKeys && 'You have none yet, so launching makes one called default-key and downloads its private key once.'}
             </>
           }
         >
           {(a) => (
-            <Select {...a} {...register('keyPairId')}>
-              <option value="">{noKeys ? 'A new key pair, made for me' : 'None'}</option>
-              {keyPairs.data?.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.name}
-                </option>
-              ))}
-            </Select>
+            <div className="flex items-center gap-3">
+              <Select {...a} {...register('keyPairId')}>
+                <option value="">{noKeys ? 'A new key pair, made for me' : 'None'}</option>
+                {keyPairs.data?.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.name}
+                  </option>
+                ))}
+              </Select>
+              <LinkButton className="shrink-0" onClick={() => setCreating('key-pair')}>
+                Create new key pair
+              </LinkButton>
+            </div>
           )}
         </Field>
       ),
@@ -143,54 +147,52 @@ export function LaunchInstanceScreen() {
           </p>
           <details className="grid gap-4 rounded border border-line p-3" open={!!(values.vpc || values.subnetId)}>
             <summary className="cursor-pointer font-medium">Advanced: use your own VPC, subnet and security groups</summary>
-            <Field
-              label="VPC"
-              hint={
-                <>
-                  Leave it empty to use the project's default network. <LinkButton onClick={() => setCreating('vpc')}>Create new VPC</LinkButton>
-                </>
-              }
-            >
+            <Field label="VPC" hint={<>Leave it empty to use the project's default network.</>}>
               {(a) => (
-                <Select
-                  {...a}
-                  {...register('vpc', {
-                    onChange: () => {
-                      setValue('subnetId', '')
-                      setValue('securityGroupIds', [])
-                    },
-                  })}
-                >
-                  <option value="">Default network</option>
-                  {vpcs.data?.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} ({String(v.cidr)})
-                    </option>
-                  ))}
-                </Select>
+                <div className="flex items-center gap-3">
+                  <Select
+                    {...a}
+                    {...register('vpc', {
+                      onChange: () => {
+                        setValue('subnetId', '')
+                        setValue('securityGroupIds', [])
+                      },
+                    })}
+                  >
+                    <option value="">Default network</option>
+                    {vpcs.data?.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name} ({String(v.cidr)})
+                      </option>
+                    ))}
+                  </Select>
+                  <LinkButton className="shrink-0" onClick={() => setCreating('vpc')}>
+                    Create new VPC
+                  </LinkButton>
+                </div>
               )}
             </Field>
-            <Field
-              label="Subnet"
-              hint={
-                values.vpc ? <LinkButton onClick={() => setCreating('subnet')}>Create new subnet</LinkButton> : 'Pick a VPC first to choose or create a subnet.'
-              }
-            >
+            <Field label="Subnet" hint={values.vpc ? undefined : 'Pick a VPC first to choose or create a subnet.'}>
               {(a) => (
                 <Controller
                   control={control}
                   name="subnetId"
                   render={({ field }) => (
-                    <Select {...a} {...field} disabled={!values.vpc}>
-                      <option value="">Pick a subnet</option>
-                      {subnets.data
-                        ?.filter((s) => s.vpcId === values.vpc)
-                        .map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} ({String(s.cidr)})
-                          </option>
-                        ))}
-                    </Select>
+                    <div className="flex items-center gap-3">
+                      <Select {...a} {...field} disabled={!values.vpc}>
+                        <option value="">Pick a subnet</option>
+                        {subnets.data
+                          ?.filter((s) => s.vpcId === values.vpc)
+                          .map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name} ({String(s.cidr)})
+                            </option>
+                          ))}
+                      </Select>
+                      <LinkButton className="shrink-0" disabled={!values.vpc} onClick={() => setCreating('subnet')}>
+                        Create new subnet
+                      </LinkButton>
+                    </div>
                   )}
                 />
               )}

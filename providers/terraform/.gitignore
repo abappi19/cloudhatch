@@ -1,0 +1,2 @@
+# The provider binary from `go build`.
+/terraform-provider-cloudhatch

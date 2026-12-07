@@ -1,0 +1,55 @@
+---
+title: Instances
+description: Launch VMs and containers, and start, stop, resize and terminate them.
+---
+
+An instance is a virtual machine (`vm`, the default) or a system container (`container`) running on one of the cluster's compute nodes. cloudhatch picks the node: one the instance fits on, with the most free memory.
+
+## Instance types
+
+`GET /v1/instance-types` lists the sizes:
+
+| Type        | vCPUs | Memory | Disk   |
+| ----------- | ----- | ------ | ------ |
+| `t-nano`    | 1     | 512 MB | 10 GB  |
+| `t-micro`   | 1     | 1 GB   | 10 GB  |
+| `t-small`   | 1     | 2 GB   | 20 GB  |
+| `t-medium`  | 2     | 4 GB   | 40 GB  |
+| `t-large`   | 2     | 8 GB   | 80 GB  |
+| `t-xlarge`  | 4     | 16 GB  | 160 GB |
+| `t-2xlarge` | 8     | 32 GB  | 320 GB |
+
+## Launch
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/instances -d '{
+    "name": "web-1",
+    "instanceType": "t-small",
+    "imageId": "debian-12",
+    "keyPairId": "key-…",
+    "userData": "#cloud-config\npackages: [nginx]\n",
+    "clientToken": "web-1-first-try"
+  }'
+```
+
+It answers `202` with the instance in `pending`. `userData` is cloud-init user data, up to 16 KB. With the same `clientToken`, a repeated request gets the first instance back instead of launching a second one. An unknown type, image or key pair gets `400`, as does an image made for the other kind (VM or container).
+
+## States
+
+| State           | Next                                                      |
+| --------------- | --------------------------------------------------------- |
+| `pending`       | `running`, or `failed`                                    |
+| `running`       | Stop (`stopping`, then `stopped`) or reboot (`rebooting`) |
+| `stopped`       | Start, resize (`resizing`) or make an image               |
+| `shutting-down` | `terminated`                                              |
+
+`POST …/instances/<id>/start` works on a stopped instance, `stop` and `reboot` on a running one; anything else gets `409`. `DELETE …/instances/<id>` terminates it.
+
+## Resize, console and images
+
+- `PATCH …/instances/<id>` with `{ "instanceType": "t-large" }` resizes a stopped instance. The new type's disk can't be smaller.
+- `GET …/instances/<id>/console-log` returns what the instance wrote to its console, as text.
+- `POST …/instances/<id>/create-image` with a `name` makes an [image](/docs/services/images) from a stopped instance.
+
+SSH in with the [key pair](/docs/services/key-pairs) you launched it with. The fields are in the [Compute API reference](/docs/reference/api/compute), and the same operations work through the [EC2 API](/docs/aws/aws-cli).

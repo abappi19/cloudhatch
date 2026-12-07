@@ -1,0 +1,35 @@
+{
+  "name": "@cloudhatch/feature-activity",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Who did what to which resource, and how it ended: the activity log per project and resource",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "bunx --bun vitest run"
+  },
+  "dependencies": {
+    "@cloudhatch/activity-log": "workspace:*",
+    "@cloudhatch/core": "workspace:*",
+    "@cloudhatch/db": "workspace:*",
+    "@cloudhatch/feature-projects": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@cloudhatch/testing": "workspace:*",
+    "@types/bun": "1.4.4",
+    "elysia": "1.4.32",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  },
+  "peerDependencies": {
+    "elysia": "1.4.32"
+  }
+}

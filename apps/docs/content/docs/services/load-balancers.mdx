@@ -1,0 +1,52 @@
+---
+title: Load balancers
+description: Spread TCP or HTTP traffic over the instances in a target group.
+---
+
+A load balancer listens on an address and sends each connection or request to a target in a target group.
+
+| Type               | Listeners       | Runs on                                                                              |
+| ------------------ | --------------- | ------------------------------------------------------------------------------------ |
+| `network` (L4)     | `tcp`           | An OVN load balancer in an `ovn` [VPC](/docs/services/vpcs); HAProxy in a `lite` one |
+| `application` (L7) | `http`, `https` | HAProxy                                                                              |
+
+HAProxy runs once per node with the `edge` [role](/docs/concepts/nodes), shared by every load balancer, and reloads without dropping connections when one changes. When no node has the `edge` role, it runs on every ready node.
+
+When the control plane starts as root, it installs HAProxy from the distribution's packages (the version is pinned in `vendor/haproxy/`).
+
+## Target groups
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/target-groups -d '{
+    "vpcId": "vpc-…",
+    "name": "web",
+    "protocol": "http",
+    "port": 80,
+    "healthCheck": { "path": "/health", "intervalSeconds": 10 },
+    "targets": [{ "address": "10.0.1.5" }, { "address": "10.0.1.6", "port": 8080 }]
+  }'
+```
+
+A target is an address in the VPC, with an optional port and `instanceId`. `PUT …/target-groups/<id>/targets` replaces the list. A target group a load balancer still uses can't be deleted.
+
+## Load balancers
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/load-balancers -d '{
+    "name": "web",
+    "type": "application",
+    "subnetId": "subnet-…",
+    "address": "203.0.113.10",
+    "listeners": [
+      { "protocol": "http", "port": 80, "targetGroupId": "tg-…",
+        "rules": [{ "pathPrefix": "/api", "targetGroupId": "tg-…" }] },
+      { "protocol": "https", "port": 443, "targetGroupId": "tg-…", "certificate": "<PEM: certificate, chain and key>" }
+    ]
+  }'
+```
+
+`address` is the IPv4 address to listen on: an edge node's address, or in `ovn` mode one in the uplink's ranges. HTTP listeners can send requests to other target groups by `host` and `pathPrefix` rules. An HTTPS listener takes one PEM with the certificate, its chain and the key; cloudhatch stores it sealed and never returns it. `PUT …/load-balancers/<id>` replaces the listeners.
+
+The fields are in the [Load balancers API reference](/docs/reference/api/load-balancers).

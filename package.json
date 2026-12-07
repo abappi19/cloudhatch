@@ -1,0 +1,27 @@
+{
+  "name": "cloudhatch",
+  "private": true,
+  "license": "Apache-2.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "features/*"
+  ],
+  "scripts": {
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "check": "oxfmt --check && turbo run typecheck lint test --output-logs=errors-only --continue --concurrency=4",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "9.1.7",
+    "linter": "workspace:*",
+    "oxfmt": "0.76.0",
+    "oxlint": "1.90.0",
+    "turbo": "2.11.10"
+  },
+  "packageManager": "bun@1.4.2"
+}

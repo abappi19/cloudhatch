@@ -1,0 +1,29 @@
+{
+  "name": "@cloudhatch/installer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prepares a machine to be a cloudhatch node: the preflight checks, and installing and initializing Incus from its vendor manifest",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    "./consts/*": "./src/consts/*.const.ts",
+    "./utils/*": "./src/utils/*.util.ts",
+    "./schemas/*": "./src/schemas/*.schema.ts",
+    "./*": "./src/services/*.service.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "bunx --bun vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  }
+}

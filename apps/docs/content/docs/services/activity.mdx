@@ -1,0 +1,58 @@
+---
+title: Activity log
+description: Who changed which resource, from where, when, and how it ended; and the API access log.
+---
+
+Every change to a resource writes a line to its project's activity log: creating a key pair, a job that launches an instance and how it ended, an alarm changing state. The console's timeline on each resource reads it, and it doubles as the project's audit trail.
+
+Each line has:
+
+| Field                        | Example                                                                                                                                               |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action`                     | `instance.create.done`, `alarm.state.alarm`, `key-pair.delete`                                                                                        |
+| `actor`                      | A user ID, or `system` for changes cloudhatch makes itself                                                                                            |
+| `resourceType`, `resourceId` | `instance`, `i-0f3a1b2c3d4e5f607`                                                                                                                     |
+| `jobId`                      | The job that made the change, when one did                                                                                                            |
+| `message`                    | Why a job failed, or what changed                                                                                                                     |
+| `ip`, `userAgent`            | The address and user agent of the request that made the change; empty for changes cloudhatch makes itself and for the lines a job writes when it ends |
+| `createdAt`                  | When                                                                                                                                                  |
+
+## Read it
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:8080/v1/projects/$PROJECT/activity?resourceId=i-0f3a1b2c3d4e5f607&limit=50"
+```
+
+Filter by `resourceId`, `resourceType`, `action` or `actor`, and by time with `since` and `until`. Lines come newest first, 50 at a time by default and at most 500. When there are more, the answer's `next` is a cursor: pass it as `before` to read the next page.
+
+```json
+{
+  "items": [
+    {
+      "id": 42,
+      "action": "instance.create.done",
+      "actor": "usr-…",
+      "resourceType": "instance",
+      "resourceId": "i-…",
+      "jobId": "job-…",
+      "message": null,
+      "projectId": "prj-…",
+      "createdAt": "…"
+    }
+  ],
+  "next": 41
+}
+```
+
+The fields are in the [Activity API reference](/docs/reference/api/activity).
+
+## API access log
+
+Cluster admins can read a log of every API request (under `/v1` and `/ec2`): the method, path, status, who made it (a user ID, `admin` for the admin token, or none when it didn't sign in), their address and user agent.
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/v1/cluster/access-log?status=401&since=2026-12-01"
+```
+
+Filter by `principalId`, `ip`, `path` (paths that start with it), `status`, and `since` and `until`; pages work as for activity, 100 entries by default and at most 1000. The log keeps 30 days until a cluster admin changes it with `PUT /v1/cluster/access-log/settings` and `{ "retentionDays": 90 }`; older entries are deleted every hour.

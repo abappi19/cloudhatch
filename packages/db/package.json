@@ -1,0 +1,29 @@
+{
+  "name": "@cloudhatch/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The cloudhatch database: the Drizzle client over SQLite, the tables and their one migration history",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/client.service.ts",
+    "./schema/*": "./src/schema/*.ts",
+    "./migrate": "./src/migrate.ts",
+    "./path": "./src/consts/path.const.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "drizzle-kit": "0.31.11",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2"
+  }
+}

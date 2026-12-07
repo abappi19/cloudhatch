@@ -1,0 +1,12 @@
+---
+title: Jobs
+description: Why most changes answer 202, and how to follow them.
+---
+
+Creating, changing and deleting most resources takes time: Incus has to make a VM, a disk or a network. Those requests answer `202 Accepted` at once with the resource in a working state, such as an instance in `pending`, and a job does the work in the background.
+
+Follow a change through the resource's own status. Poll `GET` on it until it reaches its next state (`running`, `available`) or a failure state (`failed`, `error`), and read why in the [activity log](/docs/services/activity), where every job writes how it ended (`instance.create.done`, `instance.create.failed`) with the error.
+
+Jobs survive restarts. A job saves its progress after each step, so when the control plane restarts it carries on from the step it was on. A step that fails is retried five times, waiting longer each time, before the job fails. One resource runs one job at a time.
+
+The [cluster health](/docs/services/cluster-operations) page shows how many jobs are queued and running, and the ones that failed in the last day.

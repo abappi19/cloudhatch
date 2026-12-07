@@ -1,0 +1,52 @@
+{
+  "name": "@cloudhatch/feature-managed-services",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Managed databases, caches, queues and web analytics: engines from @cloudhatch/managed run in Incus, with credentials, endpoints, backups and sizes handled",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "bunx --bun vitest run"
+  },
+  "dependencies": {
+    "@cloudhatch/core": "workspace:*",
+    "@cloudhatch/db": "workspace:*",
+    "@cloudhatch/feature-buckets": "workspace:*",
+    "@cloudhatch/feature-dns-zones": "workspace:*",
+    "@cloudhatch/feature-exposure": "workspace:*",
+    "@cloudhatch/feature-iam": "workspace:*",
+    "@cloudhatch/feature-instances": "workspace:*",
+    "@cloudhatch/feature-nodes": "workspace:*",
+    "@cloudhatch/feature-projects": "workspace:*",
+    "@cloudhatch/feature-secrets": "workspace:*",
+    "@cloudhatch/feature-vpcs": "workspace:*",
+    "@cloudhatch/incus": "workspace:*",
+    "@cloudhatch/jobs": "workspace:*",
+    "@cloudhatch/managed": "workspace:*",
+    "@cloudhatch/protocol": "workspace:*",
+    "@cloudhatch/resources": "workspace:*",
+    "@cloudhatch/scheduler": "workspace:*",
+    "@nats-io/jetstream": "3.5.0",
+    "@nats-io/transport-node": "3.5.0",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudhatch/fake-incus": "workspace:*",
+    "@cloudhatch/testing": "workspace:*",
+    "@types/bun": "1.4.4",
+    "elysia": "1.4.32",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  },
+  "peerDependencies": {
+    "elysia": "1.4.32"
+  }
+}

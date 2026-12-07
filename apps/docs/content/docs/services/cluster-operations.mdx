@@ -1,0 +1,46 @@
+---
+title: Cluster health and backups
+description: The cluster's status page, and backups of the control plane's database.
+---
+
+These endpoints are cluster-wide and answer only to cluster admins; anyone else gets `403`.
+
+## Health
+
+`GET /v1/cluster/health` is the console's status page:
+
+| Field        | What it holds                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`     | `degraded` when a node is offline, a configured service doesn't answer, a job failed in the last day or the database doesn't answer; otherwise `ok` |
+| `database`   | Whether the database answered                                                                                                                       |
+| `nodes`      | Each node's name, roles, status and when it was last seen                                                                                           |
+| `services`   | VictoriaMetrics and VictoriaLogs: whether each is configured and answers its `/health` within 2 seconds                                             |
+| `jobs`       | How many jobs are queued and running, how many failed in the last day, and the last 20 failures with their errors                                   |
+| `lastBackup` | The newest database backup's name, size and time                                                                                                    |
+
+## Database backups
+
+The control plane keeps its state in one SQLite file. cloudhatch backs it up while it runs, with SQLite's `VACUUM INTO`, which writes one consistent copy without stopping the API. Backups go to `CLOUDHATCH_BACKUP_DIR` (by default `backups/` next to the database), named like `cloudhatch-2026-12-06T10-00-00.000Z.db`. The newest seven are kept. The first backup runs when the control plane first starts, then one runs every day, and each is also copied to the cluster's backup bucket when the [object store](/docs/services/buckets) is set up.
+
+```sh
+# list them, newest first
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/v1/cluster/backups
+# make one now (answers 202; it shows in the list when done)
+curl -X POST -H "Authorization: Bearer $TOKEN" http://localhost:8080/v1/cluster/backups
+```
+
+Each backup is in the activity log as `cluster.backup.done`, with whether it was uploaded and, if not, why. A backup that failed is `cluster.backup.failed`.
+
+## Restore a backup
+
+Stop cloudhatch, then:
+
+```sh
+sudo systemctl stop cloudhatch
+sudo cloudhatch restore /var/lib/cloudhatch/backups/cloudhatch-2026-12-06T10-00-00.000Z.db
+sudo systemctl start cloudhatch
+```
+
+`restore` refuses while cloudhatch still answers here. It checks the file first (it must be an undamaged SQLite file with cloudhatch's tables), then puts it in place of the database. The database it replaces, with its WAL files, stays next to it as `<database>.before-restore-<time>`.
+
+The fields are in the [Operations API reference](/docs/reference/api/operations).

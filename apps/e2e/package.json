@@ -1,0 +1,26 @@
+{
+  "name": "@cloudhatch/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "End-to-end tests across features, against the real cloudhatch process with a fake Incus",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "bunx --bun vitest run",
+    "test:real": "CLOUDHATCH_REAL_INCUS=1 bunx --bun vitest run src/__tests__/real-incus.test.ts",
+    "e2e:console": "playwright test"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-ec2": "3.1173.0",
+    "@aws-sdk/client-s3": "3.1173.0",
+    "@cloudhatch/fake-incus": "workspace:*",
+    "@playwright/test": "1.48.2",
+    "@types/bun": "1.4.4",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  }
+}

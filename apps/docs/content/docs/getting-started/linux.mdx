@@ -1,0 +1,119 @@
+---
+title: Install on Linux
+description: Build cloudhatch from source and run the control plane on a Linux machine.
+---
+
+<Callout type="warn">
+  No release has been published yet, so the install script has nothing to download. Until there is one, [build from source](#build-from-source). None of this
+  has been run end to end on a real machine yet.
+</Callout>
+
+## What the machine needs
+
+`cloudhatch preflight` checks these and prints one line per check, `✓` when it passes, `✗` when a required check fails and `!` when an optional one does. It exits 1 if a required check failed.
+
+| Check                | Needs                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `root`               | Run as root (with `sudo`)                                                                                                                                    |
+| `distro`             | A distribution cloudhatch can install on, natively or in a VM ([Distributions](#distributions)). Only NixOS fails, with the line to add to its configuration |
+| `arch`               | amd64 or arm64                                                                                                                                               |
+| `cgroup2`            | The unified cgroup hierarchy                                                                                                                                 |
+| `disk`               | 20 GB free under `/var/lib`                                                                                                                                  |
+| `memory`             | 2 GB                                                                                                                                                         |
+| `kvm` (optional)     | `/dev/kvm`. Without it the node runs containers only                                                                                                         |
+| `storage` (optional) | Picks the storage driver: ZFS when its module is loaded, else LVM when `lvcreate` is there, else a plain directory                                           |
+
+## Distributions
+
+cloudhatch looks at `ID` and `ID_LIKE` in `/etc/os-release`, then at which package manager is on the `PATH`, and picks one way to run the node for the whole machine. `preflight` prints the choice, for example `Detected arch (pacman), installing Incus and the node's packages natively`. An Incus that is already installed is used, whatever installed it, if it is version 6.0 or newer.
+
+| Family                                                         | How                                                                              | Tested                                       |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
+| Debian 12, 13; Ubuntu 22.04, 24.04                             | Incus from the Zabbly apt repo, pinned to 7.7; the rest with apt                 | Unit tests; `preflight` run on Linux Mint 21 |
+| Mint, Pop!\_OS, LMDE and other derivatives                     | The same, using the base release named in `UBUNTU_CODENAME` or `DEBIAN_CODENAME` | Unit tests only                              |
+| Fedora                                                         | `dnf`, then `systemctl enable --now incus`                                       | Unit tests only                              |
+| Arch, Manjaro                                                  | `pacman -S incus`                                                                | Unit tests only                              |
+| openSUSE                                                       | `zypper in incus`                                                                | Unit tests only                              |
+| Alpine                                                         | `apk add incus incus-client`, started by OpenRC                                  | Unit tests only                              |
+| Gentoo                                                         | `emerge app-containers/incus`                                                    | Unit tests only                              |
+| NixOS                                                          | Add `virtualisation.incus.enable = true;` to `configuration.nix`                 | Unit tests only                              |
+| RHEL clones, Void, image-based systems (ostree), anything else | A Lima VM running Debian 13, as [on a Mac](/docs/getting-started/macos)          | Unit tests only                              |
+
+With the distribution's own packages, Incus has to be 6.0 or newer. PowerDNS, which only the DNS service uses, installs on Debian and Ubuntu; elsewhere the DNS service is off. `serve` moves the package's `pdns.d/bind.conf` aside (a `dpkg-divert`, so upgrades keep it aside), since its bind settings stop PowerDNS from starting with cloudhatch's SQLite backend. If DNS, the object store or HAProxy fails to start, `serve` prints a warning and runs without it, and `cloudhatch status` says when DNS is off. OVN is only needed by clusters of two or more machines.
+
+The VM path is the last resort: it runs only when some package the node needs (Incus, wireguard-tools, qemu-img, HAProxy) has no package here. Run cloudhatch without `sudo` then, since Lima runs the VM as your user, and it installs QEMU (`qemu-system-x86_64` or `qemu-system-aarch64`, and `qemu-img`) from the distribution's packages with `sudo` where it has them; elsewhere, install QEMU first. The VM uses KVM with the host's CPU passed through when you can open `/dev/kvm` (be in the `kvm` group); without it the VM is emulated, slow, and runs containers only. It gets every CPU, the memory less 2 GiB or a tenth (whichever is more), and 80% of the free disk (at least 100 GiB); `--cpus`, `--memory` and `--disk` on the first `serve` change that.
+
+On a plain binary install, `init` and `join` add the service file: the systemd unit, or an OpenRC script on Alpine and Gentoo. When cloudhatch runs from somewhere other than `/usr/bin`, `/usr/local/bin` or `/opt`, such as a download folder or `/tmp`, they copy it to `/usr/local/bin/cloudhatch` first, and the service runs it from there. Without either, run `cloudhatch serve` yourself.
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/abappi19/cloudhatch/main/packaging/install.sh | sh
+```
+
+On Debian, Ubuntu and Fedora the script installs the `.deb` or `.rpm`, which starts the `cloudhatch` systemd service. On other distributions it installs the plain binary in `/usr/local/bin`. It checks every download against the release's `SHA256SUMS` and stops if one doesn't match. Running it again upgrades.
+
+| Option                | What it does                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `--join <token>`      | Join an existing cluster after installing ([Add more machines](#add-more-machines)) |
+| `--version <version>` | Install that release instead of the latest                                          |
+| `--dry-run`           | Print what it would do, and do nothing                                              |
+
+The service runs `cloudhatch serve` with the database at `/var/lib/cloudhatch/cloudhatch.db`. Put other settings, such as `CLOUDHATCH_PORT=9090`, in `/etc/cloudhatch/cloudhatch.env`; see [Environment variables](/docs/reference/environment).
+
+## Build from source
+
+You need [Bun](https://bun.sh).
+
+```sh
+git clone https://github.com/abappi19/cloudhatch.git
+cd cloudhatch
+bun install
+bun run --cwd apps/cloudhatch build   # builds the console, then writes apps/cloudhatch/dist/cloudhatch
+sudo install apps/cloudhatch/dist/cloudhatch /usr/local/bin/
+```
+
+## Run the control plane
+
+The packages start it as a service. Built from source, start it yourself:
+
+```sh
+sudo cloudhatch preflight
+sudo cloudhatch serve
+```
+
+`serve` migrates the database, then listens on port 8080 (`CLOUDHATCH_PORT` changes it) and prints `Listening on http://localhost:8080`. Until the [first-run setup](/docs/getting-started/first-run-setup) is done, it also prints a one-time setup token. Once setup gives this machine the `compute` role, `serve` installs and sets up Incus (when it runs as root) and starts this machine's node agent.
+
+Incus comes from the packages its maintainers publish (the Zabbly repository), pinned to the version in `vendor/incus/`. The installer checks the repository key's checksum before trusting it.
+
+The database is a SQLite file, `/var/lib/cloudhatch/cloudhatch.db`; set `CLOUDHATCH_DB` to put it elsewhere. Run from source with `bun`, it goes in `data/` under the directory you start from. All the settings are on [Environment variables](/docs/reference/environment).
+
+`cloudhatch status` says whether the control plane answers, the cluster's name or that setup is waiting, and whether Incus is installed and set up. It exits 0 when the control plane is up and 3 when it isn't.
+
+The [web console](/docs/console) is at `http://<this machine>:8080/`.
+
+## Add more machines
+
+On the control plane, make a join token (cluster admins only). It works once, for an hour:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" http://localhost:8080/v1/nodes/join-tokens
+```
+
+On the new machine, install and join in one step:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/abappi19/cloudhatch/main/packaging/install.sh | sh -s -- --join <token>
+```
+
+or, with cloudhatch already installed:
+
+```sh
+sudo cloudhatch join <token> --name node-2
+```
+
+`join` runs the preflight checks, installs Incus, joins the cluster, saves the node's settings in `/etc/cloudhatch/node.json` and runs the agent in the foreground. See [Nodes](/docs/concepts/nodes).
+
+## Remove it
+
+`cloudhatch uninstall` says how to remove the package. `cloudhatch uninstall --purge` deletes the database and the node settings; it refuses while cloudhatch is still running here. Incus and its instances stay.

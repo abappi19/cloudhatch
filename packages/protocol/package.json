@@ -1,0 +1,36 @@
+{
+  "name": "@cloudhatch/protocol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The frames a node agent and the control plane send each other over the agent websocket, and the protocol version",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/schemas/frames.schema.ts",
+    "./version": "./src/consts/protocol.const.ts",
+    "./connect": "./src/services/connect.service.ts",
+    "./haproxy": "./src/schemas/haproxy.schema.ts",
+    "./overlay": "./src/schemas/overlay.schema.ts",
+    "./ovn": "./src/schemas/ovn.schema.ts",
+    "./image-import": "./src/schemas/image-import.schema.ts",
+    "./incus-init": "./src/schemas/incus-init.schema.ts",
+    "./node-key": "./src/services/node-key.service.ts",
+    "./stream": "./src/services/stream.service.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "bunx --bun vitest run"
+  },
+  "dependencies": {
+    "@peculiar/x509": "1.14.3",
+    "elysia": "1.4.32"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  }
+}

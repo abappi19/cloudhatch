@@ -1,0 +1,30 @@
+{
+  "name": "ovn",
+  "version": "22.03",
+  "licence": "Apache-2.0",
+  "source": {
+    "project": "https://www.ovn.org/",
+    "packages": "The distro's own OVN and Open vSwitch packages, signed by the distro's archive keys, so there is no download or checksum of ours"
+  },
+  "minimum": "22.03",
+  "arches": ["amd64", "arm64"],
+  "when": "Two or more nodes: VPC subnets become Incus OVN networks on the uplink network UPLINK",
+  "apt": {
+    "distros": ["debian-12", "debian-13", "ubuntu-22.04", "ubuntu-24.04"],
+    "packages": {
+      "every node": ["ovn-host", "openvswitch-switch"],
+      "control nodes": ["ovn-central"]
+    }
+  },
+  "dnf": {
+    "distros": ["fedora"],
+    "packages": {
+      "every node": ["ovn-host", "openvswitch"],
+      "control nodes": ["ovn-central"]
+    }
+  },
+  "incus": {
+    "config": "network.ovn.northbound_connection: the ovn-central addresses, as tcp:<ip>:6641 joined by commas",
+    "uplink": "UPLINK, a physical network on each node's uplink interface, with ipv4.ovn.ranges for the routers and ipv4.routes for elastic IPs and load balancer addresses"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "nats",
+  "version": "2.15.3",
+  "licence": "Apache-2.0",
+  "source": {
+    "project": "https://nats.io",
+    "release": "https://github.com/nats-io/nats-server/releases/tag/v2.15.3",
+    "image": "https://github.com/nats-io/nats-docker"
+  },
+  "install": "The Alpine OCI image (the default one has no shell, which the health check needs), run by Incus as an app container and pinned by its index digest. JetStream is on.",
+  "oci": {
+    "server": "https://docker.io",
+    "repository": "library/nats",
+    "tag": "2.15.3-alpine",
+    "digest": "sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a",
+    "platforms": {
+      "linux/amd64": "sha256:4d116f873a8aa17a0903b01a73b670c1d48d8164dbd18b92641b6b2bea3ca576",
+      "linux/arm64": "sha256:24598944c0a44021356e234d5334f5d6a7b0916dc0062db250e171d19ac9bb6f"
+    }
+  }
+}

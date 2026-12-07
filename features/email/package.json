@@ -1,0 +1,40 @@
+{
+  "name": "@cloudhatch/feature-email",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Email sending: verified domains with DKIM, a send API, delivery through a relay or straight to MX, daily limits, and a bounce log",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "bunx --bun vitest run"
+  },
+  "dependencies": {
+    "@cloudhatch/activity-log": "workspace:*",
+    "@cloudhatch/core": "workspace:*",
+    "@cloudhatch/db": "workspace:*",
+    "@cloudhatch/feature-dns-zones": "workspace:*",
+    "@cloudhatch/feature-iam": "workspace:*",
+    "@cloudhatch/feature-projects": "workspace:*",
+    "@cloudhatch/jobs": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "nodemailer": "10.6.1"
+  },
+  "devDependencies": {
+    "@cloudhatch/testing": "workspace:*",
+    "@types/bun": "1.4.4",
+    "@types/nodemailer": "8.0.2",
+    "elysia": "1.4.32",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  },
+  "peerDependencies": {
+    "elysia": "1.4.32"
+  }
+}

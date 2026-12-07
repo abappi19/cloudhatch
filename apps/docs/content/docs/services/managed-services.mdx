@@ -1,0 +1,61 @@
+---
+title: Managed databases, caches and queues
+description: PostgreSQL, Valkey, NATS and a container registry run for you, with credentials, backups and sizes handled.
+---
+
+A managed service is a database, cache or message queue that cloudhatch runs in an instance on one of your [subnets](/docs/services/vpcs), from an image pinned under `vendor/`. You get an endpoint and credentials; cloudhatch starts it, resizes it and backs it up.
+
+| Engine                                              | Versions   | Port | Backups                |
+| --------------------------------------------------- | ---------- | ---- | ---------------------- |
+| `postgresql`                                        | `16`, `17` | 5432 | Back up and restore    |
+| `valkey` (a cache, Redis-compatible)                | `9`        | 6379 | Back up only           |
+| `nats` (queues and topics, with JetStream)          | `2`        | 4222 | None                   |
+| `umami` ([web analytics](/docs/services/analytics)) | `3`        | 3000 | Through its PostgreSQL |
+
+| Size     | vCPUs | Memory |
+| -------- | ----- | ------ |
+| `small`  | 1     | 1 GB   |
+| `medium` | 2     | 4 GB   |
+| `large`  | 4     | 16 GB  |
+
+## Create one
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/managed-services -d '{
+    "name": "orders-db",
+    "engine": "postgresql",
+    "version": "17",
+    "size": "small",
+    "storageGb": 20,
+    "subnetId": "subnet-…"
+  }'
+```
+
+`storageGb` is 1 to 4096 (default 10). The service is `creating`, then `available`. `GET …/managed-services/<id>/credentials` shows the admin user and password. Managed services count against the instance, vCPU, memory and disk [quotas](/docs/concepts/projects#quotas).
+
+`POST …/stop` and `…/start` stop and start it, keeping its data. `POST …/resize` changes its size while it runs. `DELETE` takes a final backup first; add `?skipFinalBackup=true` to skip it.
+
+## Backups
+
+Engines with backups are backed up daily. cloudhatch keeps the newest `keepBackups` (default 7), plus any younger than `keepDays` when set; `PATCH` changes both. `POST …/backups` backs up now, and `POST …/backups/<id>/restore` replaces the service's data with a backup (PostgreSQL only).
+
+<Callout type="warn">
+  Backups need a place to go, and the control plane doesn't give managed services one yet, so backups fail for now. Deleting a service fails the same way unless
+  you skip the final backup.
+</Callout>
+
+## PostgreSQL databases and users
+
+`…/databases` lists, creates (`{ "name": "orders", "owner": "app" }`) and drops databases. `…/users` creates users with a generated password, shown once, and `POST …/users/<user>/password` resets one.
+
+## NATS queues and topics
+
+A NATS service holds queues and topics, used over HTTP:
+
+- A queue hands each message to one receiver. `POST …/queues/<queue>/messages` sends one (up to 256 KB). `GET …/queues/<queue>/messages?max=10&waitSeconds=20` receives up to `max`, waiting up to `waitSeconds` for the first. A received message is hidden for `visibilityTimeoutSeconds` and comes back unless you acknowledge it with `POST …/messages/ack` and its receipt. After `maxReceives` deliveries it stops coming back.
+- A topic copies each message to all its subscriptions. Subscribe with `POST …/topics/<topic>/subscriptions`, then receive and acknowledge the subscription's messages the same way. Messages are kept for `retentionHours`.
+
+Clients can also connect to NATS directly on port 4222 with the service's credentials.
+
+The fields are in the [Managed services API reference](/docs/reference/api/managed-services).

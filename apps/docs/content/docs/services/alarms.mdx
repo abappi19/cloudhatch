@@ -1,0 +1,60 @@
+---
+title: Alarms
+description: Watch one metric of one instance and call a webhook when it crosses a threshold.
+---
+
+An alarm compares a metric of one resource with a threshold, once per period. It is in one of three states:
+
+| State               | When                                                                     |
+| ------------------- | ------------------------------------------------------------------------ |
+| `ALARM`             | Every one of the last `evaluationPeriods` periods breached the threshold |
+| `OK`                | At least one of them didn't                                              |
+| `INSUFFICIENT_DATA` | Fewer periods than that have data. A new alarm starts here               |
+
+The metrics are the ones on [Monitoring](/docs/services/monitoring): `cpu`, `memory`, `disk`, `network_in` and `network_out`.
+
+## Create an alarm
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/alarms -d '{
+    "name": "web-cpu-high",
+    "resourceId": "i-0f3a1b2c3d4e5f607",
+    "metric": "cpu",
+    "comparison": ">",
+    "threshold": 80,
+    "periodSeconds": 60,
+    "evaluationPeriods": 3,
+    "webhookUrl": "https://hooks.example.com/cloudhatch"
+  }'
+```
+
+`comparison` is one of `>`, `>=`, `<` and `<=`. `periodSeconds` is 60 to 86400 (default 60), and `evaluationPeriods` is 1 to 100 (default 1). Names are unique in a project; a second alarm with the same name gets `409`.
+
+## Webhooks
+
+When the state changes, cloudhatch sends a `POST` with a JSON body to `webhookUrl`:
+
+```json
+{
+  "alarmId": "alm-0a1b2c3d4e5f60718",
+  "name": "web-cpu-high",
+  "projectId": "prj-…",
+  "resourceId": "i-0f3a1b2c3d4e5f607",
+  "metric": "cpu",
+  "state": "ALARM",
+  "previousState": "OK",
+  "reason": "cpu > 80 for 3 periods (latest 93.1)",
+  "at": "2026-12-06T10:03:00.000Z"
+}
+```
+
+The URL must be `http` or `https`, and must resolve to a public address. cloudhatch refuses loopback, private, link-local (including 169.254.169.254), CGNAT, multicast and IPv6 unique local addresses, and follows at most three redirects, checking each one the same way. The call times out after 10 seconds, and there is no retry. A failed call is written to the alarm's activity.
+
+## History
+
+Each change of state is a line in the [activity log](/docs/services/activity) of the alarm (`alarm.state.alarm`, `alarm.state.ok`, `alarm.state.insufficient_data`), with the reason. Creating and deleting the alarm are logged too.
+
+Alarms can't be edited yet; delete one and create it again. Email notifications aren't available.
+
+The fields are in the [Monitoring API reference](/docs/reference/api/monitoring).

@@ -1,0 +1,27 @@
+{
+  "name": "haproxy",
+  "version": "2.6",
+  "licence": "GPL-2.0-or-later",
+  "licenceNote": "Run unmodified as a separate process from the distro package; none of its code is copied.",
+  "source": {
+    "project": "https://www.haproxy.org/",
+    "packages": "The distro's own haproxy package, signed by the distro's archive keys, so there is no download or checksum of ours"
+  },
+  "minimum": "2.6",
+  "arches": ["amd64", "arm64"],
+  "roles": ["edge"],
+  "apt": {
+    "distros": ["debian-12", "debian-13", "ubuntu-22.04", "ubuntu-24.04"],
+    "packages": ["haproxy"]
+  },
+  "dnf": {
+    "distros": ["fedora"],
+    "packages": ["haproxy"]
+  },
+  "config": {
+    "path": "/etc/haproxy/haproxy.cfg",
+    "certificates": "/etc/cloudhatch/haproxy/certs",
+    "check": "haproxy -c -f /etc/haproxy/haproxy.cfg",
+    "reload": "systemctl reload haproxy"
+  }
+}

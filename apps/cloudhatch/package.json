@@ -1,0 +1,41 @@
+{
+  "name": "@cloudhatch/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The cloudhatch binary: the control plane, the node agent, the installer and the CLI in one",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "bun run --cwd ../console build && bun build --compile src/main.ts --outfile dist/cloudhatch",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "bunx --bun vitest run"
+  },
+  "dependencies": {
+    "@cloudhatch/api": "workspace:*",
+    "@cloudhatch/backup": "workspace:*",
+    "@cloudhatch/core": "workspace:*",
+    "@cloudhatch/db": "workspace:*",
+    "@cloudhatch/disk-import": "workspace:*",
+    "@cloudhatch/feature-exposure": "workspace:*",
+    "@cloudhatch/feature-iam": "workspace:*",
+    "@cloudhatch/feature-nodes": "workspace:*",
+    "@cloudhatch/feature-operations": "workspace:*",
+    "@cloudhatch/feature-pki": "workspace:*",
+    "@cloudhatch/feature-setup": "workspace:*",
+    "@cloudhatch/incus": "workspace:*",
+    "@cloudhatch/installer": "workspace:*",
+    "@cloudhatch/jobs": "workspace:*",
+    "@cloudhatch/protocol": "workspace:*",
+    "elysia": "1.4.32"
+  },
+  "devDependencies": {
+    "@cloudhatch/fake-incus": "workspace:*",
+    "@cloudhatch/testing": "workspace:*",
+    "@types/bun": "1.4.4",
+    "linter": "workspace:*",
+    "oxlint": "1.90.0",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "postgresql",
+  "version": "17.12",
+  "licence": "PostgreSQL",
+  "source": {
+    "project": "https://www.postgresql.org",
+    "release": "https://www.postgresql.org/docs/release/17.12/",
+    "pgbackrest": "https://pgbackrest.org (MIT), 2.60.1-1.pgdg13+1 from apt.postgresql.org trixie-pgdg"
+  },
+  "install": "Our image, built from Containerfile in this folder: the official PostgreSQL image plus pgBackRest. Not published yet, so no digest: the engine refuses this version until one is filled in.",
+  "build": "Containerfile",
+  "oci": {
+    "server": "",
+    "repository": "",
+    "tag": "17.12-pitr",
+    "digest": "",
+    "platforms": {}
+  }
+}

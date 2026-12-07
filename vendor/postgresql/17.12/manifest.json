@@ -1,0 +1,21 @@
+{
+  "name": "postgresql",
+  "version": "17.12",
+  "licence": "PostgreSQL",
+  "source": {
+    "project": "https://www.postgresql.org",
+    "release": "https://www.postgresql.org/docs/release/17.12/",
+    "image": "https://github.com/docker-library/postgres (the Docker official image, MIT packaging)"
+  },
+  "install": "The OCI image, run by Incus as an app container and pinned by its index digest. Chosen over a distro package: one image per version on every distro, with the same entrypoint.",
+  "oci": {
+    "server": "https://docker.io",
+    "repository": "library/postgres",
+    "tag": "17.12",
+    "digest": "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+    "platforms": {
+      "linux/amd64": "sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7",
+      "linux/arm64": "sha256:e6bb6bb75193a073127c65d9b002789653507ef3db1dff4242c5a9a17cf3ed40"
+    }
+  }
+}

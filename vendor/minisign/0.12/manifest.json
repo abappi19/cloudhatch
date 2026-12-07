@@ -1,0 +1,35 @@
+{
+  "name": "minisign",
+  "version": "0.12",
+  "licence": "ISC",
+  "licenceNote": "Run unmodified: release.yml signs SHA256SUMS with it, and install.sh checks the signature with it; none of its code is copied.",
+  "source": {
+    "project": "https://github.com/jedisct1/minisign",
+    "release": "0.12",
+    "signedBy": "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3 (the author's key; both archives verified against it)"
+  },
+  "minimum": "0.11",
+  "brew": "minisign",
+  "downloads": {
+    "linux-x64": {
+      "url": "https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz",
+      "sha256": "9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73",
+      "path": "minisign-linux/x86_64/minisign"
+    },
+    "linux-arm64": {
+      "url": "https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz",
+      "sha256": "9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73",
+      "path": "minisign-linux/aarch64/minisign"
+    },
+    "darwin-x64": {
+      "url": "https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-macos.zip",
+      "sha256": "89000b19535765f9cffc65a65d64a820f433ef6db8020667f7570e06bf6aac63",
+      "path": "minisign"
+    },
+    "darwin-arm64": {
+      "url": "https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-macos.zip",
+      "sha256": "89000b19535765f9cffc65a65d64a820f433ef6db8020667f7570e06bf6aac63",
+      "path": "minisign"
+    }
+  }
+}

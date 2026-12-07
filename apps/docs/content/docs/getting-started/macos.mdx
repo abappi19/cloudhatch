@@ -1,0 +1,41 @@
+---
+title: Install on a Mac
+description: Run a cloudhatch node inside a Linux VM on macOS.
+---
+
+<Callout type="warn">
+  The Mac support is built but hasn't been run on a real Mac yet, and no release has been published for Homebrew to install. Until there is one, [build from
+  source](/docs/getting-started/linux#build-from-source) and run `cloudhatch serve` yourself.
+</Callout>
+
+## Install
+
+```sh
+brew install abappi19/tap/cloudhatch
+brew services start cloudhatch
+```
+
+The [install script](/docs/getting-started/linux#install) does the same on a Mac that has Homebrew, and installs the plain binary in `/usr/local/bin` on one that doesn't. Homebrew installs Lima with it. The service's log is `$(brew --prefix)/var/log/cloudhatch.log`.
+
+## How it runs
+
+On macOS, `cloudhatch` runs the node inside a Linux VM made with [Lima](https://lima-vm.io), named `cloudhatch` (Debian 13). The pinned Lima version is in `vendor/lima/`.
+
+`brew services` runs `cloudhatch serve`, which you can also run yourself:
+
+```sh
+cloudhatch preflight
+cloudhatch serve
+```
+
+`serve` creates the VM the first time, starts it, prints `The console is at http://localhost:8080` and the [setup token](/docs/getting-started/first-run-setup), and stays up until you stop it (Ctrl-C), which stops the VM too.
+
+The VM gets as much of the Mac as it can spare: all its CPUs, its memory less 4 GiB or a quarter (whichever is more), and 80% of the free disk, at least 100 GiB. The Mac only gives the VM memory as it uses it, and the disk image grows only as it is written. `serve` prints the size it picked. Change it on the first `serve`:
+
+```sh
+cloudhatch serve --cpus 4 --memory 8 --disk 200 --port 8080
+```
+
+Virtual machines inside the VM need an Apple M3 or newer and macOS 15 or newer. On older Macs the node runs containers only.
+
+The other commands work as on Linux, through the VM: `init --non-interactive`, `join <token>`, `status` (exits 3 when the VM isn't running), `stop`, and `uninstall --purge`, which deletes the VM and everything in it (stop it first).

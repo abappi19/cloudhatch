@@ -1,0 +1,62 @@
+import { checkIncusVersion, incusInstallSteps, incusState, incusVersion, runSteps } from '@cloudhatch/installer/incus-install'
+import { describePath, hostPath } from '@cloudhatch/installer/host-path'
+import { machineFacts, preflight } from '@cloudhatch/installer/preflight'
+import { qemuImgInstallSteps } from '@cloudhatch/installer/qemu-img-install'
+import { wireguardInstallSteps } from '@cloudhatch/installer/wireguard-install'
+import { newNodeKey } from '@cloudhatch/protocol/node-key'
+import { caFingerprint, joinToken } from '@cloudhatch/protocol'
+import type { NodeConfig } from './config.service'
+import { systemCard } from '../utils/screens.util'
+import { step, stop } from '../utils/tui.util'
+
+const LOCAL = ['localhost', '127.0.0.1']
+
+/**
+ * Joins the cluster the token names: fetches the control plane's CA from its join listener and checks it
+ * against the token's fingerprint before anything secret is sent, then trades the token's secret and this
+ * node's certificate request for its ID, secret and certificate, over TLS that trusts only that CA. Plain
+ * http is refused except on this machine.
+ */
+export async function joinCluster(token: string, name: string): Promise<NodeConfig> {
+  const { url, fingerprint, secret } = joinToken.decode(token)
+  const { protocol, hostname } = new URL(url)
+  if (protocol !== 'https:' && !LOCAL.includes(hostname))
+    throw new Error(`The join URL ${url} isn't https, so the secrets would cross the network in the clear.`)
+  const ca = await (await fetch(`${url}/v1/pki/ca`, { tls: { rejectUnauthorized: false } })).text()
+  if (caFingerprint(ca) !== fingerprint)
+    throw new Error("The control plane's CA doesn't match the join token. Check the token, and that nothing sits in between.")
+  const { key, csr } = await newNodeKey(name)
+  const res = await fetch(`${url}/v1/nodes/join`, {
+    method: 'POST',
+    tls: { ca },
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ secret, name, csr }),
+  })
+  const answer = (await res.json()) as { nodeId: string; secret: string; certificate: string; agentUrl: string; message?: string }
+  if (!res.ok) throw new Error(answer.message ?? `Joining failed: ${res.status}`)
+  return { url: answer.agentUrl, nodeId: answer.nodeId, secret: answer.secret, key, certificate: answer.certificate, ca }
+}
+
+/** Prints the preflight checks. Returns whether every required one passed. */
+export function printPreflight(facts = machineFacts()) {
+  const checks = preflight(facts)
+  systemCard(facts, checks)
+  return checks.every((c) => c.ok || !c.required)
+}
+
+/**
+ * Makes this machine ready to be a node: the checks, then Incus and wireguard-tools installed if they aren't. The control plane
+ * sets Incus up as a cluster member later, through the agent, once the overlay has given the node its
+ * address (plan, Decisions). Needs root. `forceNative` (the native path set) installs here even where the VM would be picked.
+ */
+export async function prepareNode(forceNative = false, facts = machineFacts()) {
+  if (!printPreflight(facts)) throw stop('This machine can’t be a node yet.', 'Fix the checks marked ✗ above, then run this again.')
+  const { os, host } = facts
+  const path = hostPath(os, host)
+  if ('vm' in path && !forceNative) throw new Error(`${describePath(os, path)}. Run cloudhatch without sudo to start that VM.`)
+  // An Incus already here is used whatever installed it, when it's new enough; the distro's own package is checked the same way.
+  if ((await incusState()) === 'missing') await step('Install Incus', () => runSteps(incusInstallSteps(os)), 'Install Incus yourself, then run this again.')
+  checkIncusVersion(await incusVersion())
+  await step('Install WireGuard tools', () => runSteps(wireguardInstallSteps(os)))
+  await step('Install qemu-img', () => runSteps(qemuImgInstallSteps(os))) // converts imported VM disks
+}

@@ -1,0 +1,30 @@
+{
+  "name": "lima",
+  "version": "2.3.0",
+  "licence": "Apache-2.0",
+  "source": {
+    "project": "https://github.com/lima-vm/lima",
+    "release": "v2.3.0",
+    "checksums": "https://github.com/lima-vm/lima/releases/download/v2.3.0/SHA256SUMS"
+  },
+  "minimum": "2.0.0",
+  "brew": "lima",
+  "downloads": {
+    "darwin-arm64": {
+      "url": "https://github.com/lima-vm/lima/releases/download/v2.3.0/lima-2.3.0-Darwin-arm64.tar.gz",
+      "sha256": "b7af444bd8f91d3c307477e562f2cf3bd7595d62b9429185e4fa841563578cfc"
+    },
+    "darwin-x64": {
+      "url": "https://github.com/lima-vm/lima/releases/download/v2.3.0/lima-2.3.0-Darwin-x86_64.tar.gz",
+      "sha256": "d58bc7d6b8158d638720d8c8fdb17eb58527dfead6a29a5b60f48a35ee4a65a6"
+    },
+    "linux-arm64": {
+      "url": "https://github.com/lima-vm/lima/releases/download/v2.3.0/lima-2.3.0-Linux-aarch64.tar.gz",
+      "sha256": "7e295d243d9b9439fa05628500daff4371a6861cc7e995ac4af4a0781f736cc6"
+    },
+    "linux-x64": {
+      "url": "https://github.com/lima-vm/lima/releases/download/v2.3.0/lima-2.3.0-Linux-x86_64.tar.gz",
+      "sha256": "cc8ba97f1c801b899f7c9eda9919dfc4ce4fa2c140c53e5add15aa2d0a1936f9"
+    }
+  }
+}

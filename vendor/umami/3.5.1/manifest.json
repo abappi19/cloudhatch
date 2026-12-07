@@ -1,0 +1,21 @@
+{
+  "name": "umami",
+  "version": "3.5.1",
+  "licence": "MIT",
+  "source": {
+    "project": "https://umami.is",
+    "release": "https://github.com/umami-software/umami/releases/tag/v3.5.1",
+    "image": "https://github.com/umami-software/umami/pkgs/container/umami"
+  },
+  "install": "The OCI image the Umami project publishes, run by Incus as an app container and pinned by its index digest, on a managed PostgreSQL from the same framework.",
+  "oci": {
+    "server": "https://ghcr.io",
+    "repository": "umami-software/umami",
+    "tag": "3.5.1",
+    "digest": "sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0",
+    "platforms": {
+      "linux/amd64": "sha256:1a925990b31b11674af0236bc8ce3bc7a43606327a756a59208942f2f92f99ad",
+      "linux/arm64": "sha256:e65106a7ff4e69330fe1868c5b0740df43621eff2d31286627fd268a5f6e3b94"
+    }
+  }
+}

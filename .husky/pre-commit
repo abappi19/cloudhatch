@@ -1,0 +1,28 @@
+# .husky/pre-commit
+
+# Block direct commits on protected branches: commit from a feature branch instead.
+branch="$(git rev-parse --abbrev-ref HEAD)"
+for protected in main dev; do
+	if [ "$branch" = "$protected" ]; then
+		echo "✖ Direct commits to '$branch' are blocked."
+		echo "  Create a feature branch first:"
+		echo "      git switch -c <type>/<short-description>"
+		echo "  (to bypass intentionally: git commit --no-verify)"
+		exit 1
+	fi
+done
+
+# Format only the files this commit stages, and stage the result, so a commit never rewrites files other
+# people are still editing. oxfmt skips what .oxfmtrc.json ignores.
+staged="$(git rev-parse --git-dir)/staged-to-format"
+git diff --cached --name-only --diff-filter=ACM -z -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.json' '*.jsonc' '*.css' '*.yaml' '*.yml' '*.html' >"$staged"
+if [ -s "$staged" ]; then
+	xargs -0 bunx oxfmt --no-error-on-unmatched-pattern <"$staged" && xargs -0 git add <"$staged" || exit 1
+fi
+# Lint the same files with the root oxlint and the shared rules (oxlint.config.mts), so a workspace whose
+# own install is missing can't block every commit. `bun run check` lints each workspace with its own config.
+lintable="$(git rev-parse --git-dir)/staged-to-lint"
+git diff --cached --name-only --diff-filter=ACM -z -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' >"$lintable"
+if [ -s "$lintable" ]; then
+	xargs -0 bunx oxlint -c oxlint.config.mts <"$lintable" || exit 1
+fi

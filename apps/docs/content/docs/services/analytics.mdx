@@ -1,0 +1,17 @@
+---
+title: Web analytics
+description: Count page views and visitors on your sites with Umami.
+---
+
+Web analytics runs [Umami](https://umami.is) as a [managed service](/docs/services/managed-services). Create one with `"engine": "umami"`; cloudhatch also creates the PostgreSQL 17 service it stores its data in, named `<name>-db`.
+
+Then add each site you want to count:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/analytics/sites -d '{ "name": "Shop", "domain": "shop.example" }'
+```
+
+The answer includes `snippet`, the `<script>` tag to put in the site's pages. `GET …/analytics/sites/<id>/stats` returns the site's page views, visitors, visits, bounces and time on site over a time range, as Umami counts them. Deleting a site stops counting it and deletes its numbers.
+
+The fields are in the [Analytics API reference](/docs/reference/api/analytics).

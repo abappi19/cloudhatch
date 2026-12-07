@@ -1,0 +1,57 @@
+---
+title: AWS CLI and SDKs
+description: Use the AWS CLI and SDKs with cloudhatch's S3 and EC2 endpoints.
+---
+
+The S3 endpoint and the EC2 endpoint accept requests signed the way AWS signs them (Signature Version 4), with a cloudhatch [access key](/docs/services/iam#access-keys). Point the AWS tools at them with an endpoint override.
+
+```sh
+aws configure --profile cloudhatch
+# AWS Access Key ID: CHAK…
+# AWS Secret Access Key: <secret>
+```
+
+## S3
+
+Grant the key access to a [bucket](/docs/services/buckets) first, then:
+
+```sh
+aws --profile cloudhatch --endpoint-url http://<node>:8333 s3 cp photo.jpg s3://photos-acme/
+aws --profile cloudhatch --endpoint-url http://<node>:8333 s3 ls s3://photos-acme/
+```
+
+In an SDK, set the endpoint and turn on path-style addressing:
+
+```js
+import { S3Client, ListObjectsV2Command } from '@aws-sdk/client-s3'
+
+const s3 = new S3Client({
+  endpoint: 'http://<node>:8333',
+  region: 'us-east-1',
+  forcePathStyle: true,
+  credentials: { accessKeyId: 'CHAK…', secretAccessKey: '<secret>' },
+})
+await s3.send(new ListObjectsV2Command({ Bucket: 'photos-acme' }))
+```
+
+## EC2
+
+The EC2 endpoint is `/ec2` on the API. The region is the project's ID: that is how a request says which project it is for.
+
+```sh
+aws --profile cloudhatch --endpoint-url http://localhost:8080/ec2 --region prj-… ec2 describe-instances
+aws --profile cloudhatch --endpoint-url http://localhost:8080/ec2 --region prj-… ec2 run-instances \
+  --image-id debian-12 --instance-type t-small --key-name laptop --count 2
+```
+
+These actions are supported:
+
+| Area             | Actions                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- |
+| Instances        | `RunInstances`, `DescribeInstances`, `StartInstances`, `StopInstances`, `RebootInstances`, `TerminateInstances` |
+| Images and types | `DescribeImages`, `DescribeInstanceTypes`                                                                       |
+| Key pairs        | `CreateKeyPair` (Ed25519 only; import RSA keys), `ImportKeyPair`, `DescribeKeyPairs`, `DeleteKeyPair`           |
+
+`RunInstances` takes `MinCount`/`MaxCount`, `KeyName`, `UserData`, `SubnetId` and `ClientToken`. Instance states read as EC2's: a rebooting instance shows as `running`, a resizing one as `stopped`, and a failed one as `terminated`.
+
+Describe actions need a role that can read instances, and the others one that can change them; otherwise the answer is `UnauthorizedOperation`. A request with a bad or missing signature gets `AuthFailure`, and any other action `InvalidAction`.

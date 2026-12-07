@@ -1,0 +1,24 @@
+{
+  "pages": [
+    "instances",
+    "images",
+    "key-pairs",
+    "volumes",
+    "buckets",
+    "vpcs",
+    "load-balancers",
+    "dns",
+    "managed-services",
+    "analytics",
+    "secrets",
+    "scheduled-jobs",
+    "monitoring",
+    "alarms",
+    "auto-scaling",
+    "activity",
+    "iam",
+    "exposure",
+    "public-mode-checklist",
+    "cluster-operations"
+  ]
+}

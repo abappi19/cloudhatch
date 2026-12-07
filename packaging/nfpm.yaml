@@ -1,0 +1,25 @@
+# The .deb and .rpm of cloudhatch, built by packaging/build.sh with nfpm (https://nfpm.goreleaser.com).
+name: cloudhatch
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: admin
+maintainer: cloudhatch <https://github.com/abappi19/cloudhatch>
+description: A self-hosted cloud with a web console. One install makes this machine a node.
+homepage: https://github.com/abappi19/cloudhatch
+# cloudhatch installs Incus itself, from its pinned repo, when the node is set up or joins.
+recommends:
+  - curl
+contents:
+  - src: dist/cloudhatch
+    dst: /usr/bin/cloudhatch
+    file_info:
+      mode: 0755
+  - src: packaging/systemd/cloudhatch.service
+    dst: /usr/lib/systemd/system/cloudhatch.service
+    file_info:
+      mode: 0644
+scripts:
+  postinstall: packaging/scripts/postinstall.sh
+  preremove: packaging/scripts/preremove.sh
+  postremove: packaging/scripts/postremove.sh

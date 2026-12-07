@@ -1,0 +1,50 @@
+---
+title: First-run setup
+description: Create the first admin, name the cluster and give this machine its roles.
+---
+
+A new control plane has no users. Until setup is done, each start prints a one-time setup token:
+
+```text
+Finish setting up cloudhatch at http://localhost:8080 with this one-time setup token:
+<token>
+```
+
+Only the newest token works. A wrong or used token gets `401`; restart cloudhatch to print a new one.
+
+## Through the API
+
+`GET /v1/setup` answers `{ "done": false, "clusterName": null }` until setup is done. Then send the token:
+
+```sh
+curl -X POST -H 'content-type: application/json' http://localhost:8080/v1/setup -d '{
+  "token": "<token>",
+  "admin": { "username": "alice", "password": "a long password" },
+  "clusterName": "home",
+  "roles": ["control", "compute"]
+}'
+```
+
+| Field            | Rules                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `admin.username` | Lower-case letters, digits, `.`, `_` and `-`, 2 to 63 characters, starting with a letter or digit       |
+| `admin.password` | 12 to 1024 characters                                                                                   |
+| `clusterName`    | 1 to 63 characters                                                                                      |
+| `roles`          | This machine's roles: any of `control`, `compute`, `storage` and `edge` ([Nodes](/docs/concepts/nodes)) |
+
+Setup makes the admin a cluster admin, and creates an org and a project, both named `default`. Then [sign in](/docs/services/iam) as that user.
+
+## From the command line
+
+`init` does the same without the token, for scripts. Put the password in `CLOUDHATCH_ADMIN_PASSWORD`:
+
+```sh
+sudo CLOUDHATCH_ADMIN_PASSWORD='a long password' \
+  cloudhatch init --non-interactive --admin-username alice --cluster-name home --roles control,compute
+```
+
+Roles default to `control,compute`, and `init` needs root when they include `compute`, since it installs Incus. It prints `Set up home with the admin alice.` and errors with `This cluster is already set up.` or `The username alice is taken.`
+
+## For automation
+
+Setting `CLOUDHATCH_ADMIN_TOKEN` (16 characters or more) lets `Authorization: Bearer <token>` act as a cluster admin without a user. The examples in these docs use `$TOKEN` for it, or for an [API token](/docs/services/iam).

@@ -1,0 +1,1 @@
+ALTER TABLE `nodes` ADD `kvm_reason` text;

@@ -1,0 +1,38 @@
+---
+title: DNS zones
+description: Host your domains' DNS records on the cluster.
+---
+
+DNS zones are served by [PowerDNS Authoritative](https://doc.powerdns.com/authoritative/), which cloudhatch drives through its HTTP API. The pinned version and its config are in `vendor/powerdns/`.
+
+When the control plane starts as root, it installs PowerDNS on its machine and makes its API key (kept in `/etc/cloudhatch/powerdns.env`). Without the key, zones wait in `pending`.
+
+## Zones
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/dns-zones -d '{ "name": "example.com" }'
+```
+
+A zone is `pending`, then `available`. It lists the name servers in `CLOUDHATCH_DNS_NAMESERVERS`; point the domain at those at your registrar. Deleting a zone deletes its records.
+
+## Record sets
+
+A record set is every value of one name and type:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/dns-zones/<zone>/records \
+  -d '{ "name": "www", "type": "A", "ttl": 300, "values": ["203.0.113.10", "203.0.113.11"] }'
+```
+
+| Field    | Notes                                                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`   | `@` for the zone itself, or a name in it such as `www` or `_sip._tcp`                                                                                   |
+| `type`   | `A`, `AAAA`, `CNAME`, `MX`, `TXT`, `SRV`, `CAA` or `NS`                                                                                                 |
+| `ttl`    | Seconds, 30 to 604800, 300 by default                                                                                                                   |
+| `values` | In the record's usual text form: `10 mail.example.com` for MX, `10 5 5060 sip.example.com` for SRV, `0 issue letsencrypt.org` for CAA, the text for TXT |
+
+`PUT` on a record set replaces its TTL and values.
+
+The fields are in the [DNS API reference](/docs/reference/api/dns).

@@ -1,0 +1,21 @@
+{
+  "name": "postgresql",
+  "version": "16.16",
+  "licence": "PostgreSQL",
+  "source": {
+    "project": "https://www.postgresql.org",
+    "release": "https://www.postgresql.org/docs/release/16.16/",
+    "image": "https://github.com/docker-library/postgres (the Docker official image, MIT packaging)"
+  },
+  "install": "The OCI image, run by Incus as an app container and pinned by its index digest. Chosen over a distro package: one image per version on every distro, with the same entrypoint.",
+  "oci": {
+    "server": "https://docker.io",
+    "repository": "library/postgres",
+    "tag": "16.16",
+    "digest": "sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
+    "platforms": {
+      "linux/amd64": "sha256:e8a7960781a4aeb21928aa4565124f0e469bd27e0bcc4321d8b9102145312f84",
+      "linux/arm64": "sha256:d0205a117858d3e6cb6b6a47fa4803c92cf14c393efd26dffb5d4f989ddd968c"
+    }
+  }
+}

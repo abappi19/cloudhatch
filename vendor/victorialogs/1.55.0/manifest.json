@@ -1,0 +1,24 @@
+{
+  "name": "victorialogs",
+  "version": "1.55.0",
+  "licence": "Apache-2.0",
+  "source": {
+    "project": "https://github.com/VictoriaMetrics/VictoriaLogs",
+    "release": "v1.55.0",
+    "checksums": "the release's victoria-logs-<os>-<arch>-v1.55.0_checksums.txt files"
+  },
+  "arches": ["amd64", "arm64"],
+  "files": {
+    "linux-amd64": {
+      "url": "https://github.com/VictoriaMetrics/VictoriaLogs/releases/download/v1.55.0/victoria-logs-linux-amd64-v1.55.0.tar.gz",
+      "sha256": "de97e0adeca3514fb6f71e8cbdd60a81736a2352734d237c7393e160eda68111"
+    },
+    "linux-arm64": {
+      "url": "https://github.com/VictoriaMetrics/VictoriaLogs/releases/download/v1.55.0/victoria-logs-linux-arm64-v1.55.0.tar.gz",
+      "sha256": "6a59e85ad50f6147282d84587586ce988debf333a263d957efd6045a968b12a7"
+    }
+  },
+  "binary": "victoria-logs-prod",
+  "args": ["-storageDataPath=/var/lib/cloudhatch/victorialogs", "-retentionPeriod=14d", "-httpListenAddr=127.0.0.1:9428"],
+  "env": { "CLOUDHATCH_VICTORIALOGS_URL": "http://127.0.0.1:9428" }
+}

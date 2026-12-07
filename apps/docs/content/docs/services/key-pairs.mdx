@@ -1,0 +1,20 @@
+---
+title: Key pairs
+description: SSH keys that instances are launched with.
+---
+
+A key pair is an SSH public key stored in a project. An instance launched with one has the key in its default user's `authorized_keys`.
+
+Import your own public key:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/key-pairs \
+  -d "{ \"name\": \"laptop\", \"publicKey\": \"$(cat ~/.ssh/id_ed25519.pub)\" }"
+```
+
+Or leave out `publicKey`, and cloudhatch generates an Ed25519 pair and returns the private key in the answer. That is the only time you see it; cloudhatch stores only the public key.
+
+Names are letters, digits, `.`, `_` and `-`, unique in the project (`409` otherwise). A key that isn't an OpenSSH public key gets `400`. Deleting a key pair leaves instances that were launched with it alone.
+
+The fields are in the [Compute API reference](/docs/reference/api/compute).

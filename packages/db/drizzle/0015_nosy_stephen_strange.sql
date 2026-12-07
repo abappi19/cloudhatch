@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `project_id` text REFERENCES projects(id);

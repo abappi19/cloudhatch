@@ -1,0 +1,1 @@
+ALTER TABLE `volumes` ADD `node_id` text REFERENCES nodes(id);

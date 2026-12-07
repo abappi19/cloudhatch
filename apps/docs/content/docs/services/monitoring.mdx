@@ -1,0 +1,55 @@
+---
+title: Monitoring
+description: Instance metrics for charts, and instance and service logs you can search.
+---
+
+cloudhatch keeps metrics in [VictoriaMetrics](https://victoriametrics.com) and logs in [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/). Both run as separate programs next to the control plane. Point the control plane at them with these variables:
+
+| Variable                         | Example                 | What it does                             |
+| -------------------------------- | ----------------------- | ---------------------------------------- |
+| `CLOUDHATCH_VICTORIAMETRICS_URL` | `http://127.0.0.1:8428` | Where metrics are written and read       |
+| `CLOUDHATCH_VICTORIALOGS_URL`    | `http://127.0.0.1:9428` | Where log lines are written and searched |
+
+The pinned versions, download URLs and checksums are in `vendor/victoriametrics/` and `vendor/victorialogs/`, with the flags cloudhatch runs them with (data under `/var/lib/cloudhatch/`, 31 days of metrics, 14 days of logs, listening on 127.0.0.1 only).
+
+When a variable isn't set, cloudhatch drops what it would have written, and reads come back empty.
+
+On each node's heartbeat, the control plane records the state of each instance running there, and ships the lines its console printed since the last heartbeat as log stream `console`.
+
+## Metrics
+
+Each instance has five metrics:
+
+| Metric        | Unit    | Notes                                                   |
+| ------------- | ------- | ------------------------------------------------------- |
+| `cpu`         | percent | Of one vCPU, so a busy 2-vCPU instance can read 200     |
+| `memory`      | bytes   | Memory in use                                           |
+| `disk`        | bytes   | Used space, summed over the instance's disks            |
+| `network_in`  | bytes/s | Received, summed over its interfaces (not the loopback) |
+| `network_out` | bytes/s | Sent, summed the same way                               |
+
+Read one metric of one resource over a time range, a point per step:
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:8080/v1/projects/$PROJECT/metrics?resourceId=i-0f3a1b2c3d4e5f607&metric=cpu&step=60"
+```
+
+`start` defaults to an hour before `end`, and `end` to now. `step` is in seconds, from 10 to 86400.
+
+```json
+{ "metric": "cpu", "unit": "percent", "points": [{ "time": "2026-12-06T10:00:00.000Z", "value": 12.5 }] }
+```
+
+## Logs
+
+Log lines belong to a project and a resource, and carry a stream name such as `console`. Search a project's lines, newest first:
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:8080/v1/projects/$PROJECT/logs?resourceId=i-0f3a1b2c3d4e5f607&q=error&limit=100"
+```
+
+`q` matches lines that contain the text as a phrase. The time range works as it does for metrics, and `limit` goes up to 1000.
+
+Every request needs a role on the project that can read it; see [Projects and roles](/docs/concepts/projects). The full parameters are in the [Monitoring API reference](/docs/reference/api/monitoring).

@@ -1,0 +1,29 @@
+---
+title: Container registry
+description: A private registry for container images, signed in to with cloudhatch API tokens.
+---
+
+Not available yet: creating a registry is refused until its storage in buckets is wired. This page describes how it will work.
+
+The container registry is [Zot](https://zotregistry.dev), run as a [managed service](/docs/services/managed-services) with `"engine": "zot"` and `"version": "2"`. It stores OCI images and artifacts on the service's disk, so size `storageGb` for your images.
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  http://localhost:8080/v1/projects/$PROJECT/managed-services -d '{
+    "name": "registry", "engine": "zot", "version": "2", "size": "small", "storageGb": 100, "subnetId": "subnet-…"
+  }'
+```
+
+The registry listens on port 5000 of the service's address in the subnet; `GET` on the service shows it. To reach it from outside the VPC, point an [elastic IP](/docs/services/vpcs#elastic-ips) at it.
+
+## Push and pull
+
+Sign in with any user name and a cloudhatch [API token](/docs/services/iam#api-tokens) as the password:
+
+```sh
+docker login 10.0.1.20:5000 -u me -p cht_…
+docker tag web:1.4 10.0.1.20:5000/web:1.4
+docker push 10.0.1.20:5000/web:1.4
+```
+
+The registry sends the client to cloudhatch for a short-lived token, which carries what the token's user may do: anyone who can read the project's managed services may pull, and anyone who can change them may push and delete.

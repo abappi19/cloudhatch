@@ -97,7 +97,7 @@ export async function runMac(argv: string[], linux?: string, config?: InstallCon
   }
   if (command === 'serve') {
     console.log(`Node: ${node.detail}`)
-    const lima = await start()
+    await start()
     console.log(`The console is at http://localhost:${port}`)
     if (publicPorts)
       console.log(

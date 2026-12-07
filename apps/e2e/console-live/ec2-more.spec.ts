@@ -76,9 +76,10 @@ test('add a rule to a security group, then remove it', async ({ page }) => {
   await page.getByRole('link', { name: `rules-${run}` }).click()
   await page.getByRole('tab', { name: 'Rules' }).click()
 
-  await page.getByLabel('Ports').fill('8080')
+  await page.getByLabel('Type').first().selectOption('tcp')
+  await page.getByLabel('Port range').first().fill('8080')
   await page.getByLabel('Source').fill('10.0.0.0/8')
-  await page.getByRole('button', { name: 'Add rule' }).click()
+  await page.getByRole('button', { name: 'Add rule' }).first().click()
   await expect(page.getByText('tcp 8080 from 10.0.0.0/8')).toBeVisible()
   await page.getByRole('button', { name: 'Remove tcp 8080 from 10.0.0.0/8' }).click()
   await expect(page.getByText('tcp 8080 from 10.0.0.0/8')).toHaveCount(0)

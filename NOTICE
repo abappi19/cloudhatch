@@ -1,0 +1,27 @@
+cloudhatch
+Copyright 2026 the cloudhatch authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+cloudhatch downloads or installs the third-party components below on a node. Each one keeps its
+own licence. They run as separate programs, and none of their source code is included in this
+repository. The versions and checksums are pinned in vendor/<name>/<version>/manifest.json.
+
+haproxy 2.6              GPL-2.0-or-later  https://www.haproxy.org/
+incus 7.7                Apache-2.0        https://github.com/lxc/incus
+lima 2.3.0               Apache-2.0        https://github.com/lima-vm/lima
+mariadb 11.8.10          GPL-2.0-only      https://mariadb.org
+minisign 0.12            ISC               https://github.com/jedisct1/minisign
+nats 2.15.3              Apache-2.0        https://nats.io
+ovn 22.03                Apache-2.0        https://www.ovn.org/
+postgresql 16.16         PostgreSQL        https://www.postgresql.org
+postgresql 17.12         PostgreSQL        https://www.postgresql.org
+powerdns 4.7             GPL-2.0-only      https://www.powerdns.com/powerdns-authoritative-server
+rcodesign 0.29.0         MPL-2.0           https://github.com/indygreg/apple-platform-rs
+seaweedfs 4.56           Apache-2.0        https://github.com/seaweedfs/seaweedfs
+umami 3.5.1              MIT               https://umami.is
+valkey 9.2.1             BSD-3-Clause      https://valkey.io
+victorialogs 1.55.0      Apache-2.0        https://github.com/VictoriaMetrics/VictoriaLogs
+victoriametrics 1.157.0  Apache-2.0        https://github.com/VictoriaMetrics/VictoriaMetrics
+wireguard-tools 1.0      GPL-2.0-only      https://www.wireguard.com/
+zot 2.1.23               Apache-2.0        https://zotregistry.dev
